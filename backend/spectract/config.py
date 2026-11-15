@@ -54,6 +54,11 @@ class Settings:
     # If set, every API call (except /api/health) needs "Authorization: Bearer <token>". Required for a public deploy.
     access_token: str = field(default_factory=lambda: _env("SPECTRACT_ACCESS_TOKEN", ""))
     static_dir: Path = field(default_factory=lambda: Path(_env("SPECTRACT_STATIC_DIR", str(ROOT / "frontend" / "dist"))))
+    # Google sign-in (optional): an OAuth client of type "Web application" from Google Cloud Console.
+    google_client_id: str = field(default_factory=lambda: _env("GOOGLE_CLIENT_ID", ""))
+    google_client_secret: str = field(default_factory=lambda: _env("GOOGLE_CLIENT_SECRET", ""))
+    # Public address of this deployment, used to build the OAuth redirect URL (derived from the request if empty).
+    public_url: str = field(default_factory=lambda: _env("SPECTRACT_PUBLIC_URL", ""))
     github_poll_seconds: int = field(default_factory=lambda: int(_env("SPECTRACT_GITHUB_POLL_SECONDS", "300")))
     llm_log: Path = field(default_factory=lambda: Path(_env("SPECTRACT_LLM_LOG", str(ROOT / ".spectract-cache" / "llm-calls.jsonl"))))
 

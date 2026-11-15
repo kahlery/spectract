@@ -33,7 +33,7 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   health: () => req<{ status: string; version: string; database: string }>("/api/health"),
-  authConfig: () => req<{ invite_required: boolean; has_users: boolean }>("/api/auth/config"),
+  authConfig: () => req<{ invite_required: boolean; has_users: boolean; google: boolean }>("/api/auth/config"),
   me: () => req<User>("/api/auth/me"),
   login: (email: string, password: string) => req<User>("/api/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
   signup: (body: { email: string; password: string; name: string; invite_code: string }) =>

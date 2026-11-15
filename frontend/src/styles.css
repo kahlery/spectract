@@ -342,3 +342,6 @@ input[type="checkbox"] { padding: 0; width: 16px; height: 16px; border-radius: 4
 .user-button { width: 30px; height: 30px; padding: 0; border-radius: 50%; background: #3478ff; color: #fff; font-size: 11px; font-weight: 600; justify-content: center; }
 .user-button:hover { background: #2a66e0; }
 a.popover-item { color: var(--ink); text-decoration: none; display: flex; }
+.google-button { width: 100%; justify-content: center; gap: 10px; background: var(--field-outside); font-weight: 500; padding: 10px 25px; }
+.google-button:hover { background: var(--hover-outside); }
+.or { text-align: center; margin-top: 10px; }

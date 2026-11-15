@@ -11,14 +11,14 @@ from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Request, Response
-from fastapi.responses import JSONResponse, PlainTextResponse
+from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from . import __version__
 from .bundle import load_bundle
 from .config import settings
-from . import auth, jobs, workspace
+from . import auth, google_auth, jobs, workspace
 from .db import MergeRequestRow, RepoRow, ReviewRow, UserRow, init_db, search_embeddings, session
 from .decision import decide, load_profiles
 from .linking import embedder
@@ -35,7 +35,8 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(title="Spectract", version=__version__, lifespan=lifespan,
               description="Knowing what to judge and what to trust in AI-generated software.")
-_OPEN_PATHS = {"/api/health", "/api/auth/config", "/api/auth/signup", "/api/auth/login", "/api/auth/logout"}
+_OPEN_PATHS = {"/api/health", "/api/auth/config", "/api/auth/signup", "/api/auth/login", "/api/auth/logout",
+               "/api/auth/google/start", "/api/auth/google/callback"}
 
 
 @app.middleware("http")
@@ -82,7 +83,50 @@ class LoginIn(BaseModel):
 def auth_config() -> dict:
     with session() as db:
         has_users = db.query(UserRow).count() > 0
-    return {"invite_required": bool(auth.signup_code()), "has_users": has_users}
+    return {"invite_required": bool(auth.signup_code()), "has_users": has_users, "google": google_auth.enabled()}
+
+
+def _base_url(request: Request) -> str:
+    proto = request.headers.get("x-forwarded-proto") or request.url.scheme
+    host = request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc
+    return f"{proto}://{host}"
+
+
+def _auth_error_redirect(message: str) -> RedirectResponse:
+    from urllib.parse import quote
+
+    return RedirectResponse(f"/#/signin?error={quote(message)}", status_code=303)
+
+
+@app.get("/api/auth/google/start")
+def google_start(request: Request, mode: str = "login", invite: str = "") -> RedirectResponse:
+    if not google_auth.enabled():
+        return _auth_error_redirect("Google sign-in is not configured on this server.")
+    try:
+        auth.check_rate(f"google:{_client(request)}", limit=20)
+        if mode == "signup":
+            auth.check_invite(invite)  # fail early, before the round trip to Google
+    except auth.AuthError as exc:
+        return _auth_error_redirect(str(exc))
+    url = google_auth.start(_base_url(request), "signup" if mode == "signup" else "login", invite if mode == "signup" else None)
+    return RedirectResponse(url, status_code=303)
+
+
+@app.get("/api/auth/google/callback")
+def google_callback(request: Request, state: str = "", code: str = "", error: str = "") -> RedirectResponse:
+    if error or not code:
+        return _auth_error_redirect("Google sign-in was cancelled.")
+    try:
+        profile, pending = google_auth.finish(state, code)
+        user = auth.google_user(profile["sub"], profile["email"], bool(profile.get("email_verified")),
+                                profile.get("name") or "", pending["invite"])
+    except ValueError as exc:
+        return _auth_error_redirect(str(exc))
+    except auth.AuthError as exc:
+        return _auth_error_redirect(str(exc))
+    response = RedirectResponse("/#/mrs", status_code=303)
+    _set_session(request, response, user)
+    return response
 
 
 @app.post("/api/auth/signup")

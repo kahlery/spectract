@@ -91,3 +91,42 @@ def test_feature_dir_prefers_changed_spec(tmp_path: Path):
     changed = ["src/app.py", "specs/002-b/spec.md", "specs/002-b/tasks.md"]
     assert _feature_dir(changed, "specs", tmp_path) == "specs/002-b"
     assert _feature_dir(["src/app.py"], "specs", tmp_path) == "specs/001-a"
+
+
+def test_google_sign_in(monkeypatch):
+    from spectract import config, google_auth
+
+    object.__setattr__(config.settings, "google_client_id", "cid.apps.googleusercontent.com")
+    object.__setattr__(config.settings, "google_client_secret", "secret")
+    try:
+        with TestClient(app) as c:
+            assert c.get("/api/auth/config").json()["google"] is True
+            r = c.get("/api/auth/google/start?mode=signup&invite=wrong", follow_redirects=False)
+            assert "/#/signin?error=" in r.headers["location"]  # bad invite fails before going to Google
+            r = c.get("/api/auth/google/start?mode=signup&invite=invite-123", follow_redirects=False)
+            loc = r.headers["location"]
+            assert loc.startswith(google_auth.AUTHORIZE_URL) and "code_challenge_method=S256" in loc and "state=" in loc
+
+            def fake_finish(profile):
+                def _f(state, code):
+                    return profile, {"invite": google_auth._pending.pop(state)["invite"] if state in google_auth._pending else None}
+                return _f
+
+            state = loc.split("state=")[1].split("&")[0]
+            monkeypatch.setattr(google_auth, "finish", fake_finish({"sub": "g-1", "email": "carol@example.org", "email_verified": True, "name": "Carol"}))
+            r = c.get(f"/api/auth/google/callback?state={state}&code=abc", follow_redirects=False)
+            assert r.headers["location"] == "/#/mrs" and "spectract_session" in r.cookies
+            assert c.get("/api/auth/me").json()["email"] == "carol@example.org"
+            c.post("/api/auth/logout")
+            # an unknown Google identity in login mode does not create an account
+            monkeypatch.setattr(google_auth, "finish", fake_finish({"sub": "g-2", "email": "dave@example.org", "email_verified": True}))
+            r = c.get("/api/auth/google/callback?state=x&code=abc", follow_redirects=False)
+            assert "/#/signin?error=" in r.headers["location"]
+            assert c.get("/api/auth/me").status_code == 401
+            # a verified Google address links to the existing password account
+            monkeypatch.setattr(google_auth, "finish", fake_finish({"sub": "g-3", "email": "Bob@example.org", "email_verified": True}))
+            r = c.get("/api/auth/google/callback?state=y&code=abc", follow_redirects=False)
+            assert r.headers["location"] == "/#/mrs" and c.get("/api/auth/me").json()["email"] == "bob@example.org"
+    finally:
+        object.__setattr__(config.settings, "google_client_id", "")
+        object.__setattr__(config.settings, "google_client_secret", "")

@@ -30,6 +30,10 @@ services:
       SPECTRACT_ACCESS_TOKEN: ${SPECTRACT_ACCESS_TOKEN}
       SPECTRACT_SECRET_KEY: ${SPECTRACT_SECRET_KEY}
       SPECTRACT_GITHUB_POLL_SECONDS: ${SPECTRACT_GITHUB_POLL_SECONDS:-300}
+      SPECTRACT_PUBLIC_URL: ${SPECTRACT_PUBLIC_URL:-}
+      # Google sign-in (optional): add these two lines to deploy/.env and run deploy/setup.sh again
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
     volumes:
       - data:/data
     ports:

@@ -88,6 +88,10 @@ Everyone signs in with their own account (email and password; passwords hashed w
 cookie, failed logins rate-limited). Each account has its own workspace: its GitHub repositories and their pull
 requests, its LLM key, its GitHub token and its reviews are visible only to that account. The demo test set is shared.
 
+**Sign in with Google** is available when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set (an OAuth client of
+type "Web application" whose authorised redirect URI is `https://<your host>/api/auth/google/callback`). A verified
+Google address that matches an existing account is linked to it; a new Google account still needs the invite code.
+
 Creating an account needs an invite code (`SPECTRACT_SIGNUP_CODE`, or `SPECTRACT_ACCESS_TOKEN` as a fallback),
 because every account can connect repositories whose pull requests run on the server. The first account becomes the
 administrator and adopts anything created before accounts existed; only the administrator can import bundles from

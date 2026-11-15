@@ -111,26 +111,54 @@ def end_session(token: str | None) -> None:
 
 
 # ------------------------------------------------------------------ accounts
-def signup(email: str, password: str, name: str, invite: str) -> UserRow:
-    email = email.strip().lower()
-    name = name.strip() or email.split("@")[0]
+def check_invite(invite: str) -> None:
     code = signup_code()
     if code and not hmac.compare_digest(invite.strip().encode(), code.encode()):
         raise AuthError("That invite code is not valid.", 403)
-    if not EMAIL.match(email):
-        raise AuthError("Enter a valid email address.")
-    if len(password) < MIN_PASSWORD:
-        raise AuthError(f"Use at least {MIN_PASSWORD} characters for the password.")
+
+
+def _create_user(email: str, name: str, password_hash: str, google_sub: str | None = None) -> UserRow:
     with session() as db:
         if db.query(UserRow).filter(UserRow.email == email).first():
             raise AuthError("An account with this email already exists.", 409)
         first = db.query(UserRow).count() == 0
-        user = UserRow(email=email, name=name[:200], password_hash=hash_password(password), is_admin=first)
+        user = UserRow(email=email, name=name[:200], password_hash=password_hash, google_sub=google_sub, is_admin=first)
         db.add(user)
         db.commit()
         if first:
             _adopt_legacy_data(db, user.id)
         return user
+
+
+def signup(email: str, password: str, name: str, invite: str) -> UserRow:
+    email = email.strip().lower()
+    name = name.strip() or email.split("@")[0]
+    check_invite(invite)
+    if not EMAIL.match(email):
+        raise AuthError("Enter a valid email address.")
+    if len(password) < MIN_PASSWORD:
+        raise AuthError(f"Use at least {MIN_PASSWORD} characters for the password.")
+    return _create_user(email, name, hash_password(password))
+
+
+def google_user(sub: str, email: str, email_verified: bool, name: str, invite: str | None) -> UserRow:
+    """Sign in with a Google identity: known identity, else link a verified email, else create (needs an invite)."""
+    email = email.strip().lower()
+    with session() as db:
+        user = db.query(UserRow).filter(UserRow.google_sub == sub).first()
+        if user is not None:
+            return user
+        if not email_verified:
+            raise AuthError("Google has not verified this email address.", 403)
+        user = db.query(UserRow).filter(UserRow.email == email).first()
+        if user is not None:
+            user.google_sub = sub
+            db.commit()
+            return user
+    if invite is None:
+        raise AuthError("There is no account for this Google address yet. Create one with an invite code.", 404)
+    check_invite(invite)
+    return _create_user(email, name.strip() or email.split("@")[0], "!", google_sub=sub)
 
 
 def login(email: str, password: str) -> UserRow:
