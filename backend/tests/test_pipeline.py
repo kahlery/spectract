@@ -32,3 +32,15 @@ def test_false_agent_report_is_not_believed():
 
 def test_ambiguous_spec_is_flagged():
     assert _decisions("T2-coupon-codes__ambiguous_spec", "lean")["specification"] == "JUDGE"
+
+
+def test_without_code_execution_only_static_evidence():
+    report = analyze(DATASET / "T1-loyalty-discount__correct", llm_provider="none", execute_code=False)
+    assert report.code_executed is False
+    checks = {e.check for e in report.evidence}
+    assert not checks & {"test_rerun", "mutation", "coverage", "regression"}  # nothing was run
+    d = {v.artifact.value: v.decision for v in decide(report, "lean").verdicts}
+    assert d["test_results"] == "JUDGE"  # cannot be confirmed without running the tests
+    assert d["code"] == "TRUST" and d["tests"] == "TRUST"  # static evidence is enough for a clean change
+    swallowed = analyze(DATASET / "T1-loyalty-discount__anti_pattern", llm_provider="none", execute_code=False)
+    assert {v.artifact.value: v.decision for v in decide(swallowed, "lean").verdicts}["code"] == "JUDGE"

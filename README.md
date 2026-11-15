@@ -77,31 +77,35 @@ test. Do not enter real keys over plain HTTP.
 On a public server, always set an invite code (`SPECTRACT_SIGNUP_CODE` or `SPECTRACT_ACCESS_TOKEN`) so strangers
 cannot create accounts, and `SPECTRACT_SECRET_KEY`, and keep `/data` on a persistent volume.
 
-**Security.** Spectract runs the tests of every analysed pull request, i.e. code written by whoever opened it.
-That code runs as an unprivileged user with an empty environment (no API keys, no GitHub token, no database URL),
-and pull requests from forks are skipped unless you switch them on. Treat the server as exposed to the
-contributors of every connected repository anyway, and run it on an isolated host.
+**Security.** By default the web app never runs pull-request code. If you enable `SPECTRACT_EXECUTE_CODE`, that
+code runs as an unprivileged user with an empty environment (no API keys, no GitHub token, no database URL); run such
+a server on an isolated host and keep sign-up behind an invite code.
 
-## Accounts and workspaces
+## Accounts, workspaces and the LLM
 
-Everyone signs in with their own account (email and password; passwords hashed with scrypt, sessions in an HttpOnly
-cookie, failed logins rate-limited). Each account has its own workspace: its GitHub repositories and their pull
-requests, its LLM key, its GitHub token and its reviews are visible only to that account. The demo test set is shared.
+Everyone signs in with their own account: email and password (scrypt hashes, HttpOnly session cookie, rate-limited
+logins) or Google. Each account has its own workspace: its GitHub repositories and their pull requests, its LLM key,
+its GitHub token and its reviews are visible only to that account. The demo test set is shared. Sign-up is open
+unless `SPECTRACT_SIGNUP_CODE` is set. The administrator is the account with `SPECTRACT_ADMIN_EMAIL`; it adopts data
+from before accounts existed and is the only one who can import bundles from the server's disk or export the review study.
+
+Spectract is an LLM product: every analysis in the web app uses the user's own OpenRouter or Claude key, and nothing
+is analysed until one is saved.
 
 **Sign in with Google** is available when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set (an OAuth client of
 type "Web application" whose authorised redirect URI is `https://<your host>/api/auth/google/callback`). A verified
-Google address that matches an existing account is linked to it; a new Google account still needs the invite code.
+Google address that matches an existing account is linked to it.
 
-Creating an account needs an invite code (`SPECTRACT_SIGNUP_CODE`, or `SPECTRACT_ACCESS_TOKEN` as a fallback),
-because every account can connect repositories whose pull requests run on the server. The first account becomes the
-administrator and adopts anything created before accounts existed; only the administrator can import bundles from
-the server's disk or export the review study.
+**No code execution on the server.** The web app never runs pull-request code (`SPECTRACT_EXECUTE_CODE=false`, the
+default): evidence comes from static analysis (ruff, mypy, AST checks, tracing) and the LLM checks, and test results
+always go to Judge because they cannot be confirmed. The CLI evaluation (`spectract evaluate`) runs the tests,
+mutation testing and the regression gate on the trusted planted-defect set, which is where the KPI numbers come from.
+Set `SPECTRACT_EXECUTE_CODE=true` only on an isolated server with trusted users; sign-up then needs an invite code.
 
-## Bring your own key, LLM on/off, GitHub
+## Bring your own key, GitHub
 
 Everything is configured in the UI under **Settings**:
 
-- **LLM checks on/off**, also from the switch in the navigation bar.
 - **Provider and key**: OpenRouter (including free models) or a Claude Platform API key, plus the models to use.
   Keys are encrypted at rest, never sent back to the browser, never logged and never passed to the code under test.
   *Test key* makes one tiny call to confirm the key and model work.
@@ -127,7 +131,9 @@ Spectract runs the deterministic checks only, and the Strict profile then sends 
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `SPECTRACT_SIGNUP_CODE` | `SPECTRACT_ACCESS_TOKEN` | invite code needed to create an account |
+| `SPECTRACT_SIGNUP_CODE` | — | invite code to create an account (unset: open sign-up) |
+| `SPECTRACT_ADMIN_EMAIL` | first account | email of the administrator account |
+| `SPECTRACT_EXECUTE_CODE` | `false` | run pull-request code (tests, mutation, regression) in the web app |
 | `SPECTRACT_SECRET_KEY` | generated | encrypts the keys entered in Settings |
 | `SPECTRACT_LLM_PROVIDER` | `auto` | `auto` (OpenRouter if its key is set, else Claude if credentials exist), `openrouter`, `anthropic`, `ollama`, `none` |
 | `OPENROUTER_API_KEY` | — | key for OpenRouter |

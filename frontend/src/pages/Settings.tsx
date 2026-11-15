@@ -30,7 +30,6 @@ export default function Settings() {
 
 function LLMCard({ settings, onSaved }: { settings: SettingsT; onSaved: () => void }) {
   const llm = settings.llm;
-  const [enabled, setEnabled] = useState(llm.enabled);
   const [provider, setProvider] = useState(llm.provider);
   const [key, setKey] = useState("");
   const [checkModel, setCheckModel] = useState(llm.check_model);
@@ -50,9 +49,9 @@ function LLMCard({ settings, onSaved }: { settings: SettingsT; onSaved: () => vo
     setBusy(true);
     setStatus("");
     try {
-      await api.saveLLM({ enabled, provider, check_model: checkModel, link_model: linkModel, api_key: key ? key : null });
+      await api.saveLLM({ enabled: true, provider, check_model: checkModel, link_model: linkModel, api_key: key ? key : null });
       setKey("");
-      setStatus("Saved. New analyses use these settings; use “Re-run analysis” on a merge request to refresh it.");
+      setStatus("Saved. Merge requests that were waiting for a key are being analysed now.");
       onSaved();
     } catch (e) {
       setStatus(String(e));
@@ -74,30 +73,16 @@ function LLMCard({ settings, onSaved }: { settings: SettingsT; onSaved: () => vo
     }
   };
 
-  const removeKey = async () => {
-    await api.saveLLM({ enabled: false, provider, check_model: checkModel, link_model: linkModel, api_key: "" });
-    setEnabled(false);
-    setStatus("Key removed and LLM checks switched off.");
-    onSaved();
-  };
-
   return (
     <section className="card stack">
       <div className="row">
-        <h2>LLM checks</h2>
+        <h2>Your LLM</h2>
         <div className="spacer" />
-        <div className="segmented">
-          <button className={enabled ? "on" : ""} onClick={() => setEnabled(true)}>
-            On
-          </button>
-          <button className={!enabled ? "on" : ""} onClick={() => setEnabled(false)}>
-            Off
-          </button>
-        </div>
+        {llm.has_key ? <span className="chip ok">ready</span> : <span className="chip error">key needed</span>}
       </div>
       <p className="soft">
-        When off, Spectract runs only its deterministic checks. When on, four extra checks read the requirements, code, tests and
-        docs. They can only raise concerns, never approve.
+        Spectract reads the requirements, specification, code, tests and documentation of every merge request with your own model.
+        Bring an OpenRouter or Claude key; analyses start as soon as one is saved. The AI can only raise concerns, never approve.
       </p>
       <div className="stack-sm">
         <div className="small muted">Provider</div>
@@ -123,7 +108,6 @@ function LLMCard({ settings, onSaved }: { settings: SettingsT; onSaved: () => vo
             value={key}
             onChange={(e) => setKey(e.target.value)}
           />
-          {keyStoredForProvider && <button onClick={removeKey}>Remove key</button>}
         </div>
         <div className="small muted">
           {provider === "openrouter"
@@ -142,13 +126,13 @@ function LLMCard({ settings, onSaved }: { settings: SettingsT; onSaved: () => vo
         </div>
       </div>
       <div className="row">
-        <button className="primary" onClick={save} disabled={busy || (enabled && !key && !keyStoredForProvider)}>
+        <button className="primary" onClick={save} disabled={busy || (!key && !keyStoredForProvider)}>
           Save
         </button>
         <button onClick={test} disabled={busy || (!key && !keyStoredForProvider)}>
           Test key
         </button>
-        <span className="small soft">{enabled && !key && !keyStoredForProvider ? "Enter a key to switch the LLM checks on." : status}</span>
+        <span className="small soft">{!key && !keyStoredForProvider ? "Paste a key to get started." : status}</span>
       </div>
     </section>
   );
@@ -252,7 +236,7 @@ function GitHubCard({ settings, onSaved }: { settings: SettingsT; onSaved: () =>
 
       <div className="row">
         <input style={{ flex: 1, minWidth: 260 }} placeholder="owner/repository" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && name && add()} />
-        <div className="segmented" title="Pull requests from forks run code from people outside your team on this server.">
+        <div className="segmented" title="Whether pull requests opened from forks of the repository are analysed too.">
           <button className={!forks ? "on" : ""} onClick={() => setForks(false)}>
             Own branches
           </button>
@@ -265,8 +249,7 @@ function GitHubCard({ settings, onSaved }: { settings: SettingsT; onSaved: () =>
         </button>
       </div>
       <p className="small muted">
-        Spectract runs each pull request's tests on this server. Only connect repositories whose contributors you trust, and leave
-        forks off unless the server is isolated.
+        Spectract reads the pull requests; it never runs their code on this server.
       </p>
       {status && <div className="small soft">{status}</div>}
     </section>

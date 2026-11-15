@@ -31,6 +31,11 @@ services:
       SPECTRACT_SECRET_KEY: ${SPECTRACT_SECRET_KEY}
       SPECTRACT_GITHUB_POLL_SECONDS: ${SPECTRACT_GITHUB_POLL_SECONDS:-300}
       SPECTRACT_PUBLIC_URL: ${SPECTRACT_PUBLIC_URL:-}
+      # Accounts: the administrator's email; an invite code only if sign-up should be closed
+      SPECTRACT_ADMIN_EMAIL: ${SPECTRACT_ADMIN_EMAIL:-}
+      SPECTRACT_SIGNUP_CODE: ${SPECTRACT_SIGNUP_CODE:-}
+      # Never run pull-request code on this shared server (static and LLM evidence only)
+      SPECTRACT_EXECUTE_CODE: ${SPECTRACT_EXECUTE_CODE:-false}
       # Google sign-in (optional): add these two lines to deploy/.env and run deploy/setup.sh again
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}

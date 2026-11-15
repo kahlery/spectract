@@ -74,6 +74,7 @@ export interface Analysis {
     changed_files: string[];
     llm_provider: string;
     llm_checks_ran: boolean;
+    code_executed?: boolean;
     timings: Record<string, number>;
   };
 }

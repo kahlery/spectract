@@ -116,6 +116,7 @@ class CheckReport(BaseModel):
     changed_files: list[str]
     llm_provider: str
     llm_checks_ran: bool
+    code_executed: bool = True  # False: tests, coverage, mutation and regression were not run (static evidence only)
     timings: dict[str, float] = Field(default_factory=dict)
     llm_summary: str | None = None
 

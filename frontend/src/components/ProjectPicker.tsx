@@ -105,7 +105,7 @@ export default function ProjectPicker() {
             </div>
             <label className="small soft row" style={{ gap: 8, cursor: "pointer" }}>
               <input type="checkbox" checked={forks} onChange={(e) => setForks(e.target.checked)} style={{ padding: 0 }} />
-              include PRs from forks (runs outside contributors' code)
+              also analyse pull requests from forks
             </label>
             {status && <div className="small error">{status}</div>}
             <a className="small" href="#/settings" onClick={() => setOpen(false)}>

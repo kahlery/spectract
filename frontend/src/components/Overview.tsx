@@ -105,7 +105,7 @@ export default function Overview({ analysis, profiles, onSelect }: { analysis: A
         <section className="card stack">
           <div className="section-title" style={{ marginBottom: 0 }}>
             <h2>Evidence strength</h2>
-            <p>markers show what each profile requires</p>
+            <p>{r.code_executed === false ? "measurements that need running code are not taken on this server" : "markers show what each profile requires"}</p>
           </div>
           <Meter
             label="Mutation score: tests notice broken code"
@@ -123,7 +123,7 @@ export default function Overview({ analysis, profiles, onSelect }: { analysis: A
           <Meter
             label="Earlier requirements still working"
             value={regTotal ? (regTotal - (regBroken ?? 0)) / regTotal : null}
-            display={regTotal ? `${regTotal - (regBroken ?? 0)}/${regTotal}` : "not registered"}
+            display={regTotal ? `${regTotal - (regBroken ?? 0)}/${regTotal}` : r.code_executed === false ? "not run" : "not registered"}
             color={regBroken ? C.judge : C.trust}
           />
         </section>
@@ -135,13 +135,20 @@ export default function Overview({ analysis, profiles, onSelect }: { analysis: A
             <h2>Test re-run</h2>
             <p>by Spectract, not the agent</p>
           </div>
-          <StackedBar
-            segments={[
-              { label: "passed", value: passed, color: C.trust },
-              { label: "failed", value: failed, color: C.critical },
-              { label: "skipped", value: skipped, color: C.neutral },
-            ]}
-          />
+          {r.code_executed === false ? (
+            <p className="soft small">
+              Not run: this server never executes merge-request code. Test strength comes from reading the tests (traced acceptance criteria,
+              assertions, anti-patterns) and from the LLM checks.
+            </p>
+          ) : (
+            <StackedBar
+              segments={[
+                { label: "passed", value: passed, color: C.trust },
+                { label: "failed", value: failed, color: C.critical },
+                { label: "skipped", value: skipped, color: C.neutral },
+              ]}
+            />
+          )}
         </section>
         <section className="card">
           <div className="section-title">

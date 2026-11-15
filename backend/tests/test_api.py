@@ -79,10 +79,13 @@ def test_workspaces_are_isolated():
         assert get_llm_for_user(alice_id).name == "openrouter"
         raw = sqlite3.connect(f"{_tmp}/test.db").execute("select secret from settings where key=?", (f"llm:{alice_id}",)).fetchone()[0]
         assert key not in raw
+        # the LLM cannot be switched off or left without a key
+        assert a.put("/api/settings/llm", json={"enabled": True, "provider": "openrouter", "api_key": ""}).status_code == 400
         a.put("/api/settings/llm", json={"enabled": False, "provider": "openrouter"})
-        assert get_llm_for_user(alice_id) is None  # switched off wins over a stored key
+        assert get_llm_for_user(alice_id) is not None
         r = a.put("/api/settings/llm", json={"enabled": True, "provider": "anthropic"}).json()
         assert not r["has_key"]  # an OpenRouter key is never sent to another provider
+        assert get_llm_for_user(alice_id) is None
 
 
 def test_feature_dir_prefers_changed_spec(tmp_path: Path):
@@ -130,3 +133,44 @@ def test_google_sign_in(monkeypatch):
     finally:
         object.__setattr__(config.settings, "google_client_id", "")
         object.__setattr__(config.settings, "google_client_secret", "")
+
+
+def test_no_analysis_without_llm_key():
+    from spectract.jobs import run_analysis
+
+    with TestClient(app) as b:
+        b.post("/api/auth/login", json={"email": "bob@example.org", "password": "correct horse battery"})
+        bob_id = b.get("/api/auth/me").json()["id"]
+        with session() as db:
+            db.add(MergeRequestRow(id="gh__u2__bob__repo__pr1", title="#1", bundle_path="/nowhere", source="github",
+                                   repo="bob/repo", owner_id=bob_id, pr_state="open", status="queued"))
+            db.commit()
+        run_analysis("gh__u2__bob__repo__pr1", bob_id)
+        with session() as db:
+            row = db.get(MergeRequestRow, "gh__u2__bob__repo__pr1")
+            assert row.status == "needs_llm" and "API key" in row.error
+
+
+def test_first_account_needs_the_bootstrap_code_then_signup_is_open(tmp_path, monkeypatch):
+    from spectract import auth, config, db as dbmod
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+
+    engine = create_engine(f"sqlite:///{tmp_path}/fresh.db")
+    dbmod.Base.metadata.create_all(engine)
+    monkeypatch.setattr(dbmod, "SessionLocal", sessionmaker(bind=engine, expire_on_commit=False))
+    monkeypatch.delenv("SPECTRACT_SIGNUP_CODE", raising=False)
+    object.__setattr__(config.settings, "access_token", "bootstrap-token")
+    try:
+        assert auth.signup_code() == "bootstrap-token"  # no account yet: only the token holder can become admin
+        try:
+            auth.signup("eve@example.org", "a long password", "Eve", "")
+            raise AssertionError("stranger must not claim the first account")
+        except auth.AuthError as exc:
+            assert exc.status == 403
+        admin = auth.signup("owner@example.org", "a long password", "Owner", "bootstrap-token")
+        assert admin.is_admin
+        assert auth.signup_code() == ""  # afterwards anyone can sign up
+        assert not auth.signup("guest@example.org", "a long password", "Guest", "").is_admin
+    finally:
+        object.__setattr__(config.settings, "access_token", "")

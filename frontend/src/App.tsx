@@ -53,16 +53,6 @@ export default function App() {
     if (user && !hash.startsWith("#/settings")) loadSettings();
   }, [hash, user, loadSettings]);
 
-  const toggleLLM = async () => {
-    if (!llm) return;
-    if (!llm.has_key) {
-      window.location.hash = "#/settings";
-      return;
-    }
-    const next = await api.saveLLM({ enabled: !llm.enabled, provider: llm.provider, check_model: llm.check_model, link_model: llm.link_model });
-    setLlm({ ...llm, ...next });
-  };
-
   if (user === undefined) return null;
   if (user === null)
     return (
@@ -89,7 +79,9 @@ export default function App() {
     section = "settings";
   }
 
-  const llmLabel = !llm ? "LLM" : !llm.has_key ? "LLM: add key" : llm.enabled ? "LLM: on" : "LLM: off";
+  // The LLM is not optional: the chip shows which model reads the merge requests, or asks for a key.
+  const model = llm?.check_model.split("/").pop()?.replace(":free", "") ?? "";
+  const llmLabel = !llm ? "LLM" : !llm.has_key ? "Add LLM key" : model;
 
   return (
     <UserContext.Provider value={user}>
@@ -115,20 +107,28 @@ export default function App() {
             </a>
           </nav>
           <div className="nav-end">
-          <button
-            className={`nav-toggle ${llm?.enabled && llm.has_key ? "on" : ""}`}
-            onClick={toggleLLM}
-            title={llm?.has_key ? `${llmLabel} - click to switch the LLM checks on or off` : "Add an API key in Settings"}
+          <a
+            href="#/settings"
+            className={`nav-toggle ${llm?.has_key ? "on" : "missing"}`}
+            title={llm?.has_key ? `Merge requests are read by ${llm.check_model} (${llm.providers[llm.provider]?.label})` : "Add your OpenRouter or Claude key"}
             aria-label={llmLabel}
           >
             <span className="dot" />
             <span className="nav-toggle-label">{llmLabel}</span>
-          </button>
+          </a>
           <ProjectPicker />
           <UserMenu user={user} />
           </div>
         </div>
       </header>
+      {llm && !llm.has_key && (
+        <div className="notice">
+          <div className="column">
+            <span>Spectract reads every merge request with your own LLM. Add an OpenRouter or Claude key to start analysing.</span>
+            <a href="#/settings">Add key</a>
+          </div>
+        </div>
+      )}
       {page}
       <footer className="footer">
         <div className="column">

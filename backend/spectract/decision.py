@@ -31,6 +31,14 @@ TRUST_REQUIREMENTS: dict[ArtifactType, list[tuple[str, ArtifactType]]] = {
     A.TEST_RESULTS: [("test_rerun", A.TEST_RESULTS)],
     A.DOCUMENTATION: [("doc_consistency", A.DOCUMENTATION)],
 }
+# Without running the merge request's code only static evidence exists: traceability, AST checks, ruff and mypy.
+# Test results cannot be confirmed at all then, so they always go to a human.
+STATIC_TRUST_REQUIREMENTS: dict[ArtifactType, list[tuple[str, ArtifactType]]] = {
+    **TRUST_REQUIREMENTS,
+    A.TESTS: [("ac_tested", A.TESTS), ("antipatterns", A.TESTS)],
+    A.CODE: [("antipatterns", A.CODE), ("ruff", A.CODE), ("mypy", A.CODE), ("complexity", A.CODE)],
+}
+
 # Artifacts whose correctness is a matter of meaning and therefore depends on the semantic (LLM) checks.
 SEMANTIC_ARTIFACTS = {A.SPECIFICATION, A.CODE, A.TESTS, A.DOCUMENTATION}
 
@@ -85,7 +93,8 @@ def decide(report: CheckReport, profile_name: str = "balanced") -> Analysis:
                 src = {"llm": "AI check", "heuristic": "heuristic", "reproducible": "verified"}[f.kind.value]
                 reasons.append(f"[{f.severity}, {src}] {f.message}")
 
-        for check, about in TRUST_REQUIREMENTS[artifact]:
+        requirements = TRUST_REQUIREMENTS if report.code_executed else STATIC_TRUST_REQUIREMENTS
+        for check, about in requirements[artifact]:
             e = _evidence(report, check, about)
             if e is None:
                 skipped = next((n for n in report.not_checked if n.check == check), None)
@@ -97,7 +106,7 @@ def decide(report: CheckReport, profile_name: str = "balanced") -> Analysis:
             ok, text = _requirement_met(e, profile)
             (basis if ok else reasons).append(text if ok or e.check in ("mutation", "coverage") else f"{check}: {e.summary}")
 
-        if artifact == A.CODE:
+        if artifact == A.CODE and report.code_executed:
             e = _evidence(report, "regression", A.CODE)
             if e is not None:
                 (basis if e.passed else reasons).append(e.summary)

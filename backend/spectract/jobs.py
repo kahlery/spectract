@@ -47,8 +47,16 @@ def run_analysis(mr_id: str, user_id: int | None = None) -> None:
         db.commit()
         path = row.bundle_path
         llm_user = user_id if user_id is not None else row.owner_id
+    llm = get_llm_for_user(llm_user)
+    if llm is None:
+        # Spectract is an LLM product: without the user's own key there is no analysis.
+        with session() as db:
+            row = db.get(MergeRequestRow, mr_id)
+            row.status, row.error = "needs_llm", "Add your OpenRouter or Claude API key in Settings to analyse this merge request."
+            db.commit()
+        return
     try:
-        report = analyze(path, llm=get_llm_for_user(llm_user))  # the user's own key, or no LLM
+        report = analyze(path, llm=llm, execute_code=settings.execute_code)
         bundle = load_bundle(path)
         units = all_units(bundle)
         emb = embedder()
@@ -102,7 +110,7 @@ def start_background() -> None:
     # Re-queue work interrupted by a restart.
     with session() as db:
         stale = [(r.id, r.owner_id) for r in db.query(MergeRequestRow).filter(
-            MergeRequestRow.status.in_(("queued", "analyzing", "imported")))]
+            MergeRequestRow.status.in_(("queued", "analyzing", "imported")), MergeRequestRow.owner_id.isnot(None))]
     for mr_id, owner in stale:
         enqueue(mr_id, owner)
     if settings.github_poll_seconds > 0:

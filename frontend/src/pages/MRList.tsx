@@ -19,6 +19,12 @@ function countsFor(m: MRSummary, profile: string): Counts | null {
 
 export function StatusChip({ status, error }: { status: string; error?: string | null }) {
   if (status === "done") return <span className="chip ok">analysed</span>;
+  if (status === "needs_llm")
+    return (
+      <span className="chip warn" title={error ?? ""}>
+        needs LLM key
+      </span>
+    );
   if (status === "error")
     return (
       <span className="chip error" title={error ?? ""}>
@@ -126,7 +132,7 @@ export default function MRList() {
     });
   }, [mrs, query, filter, profile]);
 
-  const pending = mrs?.filter((m) => m.status !== "done").length ?? 0;
+  const pending = mrs?.filter((m) => !["done", "needs_llm", "error"].includes(m.status)).length ?? 0;
 
   return (
     <main className="page stack">
@@ -183,8 +189,7 @@ export default function MRList() {
               {!!project!.skipped_forks && !project!.include_forks && (
                 <p className="soft">
                   <b>{project!.skipped_forks} open pull request{project!.skipped_forks === 1 ? " comes" : "s come"} from forks</b> and{" "}
-                  {project!.skipped_forks === 1 ? "was" : "were"} skipped: analysing them runs code from people outside your team on this
-                  server. You can allow forks in Settings.
+                  {project!.skipped_forks === 1 ? "was" : "were"} skipped. Allow forks in Settings to analyse them too.
                 </p>
               )}
               <div className="row" style={{ justifyContent: "center" }}>

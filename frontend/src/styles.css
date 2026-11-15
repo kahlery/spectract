@@ -345,3 +345,11 @@ a.popover-item { color: var(--ink); text-decoration: none; display: flex; }
 .google-button { width: 100%; justify-content: center; gap: 10px; background: var(--field-outside); font-weight: 500; padding: 10px 25px; }
 .google-button:hover { background: var(--hover-outside); }
 .or { text-align: center; margin-top: 10px; }
+.chip.warn { background: #fdf3dc; color: #8a5a00; }
+.notice { background: #fdf3dc; color: #6b4600; }
+.notice .column { display: flex; gap: 12px; align-items: center; padding-block: 10px; font-size: 13px; flex-wrap: wrap; }
+.notice a { color: #6b4600; font-weight: 600; text-decoration: underline; }
+a.nav-toggle { display: inline-flex; align-items: center; border-radius: var(--radius); text-decoration: none; }
+a.nav-toggle:hover { text-decoration: none; }
+.nav-toggle.missing { color: #8a5a00; }
+.nav-toggle.missing .dot { background: #e0a100; }

@@ -57,12 +57,28 @@ def _spec(state: State):
     run_spec_checks(state["ctx"])
 
 
+NO_EXEC = "No code from the merge request is run on this server; the evidence is static and AI-based."
+
+
 def _tests(state: State):
-    run_tests(state["ctx"])
+    ctx = state["ctx"]
+    if not ctx.results.get("execute_code", True):
+        from .models import ArtifactType as A
+
+        for artifact, check in ((A.TEST_RESULTS, "test_rerun"), (A.CODE, "coverage"), (A.CODE, "regression")):
+            ctx.skip(artifact, check, NO_EXEC)
+        return
+    run_tests(ctx)
 
 
 def _mutation(state: State):
-    run_mutation(state["ctx"])
+    ctx = state["ctx"]
+    if not ctx.results.get("execute_code", True):
+        from .models import ArtifactType as A
+
+        ctx.skip(A.TESTS, "mutation", NO_EXEC)
+        return
+    run_mutation(ctx)
 
 
 def _static(state: State):
@@ -144,22 +160,30 @@ def bundle_fingerprint(bundle: Bundle, llm_name: str) -> str:
 _NO_LLM = object()
 
 
-def analyze(path: str | Path, llm_provider: str | None = None, use_cache: bool = True, llm=_NO_LLM) -> CheckReport:
-    """Run all checks. `llm` passes a ready client (or None for no LLM); otherwise `llm_provider` / the environment decide."""
+def analyze(path: str | Path, llm_provider: str | None = None, use_cache: bool = True, llm=_NO_LLM,
+            execute_code: bool = True) -> CheckReport:
+    """Run all checks. `llm` passes a ready client (or None for no LLM); otherwise `llm_provider` / the environment decide.
+
+    execute_code=False never runs the merge request's code (no tests, coverage, mutation or regression runs).
+    """
     bundle = load_bundle(path)
     if llm is _NO_LLM:
         llm = get_llm(llm_provider)
     llm_name = f"{llm.name}:{llm.check_model}" if llm else "none"
+    if not execute_code:
+        llm_name += ":noexec"
     cache_file = settings.cache_dir / f"{bundle.id}-{bundle_fingerprint(bundle, llm_name)}.json"
     if use_cache and cache_file.exists():
         return CheckReport.model_validate_json(cache_file.read_text())
 
     ctx = CheckContext(bundle=bundle, llm=llm)
+    ctx.results["execute_code"] = execute_code
     state = _run_graph({"ctx": ctx, "timings": {}})
     report = CheckReport(
         mr_id=bundle.id, title=bundle.title, requirements=bundle.requirements, trace=ctx.trace,
         findings=ctx.findings, evidence=ctx.evidence, not_checked=ctx.not_checked,
-        changed_files=bundle.changed_files(), llm_provider=llm_name, llm_checks_ran=bool(state.get("llm_ran")),
+        changed_files=bundle.changed_files(), llm_provider=llm_name.removesuffix(":noexec"),
+        llm_checks_ran=bool(state.get("llm_ran")), code_executed=execute_code,
         timings=state.get("timings", {}),
     )
     settings.cache_dir.mkdir(parents=True, exist_ok=True)

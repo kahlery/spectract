@@ -2,9 +2,11 @@
 
 - Passwords are hashed with scrypt (salted); sessions are random tokens of which only a SHA-256 hash is stored.
 - The session travels in an HttpOnly, SameSite=Lax cookie (Secure behind HTTPS).
-- Sign-up needs an invite code (SPECTRACT_SIGNUP_CODE, falling back to SPECTRACT_ACCESS_TOKEN): every account can
-  connect repositories whose pull requests run on this server, so registration must not be open to everyone.
-- The first account becomes admin and adopts data created before accounts existed.
+- Sign-up is open unless SPECTRACT_SIGNUP_CODE is set. A server that runs pull-request code (SPECTRACT_EXECUTE_CODE)
+  falls back to SPECTRACT_ACCESS_TOKEN as invite code, because then every account could run code on it. The very
+  first account (the administrator) also needs SPECTRACT_ACCESS_TOKEN unless SPECTRACT_ADMIN_EMAIL is set.
+- The administrator is the account with SPECTRACT_ADMIN_EMAIL (else the first account); it adopts data created
+  before accounts existed.
 """
 
 from __future__ import annotations
@@ -34,7 +36,23 @@ class AuthError(Exception):
 
 
 def signup_code() -> str:
-    return os.environ.get("SPECTRACT_SIGNUP_CODE") or settings.access_token or ""
+    """Invite code new accounts need, or "" for open sign-up.
+
+    - SPECTRACT_SIGNUP_CODE, if set, always applies.
+    - A server that runs pull-request code keeps sign-up closed (SPECTRACT_ACCESS_TOKEN as invite code).
+    - Bootstrap: while no account exists and no SPECTRACT_ADMIN_EMAIL is set, the first account - which becomes the
+      administrator and adopts existing data - needs SPECTRACT_ACCESS_TOKEN, so a stranger cannot claim it.
+    """
+    code = os.environ.get("SPECTRACT_SIGNUP_CODE", "")
+    if code:
+        return code
+    if settings.execute_code:
+        return settings.access_token or ""
+    if settings.access_token and not settings.admin_email:
+        with session() as db:
+            if db.query(UserRow).count() == 0:
+                return settings.access_token
+    return ""
 
 
 # ------------------------------------------------------------------ passwords
@@ -121,11 +139,14 @@ def _create_user(email: str, name: str, password_hash: str, google_sub: str | No
     with session() as db:
         if db.query(UserRow).filter(UserRow.email == email).first():
             raise AuthError("An account with this email already exists.", 409)
-        first = db.query(UserRow).count() == 0
-        user = UserRow(email=email, name=name[:200], password_hash=password_hash, google_sub=google_sub, is_admin=first)
+        if settings.admin_email:
+            admin = email == settings.admin_email
+        else:
+            admin = db.query(UserRow).count() == 0
+        user = UserRow(email=email, name=name[:200], password_hash=password_hash, google_sub=google_sub, is_admin=admin)
         db.add(user)
         db.commit()
-        if first:
+        if admin:
             _adopt_legacy_data(db, user.id)
         return user
 

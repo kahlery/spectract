@@ -59,6 +59,11 @@ class Settings:
     google_client_secret: str = field(default_factory=lambda: _env("GOOGLE_CLIENT_SECRET", ""))
     # Public address of this deployment, used to build the OAuth redirect URL (derived from the request if empty).
     public_url: str = field(default_factory=lambda: _env("SPECTRACT_PUBLIC_URL", ""))
+    # The web app never runs pull-request code unless this is switched on (tests, coverage, mutation, regression).
+    # The CLI evaluation always runs it, on the trusted planted-defect test set.
+    execute_code: bool = field(default_factory=lambda: _env("SPECTRACT_EXECUTE_CODE", "false").lower() in ("1", "true", "yes"))
+    # The account with this email is the administrator and adopts data from before accounts existed.
+    admin_email: str = field(default_factory=lambda: _env("SPECTRACT_ADMIN_EMAIL", "").strip().lower())
     github_poll_seconds: int = field(default_factory=lambda: int(_env("SPECTRACT_GITHUB_POLL_SECONDS", "300")))
     llm_log: Path = field(default_factory=lambda: Path(_env("SPECTRACT_LLM_LOG", str(ROOT / ".spectract-cache" / "llm-calls.jsonl"))))
 

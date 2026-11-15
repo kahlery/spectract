@@ -83,7 +83,8 @@ class LoginIn(BaseModel):
 def auth_config() -> dict:
     with session() as db:
         has_users = db.query(UserRow).count() > 0
-    return {"invite_required": bool(auth.signup_code()), "has_users": has_users, "google": google_auth.enabled()}
+    return {"invite_required": bool(auth.signup_code()), "has_users": has_users, "google": google_auth.enabled(),
+            "executes_code": settings.execute_code}
 
 
 def _base_url(request: Request) -> str:
@@ -479,8 +480,17 @@ def get_settings(request: Request) -> dict:
 @app.put("/api/settings/llm")
 def put_llm_settings(body: LLMSettingsIn, request: Request) -> dict:
     uid = me(request).id
-    workspace.save_llm_settings(uid, body.enabled, body.provider, body.check_model, body.link_model, body.api_key)
-    return workspace.llm_settings_public(uid)
+    if body.api_key is not None and not body.api_key.strip():
+        raise HTTPException(400, "Spectract needs an LLM key; replace it instead of removing it")
+    workspace.save_llm_settings(uid, True, body.provider, body.check_model, body.link_model, body.api_key)
+    public = workspace.llm_settings_public(uid)
+    if public["has_key"]:
+        with session() as db:
+            waiting = [m.id for m in db.query(MergeRequestRow).filter(MergeRequestRow.status == "needs_llm",
+                                                                      MergeRequestRow.owner_id == uid)]
+        for mr_id in waiting:
+            jobs.enqueue(mr_id, uid)
+    return public
 
 
 @app.post("/api/settings/llm/test")
