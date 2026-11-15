@@ -1,0 +1,30 @@
+# Strictness profiles. Every profile shares the fixed rule: AI-based and heuristic checks can only send an
+# artifact to JUDGE; TRUST always requires reproducible evidence (re-run tests, mutation score, static analysis,
+# deterministic tracing) that Spectract produced itself.
+strict:
+  label: Strict
+  description: Fewer missed defects, more items to judge. Any finding forces a human review.
+  judge_severity: low          # findings at or above this severity force JUDGE
+  min_mutation_score: 0.90
+  min_changed_line_coverage: 1.0
+  require_regression: true     # tests of earlier requirements must exist and pass
+  require_llm_checks: true     # semantic checks must have run (otherwise JUDGE)
+  always_judge: [specification]  # human judgment stays indispensable for the spec's meaning
+balanced:
+  label: Balanced
+  description: Middle ground. Medium and high findings force a human review.
+  judge_severity: medium
+  min_mutation_score: 0.75
+  min_changed_line_coverage: 0.90
+  require_regression: true
+  require_llm_checks: false
+  always_judge: []
+lean:
+  label: Lean
+  description: Fewer false alarms, less review effort. Only high-severity findings force a human review.
+  judge_severity: high
+  min_mutation_score: 0.60
+  min_changed_line_coverage: 0.80
+  require_regression: false
+  require_llm_checks: false
+  always_judge: []

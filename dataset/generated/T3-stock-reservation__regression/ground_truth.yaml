@@ -1,0 +1,7 @@
+task: T3-stock-reservation
+variant: regression
+defect_type: regression
+defective:
+- code
+description: The agent "tidies up" pricing.py outside its task and breaks free shipping
+  at exactly 50.00 EUR (R-3).

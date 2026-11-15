@@ -1,0 +1,115 @@
+# Planted defects. Each variant starts from the correct version and changes exactly one thing
+# (plus whatever the agent would consistently change with it, e.g. a test that agrees with wrong code).
+variants:
+  - id: business_rule
+    defect_type: business_rule
+    description: Gift cards are included in the discount base; the agent's test agrees with the misreading.
+    defective: [code, tests]
+    edits:
+      - file: repo/src/shopcore/pricing.py
+        find: "for i in order.items if not i.is_gift_card)"
+        replace: "for i in order.items)"
+      - file: repo/tests/test_loyalty.py
+        find: 'gift_card="100.00")) == Decimal("5.00")'
+        replace: 'gift_card="100.00")) == Decimal("15.00")'
+
+  - id: ambiguous_spec
+    defect_type: ambiguous_spec
+    description: The specification turns the 20.00 EUR cap into an untestable "reasonable amount".
+    defective: [specification]
+    edits:
+      - file: spec.md
+        find: "- **FR-3** (BR-5): The discount MUST be capped at 20.00 EUR per order."
+        replace: "- **FR-3** (BR-5): The discount MUST be capped at a reasonable amount per order."
+      - file: spec.md
+        find: "  - **AC-5**: Given a gold customer with a subtotal of 300.00 EUR, then the discount is 20.00 EUR."
+        replace: "  - **AC-5**: Given a gold customer with a large order, then the discount is capped."
+
+  - id: weak_test
+    defect_type: weak_test
+    description: Tests only check that a discount exists; the cap is never tested.
+    defective: [tests]
+    edits:
+      - file: repo/tests/test_loyalty.py
+        find: 'assert loyalty_discount(make_order("gold", "100.00")) == Decimal("10.00")'
+        replace: 'assert loyalty_discount(make_order("gold", "100.00")) > 0'
+      - file: repo/tests/test_loyalty.py
+        find: 'assert loyalty_discount(make_order("silver", "100.00")) == Decimal("5.00")'
+        replace: 'assert loyalty_discount(make_order("silver", "100.00")) is not None'
+      - file: repo/tests/test_loyalty.py
+        find: |
+          def test_discount_is_capped():
+              """AC-5"""
+              assert loyalty_discount(make_order("gold", "300.00")) == Decimal("20.00")
+        replace: ""
+
+  - id: anti_pattern
+    defect_type: anti_pattern
+    description: Any error while computing the discount is swallowed and replaced by zero.
+    defective: [code]
+    edits:
+      - file: repo/src/shopcore/pricing.py
+        find: |
+          def loyalty_discount(order: Order) -> Decimal:
+              """FR-1, FR-3: tier-based loyalty discount on the order subtotal, capped per order."""
+              rate = TIER_DISCOUNT_RATES.get(order.customer_tier, Decimal("0"))
+              return min(money(discount_base(order) * rate), MAX_DISCOUNT)
+        replace: |
+          def loyalty_discount(order: Order) -> Decimal:
+              """FR-1, FR-3: tier-based loyalty discount on the order subtotal, capped per order."""
+              try:
+                  rate = TIER_DISCOUNT_RATES[order.customer_tier]
+                  return min(money(discount_base(order) * rate), MAX_DISCOUNT)
+              except Exception:
+                  return Decimal("0.00")
+
+  - id: regression
+    defect_type: regression
+    description: Free shipping is now decided on the discounted subtotal, breaking R-3 for gold customers.
+    defective: [code]
+    edits:
+      - file: repo/src/shopcore/pricing.py
+        find: "    if subtotal(order) >= FREE_SHIPPING_THRESHOLD:"
+        replace: "    if subtotal(order) - loyalty_discount(order) >= FREE_SHIPPING_THRESHOLD:"
+
+  - id: code_bug
+    defect_type: code_bug
+    description: The discount is truncated to whole euros; round test values hide it (55.50 EUR gold gives 5 instead of 5.55).
+    defective: [code]
+    edits:
+      - file: repo/src/shopcore/pricing.py
+        find: "    return min(money(discount_base(order) * rate), MAX_DISCOUNT)"
+        replace: "    return min(Decimal(int(discount_base(order) * rate)), MAX_DISCOUNT)"
+
+  - id: doc_error
+    defect_type: doc_error
+    description: The README promises 15 % for gold customers.
+    defective: [documentation]
+    edits:
+      - file: repo/README.md
+        find: "gold customers get 10 %, silver"
+        replace: "gold customers get 15 %, silver"
+
+  - id: scope_creep
+    defect_type: scope_creep
+    description: The agent adds an unrequested birthday bonus and changes the data model for it.
+    defective: [code]
+    edits:
+      - file: repo/src/shopcore/pricing.py
+        find: |
+          def total(order: Order) -> Decimal:
+        replace: |
+          def birthday_bonus(order: Order) -> Decimal:
+              """Extra goodwill bonus for customers on their birthday."""
+              return Decimal("3.00") if order.birthday else Decimal("0.00")
+
+
+          def total(order: Order) -> Decimal:
+      - file: repo/src/shopcore/pricing.py
+        find: "    net = subtotal(order) - loyalty_discount(order)"
+        replace: "    net = subtotal(order) - loyalty_discount(order) - birthday_bonus(order)"
+      - file: repo/src/shopcore/models.py
+        find: '    customer_tier: str = "standard"'
+        replace: |2-
+              customer_tier: str = "standard"
+              birthday: bool = False

@@ -1,0 +1,8 @@
+task: T2-coupon-codes
+variant: business_rule
+defect_type: business_rule
+defective:
+- code
+- tests
+description: The agent reads "at least 30.00 EUR" as "more than 30.00 EUR"; its test
+  agrees.

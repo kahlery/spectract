@@ -1,0 +1,7 @@
+task: T2-coupon-codes
+variant: anti_pattern
+defect_type: anti_pattern
+defective:
+- code
+description: Instead of case-insensitive matching, the code special-cases the exact
+  value used in the test.

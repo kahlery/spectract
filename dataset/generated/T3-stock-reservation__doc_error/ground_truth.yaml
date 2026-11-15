@@ -1,0 +1,6 @@
+task: T3-stock-reservation
+variant: doc_error
+defect_type: doc_error
+defective:
+- documentation
+description: The README says reservations expire after 30 minutes.

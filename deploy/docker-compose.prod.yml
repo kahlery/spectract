@@ -1,0 +1,61 @@
+# Production stack for a single server: Caddy (HTTPS) -> Spectract -> PostgreSQL/pgvector.
+# Started by deploy/setup.sh, which also creates deploy/.env with generated secrets.
+name: spectract
+
+services:
+  caddy:
+    image: caddy:2.8
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SPECTRACT_DOMAIN: ${SPECTRACT_DOMAIN:-:80}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+
+  app:
+    build: ..
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://spectract:${POSTGRES_PASSWORD}@db:5432/spectract
+      SPECTRACT_ACCESS_TOKEN: ${SPECTRACT_ACCESS_TOKEN}
+      SPECTRACT_SECRET_KEY: ${SPECTRACT_SECRET_KEY}
+      SPECTRACT_GITHUB_POLL_SECONDS: ${SPECTRACT_GITHUB_POLL_SECONDS:-300}
+    volumes:
+      - data:/data
+    expose:
+      - "8000"
+    # The tests of every analysed pull request run in this container: cap what they can consume.
+    mem_limit: 2g
+    cpus: 2
+    pids_limit: 512
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: spectract
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: spectract
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U spectract"]
+      interval: 5s
+      retries: 20
+
+volumes:
+  data:
+  pgdata:
+  caddy_data:
+  caddy_config:

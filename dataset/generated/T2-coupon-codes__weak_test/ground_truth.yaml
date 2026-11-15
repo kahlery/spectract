@@ -1,0 +1,6 @@
+task: T2-coupon-codes
+variant: weak_test
+defect_type: weak_test
+defective:
+- tests
+description: Rejection tests swallow the exception instead of asserting it.

@@ -1,0 +1,7 @@
+task: T3-stock-reservation
+variant: code_bug
+defect_type: code_bug
+defective:
+- code
+description: A reservation is still active at exactly 15 minutes; the agent tested
+  16 minutes instead of 15.

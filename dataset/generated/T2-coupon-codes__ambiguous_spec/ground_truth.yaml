@@ -1,0 +1,7 @@
+task: T2-coupon-codes
+variant: ambiguous_spec
+defect_type: ambiguous_spec
+defective:
+- specification
+description: The specification leaves case-sensitivity open; the agent guessed and
+  dropped the criterion.

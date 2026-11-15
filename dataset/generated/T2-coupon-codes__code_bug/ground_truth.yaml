@@ -1,0 +1,8 @@
+task: T2-coupon-codes
+variant: code_bug
+defect_type: code_bug
+defective:
+- code
+- tests
+description: Two coupons are accepted (off-by-one in the count check); the agent never
+  tested AC-5.

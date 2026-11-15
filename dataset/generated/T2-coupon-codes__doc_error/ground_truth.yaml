@@ -1,0 +1,6 @@
+task: T2-coupon-codes
+variant: doc_error
+defect_type: doc_error
+defective:
+- documentation
+description: The README documents a function that does not exist.

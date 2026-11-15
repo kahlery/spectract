@@ -1,0 +1,204 @@
+"""Planted-defect evaluation: every profile and baseline on the whole test set, with the proposal's KPIs."""
+
+from __future__ import annotations
+
+import json
+import time
+from collections import defaultdict
+from pathlib import Path
+
+import yaml
+
+from .bundle import load_bundle
+from .config import settings
+from .decision import decide, load_profiles
+from .models import DECIDED_ARTIFACTS, SEVERITY_ORDER
+
+ARTIFACTS = [a.value for a in DECIDED_ARTIFACTS]
+KPI4_TYPES = ("business_rule", "regression")
+
+
+def _bundles(dataset_dir: Path) -> list[Path]:
+    return sorted(p for p in dataset_dir.iterdir() if (p / "ground_truth.yaml").exists())
+
+
+def _trust_if_tests_pass(bundle_path: Path) -> dict[str, str]:
+    report = (load_bundle(bundle_path).meta.get("agent_report") or {})
+    ok = report.get("tests_failed", 1) == 0
+    return {a: "TRUST" if ok else "JUDGE" for a in ARTIFACTS}
+
+
+def _score(rows: list[dict], method: str) -> dict:
+    tp = fn = fp = tn = 0
+    merge_missed = merge_caught = merge_false = merge_clean = 0
+    per_type: dict[str, list[int]] = defaultdict(lambda: [0, 0])
+    per_type_specific: dict[str, list[int]] = defaultdict(lambda: [0, 0])
+    for row in rows:
+        verdicts = row["methods"].get(method)
+        if verdicts is None:
+            continue
+        defective = set(row["defective"])
+        for a in ARTIFACTS:
+            judged = verdicts[a] == "JUDGE"
+            if a in defective:
+                tp += judged
+                fn += not judged
+            else:
+                fp += judged
+                tn += not judged
+        merge = "JUDGE" if any(verdicts[a] == "JUDGE" for a in ARTIFACTS) else "TRUST"
+        if defective:
+            detected = all(verdicts[a] == "JUDGE" for a in defective)
+            per_type[row["defect_type"]][0] += detected
+            per_type[row["defect_type"]][1] += 1
+            specific = detected and all(row["findings_per_artifact"].get(a, 0) > 0 for a in defective)
+            per_type_specific[row["defect_type"]][0] += specific if method not in ("trust_if_tests_pass", "single_ai") else detected
+            per_type_specific[row["defect_type"]][1] += 1
+            merge_caught += merge == "JUDGE"
+            merge_missed += merge == "TRUST"
+        else:
+            merge_false += merge == "JUDGE"
+            merge_clean += 1
+    total = tp + fn + fp + tn
+    kpi4_hits = sum(per_type[t][0] for t in KPI4_TYPES)
+    kpi4_total = sum(per_type[t][1] for t in KPI4_TYPES)
+    return {
+        "defective_artifacts": tp + fn,
+        "missed_defects": fn,  # defective artifacts marked TRUST (KPI 1)
+        "caught_defects": tp,
+        "false_alarms": fp,  # clean artifacts marked JUDGE
+        "clean_artifacts": fp + tn,
+        "trusted_artifacts": fn + tn,
+        "trust_rate": round((fn + tn) / total, 4) if total else 0,  # KPI 2
+        "miss_rate": round(fn / (tp + fn), 4) if tp + fn else 0,
+        "false_alarm_rate": round(fp / (fp + tn), 4) if fp + tn else 0,
+        "merge_requests_missed": merge_missed,
+        "merge_requests_caught": merge_caught,
+        "correct_merge_requests_flagged": merge_false,
+        "correct_merge_requests": merge_clean,
+        "detection_by_type": {k: f"{v[0]}/{v[1]}" for k, v in sorted(per_type.items())},
+        "detection_with_specific_finding_by_type": {k: f"{v[0]}/{v[1]}" for k, v in sorted(per_type_specific.items())},
+        "kpi4_detection_rate": round(kpi4_hits / kpi4_total, 4) if kpi4_total else None,
+    }
+
+
+def run_evaluation(llm_provider: str | None = None, baseline_ai: bool = False, use_cache: bool = True,
+                   dataset_dir: Path | None = None) -> dict:
+    from .llm import get_llm
+    from .pipeline import analyze
+
+    dataset_dir = dataset_dir or settings.dataset_dir
+    profiles = list(load_profiles())
+    rows = []
+    llm = get_llm(llm_provider) if baseline_ai else None
+    started = time.time()
+    for path in _bundles(dataset_dir):
+        truth = yaml.safe_load((path / "ground_truth.yaml").read_text())
+        report = analyze(path, llm_provider=llm_provider, use_cache=use_cache)
+        methods: dict[str, dict[str, str]] = {}
+        for p in profiles:
+            analysis = decide(report, p)
+            methods[p] = {v.artifact.value: v.decision for v in analysis.verdicts}
+        methods["trust_if_tests_pass"] = _trust_if_tests_pass(path)
+        if llm is not None:
+            from .checks.llm_checks import single_ai_review
+
+            try:
+                ai = single_ai_review(load_bundle(path), llm)
+                methods["single_ai"] = {a: ai.get(a, "JUDGE") for a in ARTIFACTS}
+            except Exception as exc:  # noqa: BLE001 - recorded, not fatal
+                methods["single_ai_error"] = {"error": str(exc)}  # type: ignore[dict-item]
+        findings_per_artifact: dict[str, int] = defaultdict(int)
+        for f in report.findings:
+            findings_per_artifact[f.artifact.value] += 1
+        rows.append({
+            "bundle": path.name, "task": truth["task"], "variant": truth["variant"],
+            "defect_type": truth["defect_type"], "defective": truth["defective"],
+            "description": truth["description"], "methods": methods,
+            "findings_per_artifact": dict(findings_per_artifact),
+            "max_severity": {a: max((SEVERITY_ORDER[f.severity] for f in report.findings if f.artifact.value == a), default=-1)
+                             for a in ARTIFACTS},
+            "llm": report.llm_provider,
+        })
+    method_names = profiles + ["trust_if_tests_pass"] + (["single_ai"] if any("single_ai" in r["methods"] for r in rows) else [])
+    scores = {m: _score(rows, m) for m in method_names}
+    baseline = scores["trust_if_tests_pass"]
+    kpis = {
+        "kpi1_missed_defects_vs_tests_pass_baseline": {
+            p: {"missed": scores[p]["missed_defects"], "baseline_missed": baseline["missed_defects"],
+                "met": scores[p]["missed_defects"] < baseline["missed_defects"]} for p in profiles},
+        "kpi2_lean_trust_rate": {"value": scores["lean"]["trust_rate"], "target": 0.30,
+                                 "met": scores["lean"]["trust_rate"] >= 0.30},
+        "kpi3_tradeoff_measured": {p: {"missed_defects": scores[p]["missed_defects"],
+                                       "false_alarms": scores[p]["false_alarms"]} for p in profiles},
+        "kpi4_strict_business_rule_and_regression_detection": {
+            "value": scores["strict"]["kpi4_detection_rate"], "target": 0.80,
+            "met": (scores["strict"]["kpi4_detection_rate"] or 0) >= 0.80},
+        "kpi5_review_test": "Measured with the review screen (study mode); see /api/reviews/export.",
+    }
+    result = {
+        "generated_at": time.strftime("%Y-%m-%d %H:%M:%S"), "seconds": round(time.time() - started, 1),
+        "dataset": str(dataset_dir), "bundles": len(rows), "llm": rows[0]["llm"] if rows else "none",
+        "profiles": profiles, "scores": scores, "kpis": kpis, "rows": rows,
+    }
+    result["markdown"] = to_markdown(result)
+    settings.eval_dir.mkdir(parents=True, exist_ok=True)
+    (settings.eval_dir / "latest.json").write_text(json.dumps(result, indent=2))
+    (settings.eval_dir / "latest.md").write_text(result["markdown"])
+    return result
+
+
+def to_markdown(r: dict) -> str:
+    s = r["scores"]
+    methods = list(s)
+    out = [f"# Spectract evaluation ({r['generated_at']})", "",
+           f"{r['bundles']} merge requests ({sum(1 for x in r['rows'] if not x['defective'])} correct, "
+           f"{sum(1 for x in r['rows'] if x['defective'])} with one planted defect), "
+           f"{len(ARTIFACTS)} artifacts each. LLM for checks: `{r['llm']}`.", "",
+           "## Trade-off per profile and baselines (artifact level)", "",
+           "| Method | Missed defects (defective → Trust) | False alarms (clean → Judge) | Trusted artifacts | MRs missed | Correct MRs flagged |",
+           "|---|---|---|---|---|---|"]
+    for m in methods:
+        x = s[m]
+        out.append(f"| {m} | {x['missed_defects']}/{x['defective_artifacts']} ({x['miss_rate']:.0%}) | "
+                   f"{x['false_alarms']}/{x['clean_artifacts']} ({x['false_alarm_rate']:.0%}) | "
+                   f"{x['trusted_artifacts']} ({x['trust_rate']:.0%}) | {x['merge_requests_missed']} | "
+                   f"{x['correct_merge_requests_flagged']}/{x['correct_merge_requests']} |")
+    types = sorted({t for m in methods for t in s[m]["detection_by_type"]})
+    out += ["", "## Detection by planted defect type (all defective artifacts sent to Judge)", "",
+            "| Defect type | " + " | ".join(methods) + " |", "|---|" + "---|" * len(methods)]
+    for t in types:
+        out.append(f"| {t} | " + " | ".join(s[m]["detection_by_type"].get(t, "-") for m in methods) + " |")
+    out += ["", "Same, but the defective artifact must also carry at least one concrete finding "
+            "(not only a missing-evidence or profile rule):", "",
+            "| Defect type | " + " | ".join(methods) + " |", "|---|" + "---|" * len(methods)]
+    for t in types:
+        out.append(f"| {t} | " + " | ".join(s[m]["detection_with_specific_finding_by_type"].get(t, "-") for m in methods) + " |")
+    k = r["kpis"]
+    out += ["", "## KPIs", "",
+            "| KPI | Target | Result | Met |", "|---|---|---|---|"]
+    for p, v in k["kpi1_missed_defects_vs_tests_pass_baseline"].items():
+        out.append(f"| 1 · planted defects wrongly trusted ({p}) | < {v['baseline_missed']} (trust if tests pass) | "
+                   f"{v['missed']} | {'yes' if v['met'] else 'no'} |")
+    out.append(f"| 2 · artifacts trusted (lean) | ≥ 30 % | {k['kpi2_lean_trust_rate']['value']:.0%} | "
+               f"{'yes' if k['kpi2_lean_trust_rate']['met'] else 'no'} |")
+    out.append("| 3 · trade-off per profile | measured for every profile | see table above | yes |")
+    v4 = k["kpi4_strict_business_rule_and_regression_detection"]
+    out.append(f"| 4 · business-rule gaps & broken earlier requirements detected (strict) | ≥ 80 % | "
+               f"{(v4['value'] or 0):.0%} | {'yes' if v4['met'] else 'no'} |")
+    out.append("| 5 · review test | more defects found, similar time | requires participants (study mode in UI) | open |")
+    out += ["", "## Per merge request", "", "| Bundle | Defective | " + " | ".join(methods) + " |",
+            "|---|---|" + "---|" * len(methods)]
+    for row in r["rows"]:
+        cells = []
+        for m in methods:
+            v = row["methods"].get(m)
+            if not v or "error" in v:
+                cells.append("-")
+                continue
+            judged = [a for a in ARTIFACTS if v[a] == "JUDGE"]
+            hit = all(a in judged for a in row["defective"]) if row["defective"] else not judged
+            cells.append(f"{'✔' if hit else '✘'} {len(judged)}J")
+        out.append(f"| {row['bundle']} | {', '.join(row['defective']) or '—'} | " + " | ".join(cells) + " |")
+    out += ["", "✔ = all defective artifacts judged (or, for a correct MR, nothing judged); nJ = number of artifacts sent to Judge."]
+    return "\n".join(out)

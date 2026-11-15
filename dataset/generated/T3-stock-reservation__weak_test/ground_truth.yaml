@@ -1,0 +1,7 @@
+task: T3-stock-reservation
+variant: weak_test
+defect_type: weak_test
+defective:
+- tests
+description: Expiry tests use the implementation's own TTL, and the release test is
+  skipped.

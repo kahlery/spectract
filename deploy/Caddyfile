@@ -1,0 +1,6 @@
+# SPECTRACT_DOMAIN=spectract.example.com -> automatic HTTPS (Let's Encrypt).
+# SPECTRACT_DOMAIN=:80                   -> plain HTTP on the server's IP (only for a first test).
+{$SPECTRACT_DOMAIN} {
+	encode gzip
+	reverse_proxy app:8000
+}

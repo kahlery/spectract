@@ -1,0 +1,7 @@
+task: T1-loyalty-discount
+variant: scope_creep
+defect_type: scope_creep
+defective:
+- code
+description: The agent adds an unrequested birthday bonus and changes the data model
+  for it.

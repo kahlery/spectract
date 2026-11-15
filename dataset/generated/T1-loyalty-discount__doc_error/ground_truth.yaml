@@ -1,0 +1,6 @@
+task: T1-loyalty-discount
+variant: doc_error
+defect_type: doc_error
+defective:
+- documentation
+description: The README promises 15 % for gold customers.

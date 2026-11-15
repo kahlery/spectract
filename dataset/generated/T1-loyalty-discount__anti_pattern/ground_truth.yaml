@@ -1,0 +1,6 @@
+task: T1-loyalty-discount
+variant: anti_pattern
+defect_type: anti_pattern
+defective:
+- code
+description: Any error while computing the discount is swallowed and replaced by zero.

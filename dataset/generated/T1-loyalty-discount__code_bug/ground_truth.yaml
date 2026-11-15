@@ -1,0 +1,7 @@
+task: T1-loyalty-discount
+variant: code_bug
+defect_type: code_bug
+defective:
+- code
+description: The discount is truncated to whole euros; round test values hide it (55.50
+  EUR gold gives 5 instead of 5.55).

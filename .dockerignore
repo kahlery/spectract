@@ -1,0 +1,11 @@
+**/node_modules
+**/.venv
+**/__pycache__
+**/*.egg-info
+frontend/dist
+dataset/generated
+.spectract-cache
+.spectract-data
+.env
+*.db
+.git

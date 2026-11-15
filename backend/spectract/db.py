@@ -1,0 +1,159 @@
+"""Persistence: merge requests, check reports, review decisions and artifact embeddings.
+
+PostgreSQL + pgvector in deployment (docker compose); SQLite for local development and tests.
+"""
+
+from __future__ import annotations
+
+import json
+from datetime import datetime, timezone
+
+from sqlalchemy import JSON, Boolean, DateTime, Float, Integer, String, Text, create_engine, inspect, select, text
+from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
+
+from .config import settings
+from .linking import DIM
+
+IS_POSTGRES = settings.database_url.startswith(("postgresql", "postgres"))
+
+if IS_POSTGRES:
+    try:
+        from pgvector.sqlalchemy import Vector
+
+        VectorType = Vector(DIM)
+        HAS_PGVECTOR = True
+    except ImportError:  # pragma: no cover
+        VectorType = JSON
+        HAS_PGVECTOR = False
+else:
+    VectorType = JSON
+    HAS_PGVECTOR = False
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class MergeRequestRow(Base):
+    __tablename__ = "merge_requests"
+    id: Mapped[str] = mapped_column(String(200), primary_key=True)
+    title: Mapped[str] = mapped_column(String(500))
+    bundle_path: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(20), default="imported")
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    report_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    analyzed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    source: Mapped[str] = mapped_column(String(20), default="local")  # local | github
+    repo: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    pr_number: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    pr_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    head_sha: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    pr_state: Mapped[str | None] = mapped_column(String(20), nullable=True)
+
+
+class SettingRow(Base):
+    """Workspace settings. Secret values are stored encrypted (see secrets_store)."""
+
+    __tablename__ = "settings"
+    key: Mapped[str] = mapped_column(String(100), primary_key=True)
+    value: Mapped[dict] = mapped_column(JSON, default=dict)
+    secret: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class RepoRow(Base):
+    """A GitHub repository whose pull requests Spectract pulls and analyses automatically."""
+
+    __tablename__ = "repos"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    full_name: Mapped[str] = mapped_column(String(200), unique=True)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    include_forks: Mapped[bool] = mapped_column(Boolean, default=False)
+    last_synced: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class ReviewRow(Base):
+    __tablename__ = "reviews"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    mr_id: Mapped[str] = mapped_column(String(200), index=True)
+    reviewer: Mapped[str] = mapped_column(String(200))
+    mode: Mapped[str] = mapped_column(String(30))  # with_spectract | without_spectract
+    profile: Mapped[str] = mapped_column(String(30))
+    merge_decision: Mapped[str] = mapped_column(String(20))  # approve | request_changes
+    decisions: Mapped[dict] = mapped_column(JSON)  # artifact -> {decision, note, seconds}
+    defects_found: Mapped[str] = mapped_column(Text, default="")
+    seconds: Mapped[float] = mapped_column(Float)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class EmbeddingRow(Base):
+    __tablename__ = "artifact_embeddings"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    mr_id: Mapped[str] = mapped_column(String(200), index=True)
+    artifact: Mapped[str] = mapped_column(String(30))
+    location: Mapped[str] = mapped_column(String(500))
+    content: Mapped[str] = mapped_column(Text)
+    embedding = mapped_column(VectorType)
+
+
+engine = create_engine(settings.database_url, future=True, pool_pre_ping=True)
+SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
+
+
+def init_db() -> None:
+    if IS_POSTGRES and HAS_PGVECTOR:
+        with engine.begin() as conn:
+            conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
+    Base.metadata.create_all(engine)
+    _add_missing_columns()
+
+
+def _add_missing_columns() -> None:
+    """Tiny forward-only migration: add columns that newer versions introduced to existing tables."""
+    insp = inspect(engine)
+    for table in Base.metadata.sorted_tables:
+        if not insp.has_table(table.name):
+            continue
+        existing = {c["name"] for c in insp.get_columns(table.name)}
+        for column in table.columns:
+            if column.name in existing:
+                continue
+            ddl_type = column.type.compile(dialect=engine.dialect)
+            with engine.begin() as conn:
+                conn.execute(text(f'ALTER TABLE {table.name} ADD COLUMN {column.name} {ddl_type}'))
+
+
+def session() -> Session:
+    return SessionLocal()
+
+
+def store_embeddings(db: Session, mr_id: str, units: list, vectors: list[list[float]]) -> None:
+    db.query(EmbeddingRow).filter(EmbeddingRow.mr_id == mr_id).delete()
+    for u, v in zip(units, vectors, strict=False):
+        db.add(EmbeddingRow(mr_id=mr_id, artifact=u.artifact.value, location=u.location, content=u.text[:4000],
+                            embedding=v))
+    db.commit()
+
+
+def search_embeddings(db: Session, mr_id: str, query: list[float], k: int = 8) -> list[dict]:
+    if HAS_PGVECTOR:
+        rows = db.execute(
+            select(EmbeddingRow, EmbeddingRow.embedding.cosine_distance(query).label("d"))
+            .where(EmbeddingRow.mr_id == mr_id).order_by("d").limit(k)
+        ).all()
+        return [{"artifact": r.artifact, "location": r.location, "content": r.content, "score": round(1 - d, 3)}
+                for r, d in rows]
+    rows = db.execute(select(EmbeddingRow).where(EmbeddingRow.mr_id == mr_id)).scalars().all()
+    scored = []
+    for r in rows:
+        vec = r.embedding if isinstance(r.embedding, list) else json.loads(r.embedding)
+        scored.append((sum(a * b for a, b in zip(query, vec, strict=False)), r))
+    scored.sort(key=lambda x: -x[0])
+    return [{"artifact": r.artifact, "location": r.location, "content": r.content, "score": round(s, 3)}
+            for s, r in scored[:k]]

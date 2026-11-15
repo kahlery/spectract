@@ -1,0 +1,155 @@
+import { useCallback, useEffect, useState } from "react";
+import { api, setAccessToken } from "./api";
+import type { Settings as SettingsT } from "./types";
+import Landing from "./pages/Landing";
+import MRList from "./pages/MRList";
+import Review from "./pages/Review";
+import Evaluation from "./pages/Evaluation";
+import Settings from "./pages/Settings";
+
+function useHash(): string {
+  const [hash, setHash] = useState(window.location.hash || "#/");
+  useEffect(() => {
+    const on = () => {
+      setHash(window.location.hash || "#/");
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener("hashchange", on);
+    return () => window.removeEventListener("hashchange", on);
+  }, []);
+  return hash;
+}
+
+export default function App() {
+  const hash = useHash();
+  const [needsToken, setNeedsToken] = useState(false);
+  const [llm, setLlm] = useState<SettingsT["llm"] | null>(null);
+
+  const loadSettings = useCallback(() => {
+    api
+      .settings()
+      .then((s) => setLlm(s.llm))
+      .catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    const onAuth = () => setNeedsToken(true);
+    window.addEventListener("spectract:auth", onAuth);
+    api
+      .authCheck()
+      .then((r) => {
+        if (r.required && !r.ok) setNeedsToken(true);
+        else loadSettings();
+      })
+      .catch(() => undefined);
+    return () => window.removeEventListener("spectract:auth", onAuth);
+  }, [loadSettings]);
+
+  useEffect(() => {
+    if (hash.startsWith("#/settings") === false) loadSettings();
+  }, [hash, loadSettings]);
+
+  const toggleLLM = async () => {
+    if (!llm) return;
+    if (!llm.has_key) {
+      window.location.hash = "#/settings";
+      return;
+    }
+    const next = await api.saveLLM({ enabled: !llm.enabled, provider: llm.provider, check_model: llm.check_model, link_model: llm.link_model });
+    setLlm({ ...llm, ...next });
+  };
+
+  if (needsToken) return <TokenGate onDone={() => window.location.reload()} />;
+
+  let page = <Landing />;
+  let section = "home";
+  const mr = hash.match(/^#\/mr\/(.+)$/);
+  if (mr) {
+    page = <Review id={decodeURIComponent(mr[1])} />;
+    section = "mrs";
+  } else if (hash.startsWith("#/mrs")) {
+    page = <MRList />;
+    section = "mrs";
+  } else if (hash.startsWith("#/eval")) {
+    page = <Evaluation />;
+    section = "eval";
+  } else if (hash.startsWith("#/settings")) {
+    page = <Settings />;
+    section = "settings";
+  }
+
+  const llmLabel = !llm ? "LLM" : !llm.has_key ? "LLM: add key" : llm.enabled ? "LLM: on" : "LLM: off";
+
+  return (
+    <>
+      <header className="navbar">
+        <div className="column">
+          <a href="#/" className="brand">
+            <img src="/icon.png" alt="" width={22} height={22} />
+            <span>spectract</span>
+          </a>
+          <nav className="nav">
+            <a href="#/mrs" className={section === "mrs" ? "active" : ""}>
+              Merge requests
+            </a>
+            <a href="#/eval" className={section === "eval" ? "active" : ""}>
+              Evaluation
+            </a>
+            <a href="#/settings" className={section === "settings" ? "active" : ""}>
+              Settings
+            </a>
+          </nav>
+          <div className="nav-end">
+          <button
+            className={`nav-toggle ${llm?.enabled && llm.has_key ? "on" : ""}`}
+            onClick={toggleLLM}
+            title={llm?.has_key ? `${llmLabel} - click to switch the LLM checks on or off` : "Add an API key in Settings"}
+            aria-label={llmLabel}
+          >
+            <span className="dot" />
+            <span className="nav-toggle-label">{llmLabel}</span>
+          </button>
+          </div>
+        </div>
+      </header>
+      {page}
+      <footer className="footer">
+        <div className="column">
+          <span>Spectract</span>
+          <span>Group 4, Heilbronn</span>
+          <span>Industry Project 05 · Siemens AG</span>
+          <span className="spacer" />
+          <span>MIT licence</span>
+        </div>
+      </footer>
+    </>
+  );
+}
+
+function TokenGate({ onDone }: { onDone: () => void }) {
+  const [token, setToken] = useState("");
+  const [error, setError] = useState("");
+  const submit = async () => {
+    setAccessToken(token);
+    try {
+      const r = await api.authCheck();
+      if (r.ok) onDone();
+      else setError("That token is not right.");
+    } catch (e) {
+      setError(String(e));
+    }
+  };
+  return (
+    <main className="landing stack">
+      <h1>spectract</h1>
+      <p className="soft">This workspace is protected. Enter the access token you got from its administrator.</p>
+      <div className="row">
+        <input type="password" style={{ flex: 1 }} value={token} onChange={(e) => setToken(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} placeholder="access token" />
+        <button className="primary" onClick={submit} disabled={!token}>
+          Continue
+        </button>
+      </div>
+      {error && <div className="error small">{error}</div>}
+    </main>
+  );
+}

@@ -1,0 +1,8 @@
+task: T3-stock-reservation
+variant: business_rule
+defect_type: business_rule
+defective:
+- code
+- tests
+description: The agent implements a 15-second instead of a 15-minute expiry; its tests
+  agree.

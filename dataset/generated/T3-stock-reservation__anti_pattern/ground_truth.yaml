@@ -1,0 +1,6 @@
+task: T3-stock-reservation
+variant: anti_pattern
+defect_type: anti_pattern
+defective:
+- code
+description: Errors during expiry clean-up are silently swallowed.

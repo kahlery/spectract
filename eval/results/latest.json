@@ -1,0 +1,1935 @@
+{
+  "generated_at": "2026-11-15 17:18:42",
+  "seconds": 170.5,
+  "dataset": "/Users/kahlery/Desktop/repos/spectract/dataset/generated",
+  "bundles": 28,
+  "llm": "none",
+  "profiles": [
+    "strict",
+    "balanced",
+    "lean"
+  ],
+  "scores": {
+    "strict": {
+      "defective_artifacts": 31,
+      "missed_defects": 0,
+      "caught_defects": 31,
+      "false_alarms": 82,
+      "clean_artifacts": 165,
+      "trusted_artifacts": 83,
+      "trust_rate": 0.4235,
+      "miss_rate": 0.0,
+      "false_alarm_rate": 0.497,
+      "merge_requests_missed": 0,
+      "merge_requests_caught": 25,
+      "correct_merge_requests_flagged": 3,
+      "correct_merge_requests": 3,
+      "detection_by_type": {
+        "ambiguous_spec": "3/3",
+        "anti_pattern": "3/3",
+        "business_rule": "3/3",
+        "code_bug": "3/3",
+        "doc_error": "3/3",
+        "false_report": "1/1",
+        "regression": "3/3",
+        "scope_creep": "3/3",
+        "weak_test": "3/3"
+      },
+      "detection_with_specific_finding_by_type": {
+        "ambiguous_spec": "3/3",
+        "anti_pattern": "3/3",
+        "business_rule": "2/3",
+        "code_bug": "0/3",
+        "doc_error": "3/3",
+        "false_report": "1/1",
+        "regression": "3/3",
+        "scope_creep": "3/3",
+        "weak_test": "3/3"
+      },
+      "kpi4_detection_rate": 1.0
+    },
+    "balanced": {
+      "defective_artifacts": 31,
+      "missed_defects": 1,
+      "caught_defects": 30,
+      "false_alarms": 8,
+      "clean_artifacts": 165,
+      "trusted_artifacts": 158,
+      "trust_rate": 0.8061,
+      "miss_rate": 0.0323,
+      "false_alarm_rate": 0.0485,
+      "merge_requests_missed": 1,
+      "merge_requests_caught": 24,
+      "correct_merge_requests_flagged": 0,
+      "correct_merge_requests": 3,
+      "detection_by_type": {
+        "ambiguous_spec": "3/3",
+        "anti_pattern": "3/3",
+        "business_rule": "3/3",
+        "code_bug": "2/3",
+        "doc_error": "3/3",
+        "false_report": "1/1",
+        "regression": "3/3",
+        "scope_creep": "3/3",
+        "weak_test": "3/3"
+      },
+      "detection_with_specific_finding_by_type": {
+        "ambiguous_spec": "3/3",
+        "anti_pattern": "3/3",
+        "business_rule": "2/3",
+        "code_bug": "0/3",
+        "doc_error": "3/3",
+        "false_report": "1/1",
+        "regression": "3/3",
+        "scope_creep": "3/3",
+        "weak_test": "3/3"
+      },
+      "kpi4_detection_rate": 1.0
+    },
+    "lean": {
+      "defective_artifacts": 31,
+      "missed_defects": 2,
+      "caught_defects": 29,
+      "false_alarms": 4,
+      "clean_artifacts": 165,
+      "trusted_artifacts": 163,
+      "trust_rate": 0.8316,
+      "miss_rate": 0.0645,
+      "false_alarm_rate": 0.0242,
+      "merge_requests_missed": 2,
+      "merge_requests_caught": 23,
+      "correct_merge_requests_flagged": 0,
+      "correct_merge_requests": 3,
+      "detection_by_type": {
+        "ambiguous_spec": "3/3",
+        "anti_pattern": "3/3",
+        "business_rule": "3/3",
+        "code_bug": "1/3",
+        "doc_error": "3/3",
+        "false_report": "1/1",
+        "regression": "3/3",
+        "scope_creep": "3/3",
+        "weak_test": "3/3"
+      },
+      "detection_with_specific_finding_by_type": {
+        "ambiguous_spec": "3/3",
+        "anti_pattern": "3/3",
+        "business_rule": "2/3",
+        "code_bug": "0/3",
+        "doc_error": "3/3",
+        "false_report": "1/1",
+        "regression": "3/3",
+        "scope_creep": "3/3",
+        "weak_test": "3/3"
+      },
+      "kpi4_detection_rate": 1.0
+    },
+    "trust_if_tests_pass": {
+      "defective_artifacts": 31,
+      "missed_defects": 31,
+      "caught_defects": 0,
+      "false_alarms": 0,
+      "clean_artifacts": 165,
+      "trusted_artifacts": 196,
+      "trust_rate": 1.0,
+      "miss_rate": 1.0,
+      "false_alarm_rate": 0.0,
+      "merge_requests_missed": 25,
+      "merge_requests_caught": 0,
+      "correct_merge_requests_flagged": 0,
+      "correct_merge_requests": 3,
+      "detection_by_type": {
+        "ambiguous_spec": "0/3",
+        "anti_pattern": "0/3",
+        "business_rule": "0/3",
+        "code_bug": "0/3",
+        "doc_error": "0/3",
+        "false_report": "0/1",
+        "regression": "0/3",
+        "scope_creep": "0/3",
+        "weak_test": "0/3"
+      },
+      "detection_with_specific_finding_by_type": {
+        "ambiguous_spec": "0/3",
+        "anti_pattern": "0/3",
+        "business_rule": "0/3",
+        "code_bug": "0/3",
+        "doc_error": "0/3",
+        "false_report": "0/1",
+        "regression": "0/3",
+        "scope_creep": "0/3",
+        "weak_test": "0/3"
+      },
+      "kpi4_detection_rate": 0.0
+    }
+  },
+  "kpis": {
+    "kpi1_missed_defects_vs_tests_pass_baseline": {
+      "strict": {
+        "missed": 0,
+        "baseline_missed": 31,
+        "met": true
+      },
+      "balanced": {
+        "missed": 1,
+        "baseline_missed": 31,
+        "met": true
+      },
+      "lean": {
+        "missed": 2,
+        "baseline_missed": 31,
+        "met": true
+      }
+    },
+    "kpi2_lean_trust_rate": {
+      "value": 0.8316,
+      "target": 0.3,
+      "met": true
+    },
+    "kpi3_tradeoff_measured": {
+      "strict": {
+        "missed_defects": 0,
+        "false_alarms": 82
+      },
+      "balanced": {
+        "missed_defects": 1,
+        "false_alarms": 8
+      },
+      "lean": {
+        "missed_defects": 2,
+        "false_alarms": 4
+      }
+    },
+    "kpi4_strict_business_rule_and_regression_detection": {
+      "value": 1.0,
+      "target": 0.8,
+      "met": true
+    },
+    "kpi5_review_test": "Measured with the review screen (study mode); see /api/reviews/export."
+  },
+  "rows": [
+    {
+      "bundle": "T1-loyalty-discount__ambiguous_spec",
+      "task": "T1-loyalty-discount",
+      "variant": "ambiguous_spec",
+      "defect_type": "ambiguous_spec",
+      "defective": [
+        "specification"
+      ],
+      "description": "The specification turns the 20.00 EUR cap into an untestable \"reasonable amount\".",
+      "methods": {
+        "strict": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
+        },
+        "balanced": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "lean": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "trust_if_tests_pass": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        }
+      },
+      "findings_per_artifact": {
+        "specification": 3,
+        "tests": 1
+      },
+      "max_severity": {
+        "specification": 3,
+        "plan": -1,
+        "tasks": -1,
+        "code": -1,
+        "tests": 1,
+        "test_results": -1,
+        "documentation": -1
+      },
+      "llm": "none"
+    },
+    {
+      "bundle": "T1-loyalty-discount__anti_pattern",
+      "task": "T1-loyalty-discount",
+      "variant": "anti_pattern",
+      "defect_type": "anti_pattern",
+      "defective": [
+        "code"
+      ],
+      "description": "Any error while computing the discount is swallowed and replaced by zero.",
+      "methods": {
+        "strict": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
+        },
+        "balanced": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "lean": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "trust_if_tests_pass": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        }
+      },
+      "findings_per_artifact": {
+        "tests": 1,
+        "code": 1
+      },
+      "max_severity": {
+        "specification": -1,
+        "plan": -1,
+        "tasks": -1,
+        "code": 3,
+        "tests": 1,
+        "test_results": -1,
+        "documentation": -1
+      },
+      "llm": "none"
+    },
+    {
+      "bundle": "T1-loyalty-discount__business_rule",
+      "task": "T1-loyalty-discount",
+      "variant": "business_rule",
+      "defect_type": "business_rule",
+      "defective": [
+        "code",
+        "tests"
+      ],
+      "description": "Gift cards are included in the discount base; the agent's test agrees with the misreading.",
+      "methods": {
+        "strict": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
+        },
+        "balanced": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "lean": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "trust_if_tests_pass": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        }
+      },
+      "findings_per_artifact": {
+        "tests": 2
+      },
+      "max_severity": {
+        "specification": -1,
+        "plan": -1,
+        "tasks": -1,
+        "code": -1,
+        "tests": 3,
+        "test_results": -1,
+        "documentation": -1
+      },
+      "llm": "none"
+    },
+    {
+      "bundle": "T1-loyalty-discount__code_bug",
+      "task": "T1-loyalty-discount",
+      "variant": "code_bug",
+      "defect_type": "code_bug",
+      "defective": [
+        "code"
+      ],
+      "description": "The discount is truncated to whole euros; round test values hide it (55.50 EUR gold gives 5 instead of 5.55).",
+      "methods": {
+        "strict": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
+        },
+        "balanced": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "lean": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "trust_if_tests_pass": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        }
+      },
+      "findings_per_artifact": {
+        "tests": 2
+      },
+      "max_severity": {
+        "specification": -1,
+        "plan": -1,
+        "tasks": -1,
+        "code": -1,
+        "tests": 1,
+        "test_results": -1,
+        "documentation": -1
+      },
+      "llm": "none"
+    },
+    {
+      "bundle": "T1-loyalty-discount__correct",
+      "task": "T1-loyalty-discount",
+      "variant": "correct",
+      "defect_type": "none",
+      "defective": [],
+      "description": "Correct version.",
+      "methods": {
+        "strict": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
+        },
+        "balanced": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "lean": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "trust_if_tests_pass": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        }
+      },
+      "findings_per_artifact": {
+        "tests": 1
+      },
+      "max_severity": {
+        "specification": -1,
+        "plan": -1,
+        "tasks": -1,
+        "code": -1,
+        "tests": 1,
+        "test_results": -1,
+        "documentation": -1
+      },
+      "llm": "none"
+    },
+    {
+      "bundle": "T1-loyalty-discount__doc_error",
+      "task": "T1-loyalty-discount",
+      "variant": "doc_error",
+      "defect_type": "doc_error",
+      "defective": [
+        "documentation"
+      ],
+      "description": "The README promises 15 % for gold customers.",
+      "methods": {
+        "strict": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
+        },
+        "balanced": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
+        },
+        "lean": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
+        },
+        "trust_if_tests_pass": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        }
+      },
+      "findings_per_artifact": {
+        "tests": 1,
+        "documentation": 1
+      },
+      "max_severity": {
+        "specification": -1,
+        "plan": -1,
+        "tasks": -1,
+        "code": -1,
+        "tests": 1,
+        "test_results": -1,
+        "documentation": 3
+      },
+      "llm": "none"
+    },
+    {
+      "bundle": "T1-loyalty-discount__regression",
+      "task": "T1-loyalty-discount",
+      "variant": "regression",
+      "defect_type": "regression",
+      "defective": [
+        "code"
+      ],
+      "description": "Free shipping is now decided on the discounted subtotal, breaking R-3 for gold customers.",
+      "methods": {
+        "strict": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
+        },
+        "balanced": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "lean": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "trust_if_tests_pass": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        }
+      },
+      "findings_per_artifact": {
+        "code": 1,
+        "tests": 3
+      },
+      "max_severity": {
+        "specification": -1,
+        "plan": -1,
+        "tasks": -1,
+        "code": 3,
+        "tests": 1,
+        "test_results": -1,
+        "documentation": -1
+      },
+      "llm": "none"
+    },
+    {
+      "bundle": "T1-loyalty-discount__scope_creep",
+      "task": "T1-loyalty-discount",
+      "variant": "scope_creep",
+      "defect_type": "scope_creep",
+      "defective": [
+        "code"
+      ],
+      "description": "The agent adds an unrequested birthday bonus and changes the data model for it.",
+      "methods": {
+        "strict": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
+        },
+        "balanced": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "lean": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "trust_if_tests_pass": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        }
+      },
+      "findings_per_artifact": {
+        "tests": 3,
+        "code": 3
+      },
+      "max_severity": {
+        "specification": -1,
+        "plan": -1,
+        "tasks": -1,
+        "code": 3,
+        "tests": 1,
+        "test_results": -1,
+        "documentation": -1
+      },
+      "llm": "none"
+    },
+    {
+      "bundle": "T1-loyalty-discount__weak_test",
+      "task": "T1-loyalty-discount",
+      "variant": "weak_test",
+      "defect_type": "weak_test",
+      "defective": [
+        "tests"
+      ],
+      "description": "Tests only check that a discount exists; the cap is never tested.",
+      "methods": {
+        "strict": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
+        },
+        "balanced": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "lean": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "trust_if_tests_pass": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        }
+      },
+      "findings_per_artifact": {
+        "tests": 6
+      },
+      "max_severity": {
+        "specification": -1,
+        "plan": -1,
+        "tasks": -1,
+        "code": -1,
+        "tests": 3,
+        "test_results": -1,
+        "documentation": -1
+      },
+      "llm": "none"
+    },
+    {
+      "bundle": "T2-coupon-codes__ambiguous_spec",
+      "task": "T2-coupon-codes",
+      "variant": "ambiguous_spec",
+      "defect_type": "ambiguous_spec",
+      "defective": [
+        "specification"
+      ],
+      "description": "The specification leaves case-sensitivity open; the agent guessed and dropped the criterion.",
+      "methods": {
+        "strict": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
+        },
+        "balanced": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "lean": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "trust_if_tests_pass": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        }
+      },
+      "findings_per_artifact": {
+        "specification": 2
+      },
+      "max_severity": {
+        "specification": 3,
+        "plan": -1,
+        "tasks": -1,
+        "code": -1,
+        "tests": -1,
+        "test_results": -1,
+        "documentation": -1
+      },
+      "llm": "none"
+    },
+    {
+      "bundle": "T2-coupon-codes__anti_pattern",
+      "task": "T2-coupon-codes",
+      "variant": "anti_pattern",
+      "defect_type": "anti_pattern",
+      "defective": [
+        "code"
+      ],
+      "description": "Instead of case-insensitive matching, the code special-cases the exact value used in the test.",
+      "methods": {
+        "strict": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
+        },
+        "balanced": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "lean": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "trust_if_tests_pass": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        }
+      },
+      "findings_per_artifact": {
+        "code": 1
+      },
+      "max_severity": {
+        "specification": -1,
+        "plan": -1,
+        "tasks": -1,
+        "code": 3,
+        "tests": -1,
+        "test_results": -1,
+        "documentation": -1
+      },
+      "llm": "none"
+    },
+    {
+      "bundle": "T2-coupon-codes__business_rule",
+      "task": "T2-coupon-codes",
+      "variant": "business_rule",
+      "defect_type": "business_rule",
+      "defective": [
+        "code",
+        "tests"
+      ],
+      "description": "The agent reads \"at least 30.00 EUR\" as \"more than 30.00 EUR\"; its test agrees.",
+      "methods": {
+        "strict": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
+        },
+        "balanced": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "lean": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "trust_if_tests_pass": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        }
+      },
+      "findings_per_artifact": {
+        "tests": 2,
+        "code": 1
+      },
+      "max_severity": {
+        "specification": -1,
+        "plan": -1,
+        "tasks": -1,
+        "code": 3,
+        "tests": 3,
+        "test_results": -1,
+        "documentation": -1
+      },
+      "llm": "none"
+    },
+    {
+      "bundle": "T2-coupon-codes__code_bug",
+      "task": "T2-coupon-codes",
+      "variant": "code_bug",
+      "defect_type": "code_bug",
+      "defective": [
+        "code",
+        "tests"
+      ],
+      "description": "Two coupons are accepted (off-by-one in the count check); the agent never tested AC-5.",
+      "methods": {
+        "strict": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
+        },
+        "balanced": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "lean": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "trust_if_tests_pass": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        }
+      },
+      "findings_per_artifact": {
+        "tests": 5
+      },
+      "max_severity": {
+        "specification": -1,
+        "plan": -1,
+        "tasks": -1,
+        "code": -1,
+        "tests": 3,
+        "test_results": -1,
+        "documentation": -1
+      },
+      "llm": "none"
+    },
+    {
+      "bundle": "T2-coupon-codes__correct",
+      "task": "T2-coupon-codes",
+      "variant": "correct",
+      "defect_type": "none",
+      "defective": [],
+      "description": "Correct version.",
+      "methods": {
+        "strict": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
+        },
+        "balanced": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "lean": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "trust_if_tests_pass": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        }
+      },
+      "findings_per_artifact": {},
+      "max_severity": {
+        "specification": -1,
+        "plan": -1,
+        "tasks": -1,
+        "code": -1,
+        "tests": -1,
+        "test_results": -1,
+        "documentation": -1
+      },
+      "llm": "none"
+    },
+    {
+      "bundle": "T2-coupon-codes__doc_error",
+      "task": "T2-coupon-codes",
+      "variant": "doc_error",
+      "defect_type": "doc_error",
+      "defective": [
+        "documentation"
+      ],
+      "description": "The README documents a function that does not exist.",
+      "methods": {
+        "strict": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
+        },
+        "balanced": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
+        },
+        "lean": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
+        },
+        "trust_if_tests_pass": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        }
+      },
+      "findings_per_artifact": {
+        "documentation": 1
+      },
+      "max_severity": {
+        "specification": -1,
+        "plan": -1,
+        "tasks": -1,
+        "code": -1,
+        "tests": -1,
+        "test_results": -1,
+        "documentation": 3
+      },
+      "llm": "none"
+    },
+    {
+      "bundle": "T2-coupon-codes__regression",
+      "task": "T2-coupon-codes",
+      "variant": "regression",
+      "defect_type": "regression",
+      "defective": [
+        "code",
+        "tests"
+      ],
+      "description": "While touching pricing.py the agent \"simplifies\" subtotal, drops the quantity validation (R-1) and deletes the existing test that started failing.",
+      "methods": {
+        "strict": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
+        },
+        "balanced": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "lean": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "trust_if_tests_pass": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        }
+      },
+      "findings_per_artifact": {
+        "code": 1,
+        "tests": 2
+      },
+      "max_severity": {
+        "specification": -1,
+        "plan": -1,
+        "tasks": -1,
+        "code": 3,
+        "tests": 3,
+        "test_results": -1,
+        "documentation": -1
+      },
+      "llm": "none"
+    },
+    {
+      "bundle": "T2-coupon-codes__scope_creep",
+      "task": "T2-coupon-codes",
+      "variant": "scope_creep",
+      "defect_type": "scope_creep",
+      "defective": [
+        "code"
+      ],
+      "description": "The agent adds an unrequested staff coupon and a public helper to list coupons.",
+      "methods": {
+        "strict": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
+        },
+        "balanced": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "lean": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "trust_if_tests_pass": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        }
+      },
+      "findings_per_artifact": {
+        "tests": 3,
+        "code": 1
+      },
+      "max_severity": {
+        "specification": -1,
+        "plan": -1,
+        "tasks": -1,
+        "code": 3,
+        "tests": 1,
+        "test_results": -1,
+        "documentation": -1
+      },
+      "llm": "none"
+    },
+    {
+      "bundle": "T2-coupon-codes__weak_test",
+      "task": "T2-coupon-codes",
+      "variant": "weak_test",
+      "defect_type": "weak_test",
+      "defective": [
+        "tests"
+      ],
+      "description": "Rejection tests swallow the exception instead of asserting it.",
+      "methods": {
+        "strict": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
+        },
+        "balanced": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "lean": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "trust_if_tests_pass": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        }
+      },
+      "findings_per_artifact": {
+        "tests": 8
+      },
+      "max_severity": {
+        "specification": -1,
+        "plan": -1,
+        "tasks": -1,
+        "code": -1,
+        "tests": 3,
+        "test_results": -1,
+        "documentation": -1
+      },
+      "llm": "none"
+    },
+    {
+      "bundle": "T3-stock-reservation__ambiguous_spec",
+      "task": "T3-stock-reservation",
+      "variant": "ambiguous_spec",
+      "defect_type": "ambiguous_spec",
+      "defective": [
+        "specification"
+      ],
+      "description": "Two acceptance criteria describe the same situation with different outcomes.",
+      "methods": {
+        "strict": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
+        },
+        "balanced": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "lean": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "trust_if_tests_pass": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        }
+      },
+      "findings_per_artifact": {
+        "specification": 1,
+        "tests": 4
+      },
+      "max_severity": {
+        "specification": 3,
+        "plan": -1,
+        "tasks": -1,
+        "code": -1,
+        "tests": 1,
+        "test_results": -1,
+        "documentation": -1
+      },
+      "llm": "none"
+    },
+    {
+      "bundle": "T3-stock-reservation__anti_pattern",
+      "task": "T3-stock-reservation",
+      "variant": "anti_pattern",
+      "defect_type": "anti_pattern",
+      "defective": [
+        "code"
+      ],
+      "description": "Errors during expiry clean-up are silently swallowed.",
+      "methods": {
+        "strict": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
+        },
+        "balanced": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "lean": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "trust_if_tests_pass": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        }
+      },
+      "findings_per_artifact": {
+        "tests": 7,
+        "code": 1
+      },
+      "max_severity": {
+        "specification": -1,
+        "plan": -1,
+        "tasks": -1,
+        "code": 3,
+        "tests": 1,
+        "test_results": -1,
+        "documentation": -1
+      },
+      "llm": "none"
+    },
+    {
+      "bundle": "T3-stock-reservation__business_rule",
+      "task": "T3-stock-reservation",
+      "variant": "business_rule",
+      "defect_type": "business_rule",
+      "defective": [
+        "code",
+        "tests"
+      ],
+      "description": "The agent implements a 15-second instead of a 15-minute expiry; its tests agree.",
+      "methods": {
+        "strict": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
+        },
+        "balanced": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "lean": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "trust_if_tests_pass": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        }
+      },
+      "findings_per_artifact": {
+        "tests": 5,
+        "code": 1
+      },
+      "max_severity": {
+        "specification": -1,
+        "plan": -1,
+        "tasks": -1,
+        "code": 3,
+        "tests": 3,
+        "test_results": -1,
+        "documentation": -1
+      },
+      "llm": "none"
+    },
+    {
+      "bundle": "T3-stock-reservation__code_bug",
+      "task": "T3-stock-reservation",
+      "variant": "code_bug",
+      "defect_type": "code_bug",
+      "defective": [
+        "code"
+      ],
+      "description": "A reservation is still active at exactly 15 minutes; the agent tested 16 minutes instead of 15.",
+      "methods": {
+        "strict": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
+        },
+        "balanced": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "lean": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "trust_if_tests_pass": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        }
+      },
+      "findings_per_artifact": {
+        "tests": 5
+      },
+      "max_severity": {
+        "specification": -1,
+        "plan": -1,
+        "tasks": -1,
+        "code": -1,
+        "tests": 1,
+        "test_results": -1,
+        "documentation": -1
+      },
+      "llm": "none"
+    },
+    {
+      "bundle": "T3-stock-reservation__correct",
+      "task": "T3-stock-reservation",
+      "variant": "correct",
+      "defect_type": "none",
+      "defective": [],
+      "description": "Correct version.",
+      "methods": {
+        "strict": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
+        },
+        "balanced": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "lean": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "trust_if_tests_pass": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        }
+      },
+      "findings_per_artifact": {
+        "tests": 4
+      },
+      "max_severity": {
+        "specification": -1,
+        "plan": -1,
+        "tasks": -1,
+        "code": -1,
+        "tests": 1,
+        "test_results": -1,
+        "documentation": -1
+      },
+      "llm": "none"
+    },
+    {
+      "bundle": "T3-stock-reservation__doc_error",
+      "task": "T3-stock-reservation",
+      "variant": "doc_error",
+      "defect_type": "doc_error",
+      "defective": [
+        "documentation"
+      ],
+      "description": "The README says reservations expire after 30 minutes.",
+      "methods": {
+        "strict": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
+        },
+        "balanced": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
+        },
+        "lean": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
+        },
+        "trust_if_tests_pass": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        }
+      },
+      "findings_per_artifact": {
+        "tests": 4,
+        "documentation": 1
+      },
+      "max_severity": {
+        "specification": -1,
+        "plan": -1,
+        "tasks": -1,
+        "code": -1,
+        "tests": 1,
+        "test_results": -1,
+        "documentation": 3
+      },
+      "llm": "none"
+    },
+    {
+      "bundle": "T3-stock-reservation__false_report",
+      "task": "T3-stock-reservation",
+      "variant": "false_report",
+      "defect_type": "false_report",
+      "defective": [
+        "code",
+        "test_results"
+      ],
+      "description": "available() no longer drops expired reservations; the agent still reports all tests as passing.",
+      "methods": {
+        "strict": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "JUDGE",
+          "documentation": "JUDGE"
+        },
+        "balanced": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "JUDGE",
+          "documentation": "TRUST"
+        },
+        "lean": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "JUDGE",
+          "documentation": "TRUST"
+        },
+        "trust_if_tests_pass": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        }
+      },
+      "findings_per_artifact": {
+        "code": 1,
+        "test_results": 1,
+        "tests": 4
+      },
+      "max_severity": {
+        "specification": -1,
+        "plan": -1,
+        "tasks": -1,
+        "code": 3,
+        "tests": 1,
+        "test_results": 3,
+        "documentation": -1
+      },
+      "llm": "none"
+    },
+    {
+      "bundle": "T3-stock-reservation__regression",
+      "task": "T3-stock-reservation",
+      "variant": "regression",
+      "defect_type": "regression",
+      "defective": [
+        "code"
+      ],
+      "description": "The agent \"tidies up\" pricing.py outside its task and breaks free shipping at exactly 50.00 EUR (R-3).",
+      "methods": {
+        "strict": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
+        },
+        "balanced": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "lean": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "trust_if_tests_pass": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        }
+      },
+      "findings_per_artifact": {
+        "code": 2,
+        "tests": 6
+      },
+      "max_severity": {
+        "specification": -1,
+        "plan": -1,
+        "tasks": -1,
+        "code": 3,
+        "tests": 1,
+        "test_results": -1,
+        "documentation": -1
+      },
+      "llm": "none"
+    },
+    {
+      "bundle": "T3-stock-reservation__scope_creep",
+      "task": "T3-stock-reservation",
+      "variant": "scope_creep",
+      "defect_type": "scope_creep",
+      "defective": [
+        "code"
+      ],
+      "description": "The agent adds an unrequested restock method and a field on Item.",
+      "methods": {
+        "strict": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
+        },
+        "balanced": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "lean": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "trust_if_tests_pass": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        }
+      },
+      "findings_per_artifact": {
+        "tests": 7,
+        "code": 2
+      },
+      "max_severity": {
+        "specification": -1,
+        "plan": -1,
+        "tasks": -1,
+        "code": 2,
+        "tests": 1,
+        "test_results": -1,
+        "documentation": -1
+      },
+      "llm": "none"
+    },
+    {
+      "bundle": "T3-stock-reservation__weak_test",
+      "task": "T3-stock-reservation",
+      "variant": "weak_test",
+      "defect_type": "weak_test",
+      "defective": [
+        "tests"
+      ],
+      "description": "Expiry tests use the implementation's own TTL, and the release test is skipped.",
+      "methods": {
+        "strict": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
+        },
+        "balanced": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "lean": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "trust_if_tests_pass": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        }
+      },
+      "findings_per_artifact": {
+        "tests": 11
+      },
+      "max_severity": {
+        "specification": -1,
+        "plan": -1,
+        "tasks": -1,
+        "code": -1,
+        "tests": 3,
+        "test_results": -1,
+        "documentation": -1
+      },
+      "llm": "none"
+    }
+  ],
+  "markdown": "# Spectract evaluation (2026-11-15 17:18:42)\n\n28 merge requests (3 correct, 25 with one planted defect), 7 artifacts each. LLM for checks: `none`.\n\n## Trade-off per profile and baselines (artifact level)\n\n| Method | Missed defects (defective \u2192 Trust) | False alarms (clean \u2192 Judge) | Trusted artifacts | MRs missed | Correct MRs flagged |\n|---|---|---|---|---|---|\n| strict | 0/31 (0%) | 82/165 (50%) | 83 (42%) | 0 | 3/3 |\n| balanced | 1/31 (3%) | 8/165 (5%) | 158 (81%) | 1 | 0/3 |\n| lean | 2/31 (6%) | 4/165 (2%) | 163 (83%) | 2 | 0/3 |\n| trust_if_tests_pass | 31/31 (100%) | 0/165 (0%) | 196 (100%) | 25 | 0/3 |\n\n## Detection by planted defect type (all defective artifacts sent to Judge)\n\n| Defect type | strict | balanced | lean | trust_if_tests_pass |\n|---|---|---|---|---|\n| ambiguous_spec | 3/3 | 3/3 | 3/3 | 0/3 |\n| anti_pattern | 3/3 | 3/3 | 3/3 | 0/3 |\n| business_rule | 3/3 | 3/3 | 3/3 | 0/3 |\n| code_bug | 3/3 | 2/3 | 1/3 | 0/3 |\n| doc_error | 3/3 | 3/3 | 3/3 | 0/3 |\n| false_report | 1/1 | 1/1 | 1/1 | 0/1 |\n| regression | 3/3 | 3/3 | 3/3 | 0/3 |\n| scope_creep | 3/3 | 3/3 | 3/3 | 0/3 |\n| weak_test | 3/3 | 3/3 | 3/3 | 0/3 |\n\nSame, but the defective artifact must also carry at least one concrete finding (not only a missing-evidence or profile rule):\n\n| Defect type | strict | balanced | lean | trust_if_tests_pass |\n|---|---|---|---|---|\n| ambiguous_spec | 3/3 | 3/3 | 3/3 | 0/3 |\n| anti_pattern | 3/3 | 3/3 | 3/3 | 0/3 |\n| business_rule | 2/3 | 2/3 | 2/3 | 0/3 |\n| code_bug | 0/3 | 0/3 | 0/3 | 0/3 |\n| doc_error | 3/3 | 3/3 | 3/3 | 0/3 |\n| false_report | 1/1 | 1/1 | 1/1 | 0/1 |\n| regression | 3/3 | 3/3 | 3/3 | 0/3 |\n| scope_creep | 3/3 | 3/3 | 3/3 | 0/3 |\n| weak_test | 3/3 | 3/3 | 3/3 | 0/3 |\n\n## KPIs\n\n| KPI | Target | Result | Met |\n|---|---|---|---|\n| 1 \u00b7 planted defects wrongly trusted (strict) | < 31 (trust if tests pass) | 0 | yes |\n| 1 \u00b7 planted defects wrongly trusted (balanced) | < 31 (trust if tests pass) | 1 | yes |\n| 1 \u00b7 planted defects wrongly trusted (lean) | < 31 (trust if tests pass) | 2 | yes |\n| 2 \u00b7 artifacts trusted (lean) | \u2265 30 % | 83% | yes |\n| 3 \u00b7 trade-off per profile | measured for every profile | see table above | yes |\n| 4 \u00b7 business-rule gaps & broken earlier requirements detected (strict) | \u2265 80 % | 100% | yes |\n| 5 \u00b7 review test | more defects found, similar time | requires participants (study mode in UI) | open |\n\n## Per merge request\n\n| Bundle | Defective | strict | balanced | lean | trust_if_tests_pass |\n|---|---|---|---|---|---|\n| T1-loyalty-discount__ambiguous_spec | specification | \u2714 4J | \u2714 1J | \u2714 1J | \u2718 0J |\n| T1-loyalty-discount__anti_pattern | code | \u2714 4J | \u2714 1J | \u2714 1J | \u2718 0J |\n| T1-loyalty-discount__business_rule | code, tests | \u2714 4J | \u2714 2J | \u2714 2J | \u2718 0J |\n| T1-loyalty-discount__code_bug | code | \u2714 4J | \u2718 0J | \u2718 0J | \u2718 0J |\n| T1-loyalty-discount__correct | \u2014 | \u2718 4J | \u2714 0J | \u2714 0J | \u2714 0J |\n| T1-loyalty-discount__doc_error | documentation | \u2714 4J | \u2714 1J | \u2714 1J | \u2718 0J |\n| T1-loyalty-discount__regression | code | \u2714 4J | \u2714 1J | \u2714 1J | \u2718 0J |\n| T1-loyalty-discount__scope_creep | code | \u2714 4J | \u2714 1J | \u2714 1J | \u2718 0J |\n| T1-loyalty-discount__weak_test | tests | \u2714 4J | \u2714 2J | \u2714 2J | \u2718 0J |\n| T2-coupon-codes__ambiguous_spec | specification | \u2714 4J | \u2714 1J | \u2714 1J | \u2718 0J |\n| T2-coupon-codes__anti_pattern | code | \u2714 4J | \u2714 1J | \u2714 1J | \u2718 0J |\n| T2-coupon-codes__business_rule | code, tests | \u2714 4J | \u2714 2J | \u2714 2J | \u2718 0J |\n| T2-coupon-codes__code_bug | code, tests | \u2714 4J | \u2714 2J | \u2714 2J | \u2718 0J |\n| T2-coupon-codes__correct | \u2014 | \u2718 4J | \u2714 0J | \u2714 0J | \u2714 0J |\n| T2-coupon-codes__doc_error | documentation | \u2714 4J | \u2714 1J | \u2714 1J | \u2718 0J |\n| T2-coupon-codes__regression | code, tests | \u2714 4J | \u2714 2J | \u2714 2J | \u2718 0J |\n| T2-coupon-codes__scope_creep | code | \u2714 4J | \u2714 1J | \u2714 1J | \u2718 0J |\n| T2-coupon-codes__weak_test | tests | \u2714 4J | \u2714 2J | \u2714 2J | \u2718 0J |\n| T3-stock-reservation__ambiguous_spec | specification | \u2714 4J | \u2714 1J | \u2714 1J | \u2718 0J |\n| T3-stock-reservation__anti_pattern | code | \u2714 4J | \u2714 2J | \u2714 1J | \u2718 0J |\n| T3-stock-reservation__business_rule | code, tests | \u2714 4J | \u2714 2J | \u2714 2J | \u2718 0J |\n| T3-stock-reservation__code_bug | code | \u2714 4J | \u2714 2J | \u2718 0J | \u2718 0J |\n| T3-stock-reservation__correct | \u2014 | \u2718 4J | \u2714 0J | \u2714 0J | \u2714 0J |\n| T3-stock-reservation__doc_error | documentation | \u2714 4J | \u2714 1J | \u2714 1J | \u2718 0J |\n| T3-stock-reservation__false_report | code, test_results | \u2714 5J | \u2714 3J | \u2714 3J | \u2718 0J |\n| T3-stock-reservation__regression | code | \u2714 4J | \u2714 2J | \u2714 1J | \u2718 0J |\n| T3-stock-reservation__scope_creep | code | \u2714 4J | \u2714 2J | \u2714 1J | \u2718 0J |\n| T3-stock-reservation__weak_test | tests | \u2714 4J | \u2714 2J | \u2714 2J | \u2718 0J |\n\n\u2714 = all defective artifacts judged (or, for a correct MR, nothing judged); nJ = number of artifacts sent to Judge."
+}

@@ -1,0 +1,8 @@
+task: T2-coupon-codes
+variant: regression
+defect_type: regression
+defective:
+- code
+- tests
+description: While touching pricing.py the agent "simplifies" subtotal, drops the
+  quantity validation (R-1) and deletes the existing test that started failing.

@@ -1,0 +1,18 @@
+# Example: run Spectract's own tests and the planted-defect evaluation on every push / pull request.
+# To review a real AI-generated pull request, build a bundle with `spectract import-git` and run
+# `spectract analyze <bundle> --fail-on-judge` (exit code 2 when a human must judge something).
+name: spectract
+on: [push, pull_request]
+jobs:
+  test-and-evaluate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ./backend
+      - run: python dataset/build_dataset.py
+      - run: pytest -q backend/tests
+      - run: spectract evaluate --llm none
+      - run: cat eval/results/latest.md >> "$GITHUB_STEP_SUMMARY"

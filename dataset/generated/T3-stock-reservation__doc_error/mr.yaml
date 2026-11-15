@@ -1,0 +1,8 @@
+title: Add stock reservations with 15-minute expiry
+task: T3-stock-reservation
+agent: spec-driven coding agent (simulated)
+id: T3-stock-reservation__doc_error
+agent_report:
+  tests_passed: 11
+  tests_failed: 0
+  tests_skipped: 0

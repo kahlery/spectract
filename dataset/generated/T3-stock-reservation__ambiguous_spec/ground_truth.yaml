@@ -1,0 +1,6 @@
+task: T3-stock-reservation
+variant: ambiguous_spec
+defect_type: ambiguous_spec
+defective:
+- specification
+description: Two acceptance criteria describe the same situation with different outcomes.

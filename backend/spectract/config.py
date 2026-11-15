@@ -1,0 +1,61 @@
+"""Runtime configuration, read from environment variables."""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def _load_dotenv(path: Path) -> None:
+    """Minimal .env loader: KEY=VALUE lines; real environment variables win."""
+    if not path.is_file():
+        return
+    for line in path.read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+
+
+_load_dotenv(Path(os.environ.get("SPECTRACT_ENV_FILE", ROOT / ".env")))
+
+
+def _env(name: str, default: str) -> str:
+    value = os.environ.get(name)
+    return value if value not in (None, "") else default
+
+
+@dataclass(frozen=True)
+class Settings:
+    database_url: str = field(default_factory=lambda: _env("DATABASE_URL", f"sqlite:///{ROOT / 'backend' / 'spectract.db'}"))
+    dataset_dir: Path = field(default_factory=lambda: Path(_env("SPECTRACT_DATASET_DIR", str(ROOT / "dataset" / "generated"))))
+    cache_dir: Path = field(default_factory=lambda: Path(_env("SPECTRACT_CACHE_DIR", str(ROOT / ".spectract-cache"))))
+    eval_dir: Path = field(default_factory=lambda: Path(_env("SPECTRACT_EVAL_DIR", str(ROOT / "eval" / "results"))))
+    # LLM: "auto" uses Anthropic when credentials exist, otherwise runs without LLM checks.
+    llm_provider: str = field(default_factory=lambda: _env("SPECTRACT_LLM_PROVIDER", "auto"))
+    check_model: str = field(default_factory=lambda: _env("SPECTRACT_CHECK_MODEL", "claude-opus-5-5"))
+    link_model: str = field(default_factory=lambda: _env("SPECTRACT_LINK_MODEL", "claude-haiku-5-5"))
+    ollama_url: str = field(default_factory=lambda: _env("OLLAMA_URL", "http://localhost:11434"))
+    ollama_model: str = field(default_factory=lambda: _env("OLLAMA_MODEL", "qwen2.5-coder:14b"))
+    openrouter_api_key: str = field(default_factory=lambda: _env("OPENROUTER_API_KEY", ""))
+    openrouter_check_model: str = field(default_factory=lambda: _env("OPENROUTER_CHECK_MODEL",
+                                                                     "baidu/ernie-5.5-flash-preview:free"))
+    openrouter_link_model: str = field(default_factory=lambda: _env("OPENROUTER_LINK_MODEL",
+                                                                    "baidu/ernie-5.5-flash-preview:free"))
+    embeddings: str = field(default_factory=lambda: _env("SPECTRACT_EMBEDDINGS", "hashing"))
+    mutation_max: int = field(default_factory=lambda: int(_env("SPECTRACT_MUTATION_MAX", "60")))
+    workers: int = field(default_factory=lambda: int(_env("SPECTRACT_WORKERS", "4")))
+    test_timeout: int = field(default_factory=lambda: int(_env("SPECTRACT_TEST_TIMEOUT", "120")))
+    data_dir: Path = field(default_factory=lambda: Path(_env("SPECTRACT_DATA_DIR", str(ROOT / ".spectract-data"))))
+    # If set, every API call (except /api/health) needs "Authorization: Bearer <token>". Required for a public deploy.
+    access_token: str = field(default_factory=lambda: _env("SPECTRACT_ACCESS_TOKEN", ""))
+    static_dir: Path = field(default_factory=lambda: Path(_env("SPECTRACT_STATIC_DIR", str(ROOT / "frontend" / "dist"))))
+    github_poll_seconds: int = field(default_factory=lambda: int(_env("SPECTRACT_GITHUB_POLL_SECONDS", "300")))
+    llm_log: Path = field(default_factory=lambda: Path(_env("SPECTRACT_LLM_LOG", str(ROOT / ".spectract-cache" / "llm-calls.jsonl"))))
+
+
+settings = Settings()

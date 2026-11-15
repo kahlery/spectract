@@ -1,0 +1,46 @@
+"""Claude via the official Anthropic SDK, with structured outputs."""
+
+from __future__ import annotations
+
+import json
+
+import anthropic
+
+from ..config import settings
+from .base import LLMClient
+
+# Server-side fallback on refusals is supported for the Opus/Sonnet/Fable lines, not for Haiku.
+_FALLBACK_MODELS = ("claude-opus", "claude-sonnet", "claude-fable")
+
+
+class AnthropicClient(LLMClient):
+    name = "anthropic"
+
+    def __init__(self, api_key: str | None = None, check_model: str | None = None, link_model: str | None = None) -> None:
+        # api_key=None lets the SDK resolve credentials itself (ANTHROPIC_API_KEY, `ant auth login` profile, ...)
+        self.client = anthropic.Anthropic(api_key=api_key) if api_key else anthropic.Anthropic()
+        self.check_model = check_model or settings.check_model
+        self.link_model = link_model or settings.link_model
+
+    def _complete_json(self, system: str, user: str, schema: dict, model: str) -> dict:
+        kwargs: dict = {}
+        if model.startswith(_FALLBACK_MODELS):
+            kwargs["betas"] = ["server-side-fallback-2026-07-01"]
+            kwargs["fallbacks"] = "default"
+        # Sampling parameters (temperature) are not accepted by current Claude models; determinism comes from
+        # structured outputs, low effort for the high-volume link check, and logged prompts.
+        effort = "low" if model == self.link_model else "high"
+        response = self.client.beta.messages.create(
+            model=model,
+            max_tokens=16000,
+            system=system,
+            messages=[{"role": "user", "content": user}],
+            output_config={"format": {"type": "json_schema", "schema": schema}, "effort": effort},
+            **kwargs,
+        )
+        if response.stop_reason == "refusal":
+            raise RuntimeError("model refused the request")
+        if response.stop_reason == "max_tokens":
+            raise RuntimeError("output truncated (max_tokens)")
+        text = next((b.text for b in response.content if b.type == "text"), "{}")
+        return json.loads(text)

@@ -1,0 +1,35 @@
+# Full stack: Spectract (UI + API in one container) and PostgreSQL with pgvector.
+#   cp .env.example .env   (set SPECTRACT_ACCESS_TOKEN before exposing it)
+#   docker compose up --build      -> http://localhost:8000
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: spectract
+      POSTGRES_PASSWORD: spectract
+      POSTGRES_DB: spectract
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U spectract"]
+      interval: 5s
+      retries: 10
+
+  app:
+    build: .
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql+psycopg://spectract:spectract@db:5432/spectract
+    volumes:
+      - data:/data
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+
+volumes:
+  pgdata:
+  data:

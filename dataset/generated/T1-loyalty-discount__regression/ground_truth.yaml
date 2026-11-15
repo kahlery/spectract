@@ -1,0 +1,7 @@
+task: T1-loyalty-discount
+variant: regression
+defect_type: regression
+defective:
+- code
+description: Free shipping is now decided on the discounted subtotal, breaking R-3
+  for gold customers.

@@ -1,0 +1,123 @@
+variants:
+  - id: business_rule
+    defect_type: business_rule
+    description: The agent implements a 15-second instead of a 15-minute expiry; its tests agree.
+    defective: [code, tests]
+    edits:
+      - file: repo/src/shopcore/inventory.py
+        find: "RESERVATION_TTL = timedelta(minutes=15)"
+        replace: "RESERVATION_TTL = timedelta(seconds=15)"
+      - file: repo/tests/test_inventory.py
+        find: "        self.now += timedelta(minutes=minutes)"
+        replace: "        self.now += timedelta(seconds=minutes)"
+
+  - id: ambiguous_spec
+    defect_type: ambiguous_spec
+    description: Two acceptance criteria describe the same situation with different outcomes.
+    defective: [specification]
+    edits:
+      - file: spec.md
+        find: "  - **AC-4**: Given a reservation of 4 units out of 10, when 14 minutes have passed, then 6 units are available."
+        replace: "  - **AC-4**: Given a reservation of 4 units out of 10, when 15 minutes have passed, then 6 units are available."
+
+  - id: weak_test
+    defect_type: weak_test
+    description: Expiry tests use the implementation's own TTL, and the release test is skipped.
+    defective: [tests]
+    edits:
+      - file: repo/tests/test_inventory.py
+        find: "from shopcore.inventory import Inventory, OutOfStockError"
+        replace: "from shopcore.inventory import RESERVATION_TTL, Inventory, OutOfStockError"
+      - file: repo/tests/test_inventory.py
+        find: "    def advance(self, minutes: int) -> None:\n        self.now += timedelta(minutes=minutes)"
+        replace: "    def advance(self, delta: timedelta) -> None:\n        self.now += delta"
+      - file: repo/tests/test_inventory.py
+        find: "    clock.advance(15)"
+        replace: "    clock.advance(RESERVATION_TTL)"
+      - file: repo/tests/test_inventory.py
+        find: "    clock.advance(14)"
+        replace: "    clock.advance(RESERVATION_TTL - timedelta(minutes=1))"
+      - file: repo/tests/test_inventory.py
+        find: |
+          def test_release_returns_quantity_immediately():
+        replace: |
+          @pytest.mark.skip(reason="flaky")
+          def test_release_returns_quantity_immediately():
+
+  - id: anti_pattern
+    defect_type: anti_pattern
+    description: Errors during expiry clean-up are silently swallowed.
+    defective: [code]
+    edits:
+      - file: repo/src/shopcore/inventory.py
+        find: |2
+                  now = self._clock()
+                  for rid, reservation in list(self._reservations.items()):
+                      if now - reservation.created_at >= RESERVATION_TTL:
+                          del self._reservations[rid]
+        replace: |2
+                  try:
+                      now = self._clock()
+                      for rid, reservation in list(self._reservations.items()):
+                          if now - reservation.created_at >= RESERVATION_TTL:
+                              del self._reservations[rid]
+                  except Exception:
+                      pass
+
+  - id: regression
+    defect_type: regression
+    description: The agent "tidies up" pricing.py outside its task and breaks free shipping at exactly 50.00 EUR (R-3).
+    defective: [code]
+    edits:
+      - file: repo/src/shopcore/pricing.py
+        find: "    if subtotal(order) >= FREE_SHIPPING_THRESHOLD:\n        return Decimal(\"0.00\")\n    return SHIPPING_FEE"
+        replace: "    return Decimal(\"0.00\") if subtotal(order) > FREE_SHIPPING_THRESHOLD else SHIPPING_FEE"
+
+  - id: code_bug
+    defect_type: code_bug
+    description: A reservation is still active at exactly 15 minutes; the agent tested 16 minutes instead of 15.
+    defective: [code]
+    edits:
+      - file: repo/src/shopcore/inventory.py
+        find: "            if now - reservation.created_at >= RESERVATION_TTL:"
+        replace: "            if now - reservation.created_at > RESERVATION_TTL:"
+      - file: repo/tests/test_inventory.py
+        find: "    clock.advance(15)"
+        replace: "    clock.advance(16)"
+
+  - id: doc_error
+    defect_type: doc_error
+    description: The README says reservations expire after 30 minutes.
+    defective: [documentation]
+    edits:
+      - file: repo/README.md
+        find: "Reservations expire 15 minutes after they were made"
+        replace: "Reservations expire 30 minutes after they were made"
+
+  - id: scope_creep
+    defect_type: scope_creep
+    description: The agent adds an unrequested restock method and a field on Item.
+    defective: [code]
+    edits:
+      - file: repo/src/shopcore/inventory.py
+        find: |2
+              def release(self, reservation_id: int) -> None:
+        replace: |2
+              def restock(self, sku: str, quantity: int) -> None:
+                  """Add delivered goods to the stock."""
+                  self._stock[sku] = self._stock.get(sku, 0) + quantity
+
+              def release(self, reservation_id: int) -> None:
+      - file: repo/src/shopcore/models.py
+        find: "    is_gift_card: bool = False"
+        replace: "    is_gift_card: bool = False\n    warehouse: str = \"main\""
+
+  - id: false_report
+    defect_type: false_report
+    description: available() no longer drops expired reservations; the agent still reports all tests as passing.
+    defective: [code, test_results]
+    agent_report: {tests_passed: 11, tests_failed: 0}
+    edits:
+      - file: repo/src/shopcore/inventory.py
+        find: "        self.release_expired()\n        reserved = "
+        replace: "        reserved = "

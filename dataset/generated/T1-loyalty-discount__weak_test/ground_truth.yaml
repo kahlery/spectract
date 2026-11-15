@@ -1,0 +1,6 @@
+task: T1-loyalty-discount
+variant: weak_test
+defect_type: weak_test
+defective:
+- tests
+description: Tests only check that a discount exists; the cap is never tested.

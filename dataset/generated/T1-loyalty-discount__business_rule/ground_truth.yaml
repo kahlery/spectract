@@ -1,0 +1,8 @@
+task: T1-loyalty-discount
+variant: business_rule
+defect_type: business_rule
+defective:
+- code
+- tests
+description: Gift cards are included in the discount base; the agent's test agrees
+  with the misreading.

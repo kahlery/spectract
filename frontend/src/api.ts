@@ -1,0 +1,84 @@
+import type { Artifacts, EvalResult, MRDetail, MRSummary, Profile, Repo, Settings } from "./types";
+
+const TOKEN_KEY = "spectract.access";
+
+export function getAccessToken(): string {
+  try {
+    return window.localStorage.getItem(TOKEN_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function setAccessToken(token: string) {
+  try {
+    window.localStorage.setItem(TOKEN_KEY, token);
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+export class AuthError extends Error {}
+
+async function req<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = getAccessToken();
+  const res = await fetch(path, {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(init?.headers ?? {}),
+    },
+  });
+  if (res.status === 401) {
+    window.dispatchEvent(new Event("spectract:auth"));
+    throw new AuthError("access token required");
+  }
+  if (!res.ok) {
+    let detail = res.statusText;
+    try {
+      detail = (await res.json()).detail ?? detail;
+    } catch {
+      /* not json */
+    }
+    throw new Error(`${res.status}: ${detail}`);
+  }
+  return res.json() as Promise<T>;
+}
+
+export const api = {
+  health: () => req<{ status: string; version: string; database: string; llm: string; auth_required: boolean }>("/api/health"),
+  authCheck: () => req<{ required: boolean; ok: boolean }>("/api/auth/check"),
+  settings: () => req<Settings>("/api/settings"),
+  saveLLM: (body: { enabled: boolean; provider: string; check_model?: string | null; link_model?: string | null; api_key?: string | null }) =>
+    req<Settings["llm"]>("/api/settings/llm", { method: "PUT", body: JSON.stringify(body) }),
+  testLLM: (body: { provider?: string; api_key?: string; check_model?: string }) =>
+    req<{ ok: boolean; error?: string; model?: string }>("/api/settings/llm/test", { method: "POST", body: JSON.stringify(body) }),
+  saveGitHub: (token: string | null) => req<Settings["github"]>("/api/settings/github", { method: "PUT", body: JSON.stringify({ token }) }),
+  repos: () => req<Repo[]>("/api/repos"),
+  addRepo: (full_name: string, include_forks: boolean) =>
+    req<Repo>("/api/repos", { method: "POST", body: JSON.stringify({ full_name, include_forks }) }),
+  patchRepo: (id: number, body: { enabled?: boolean; include_forks?: boolean }) =>
+    req<Repo>(`/api/repos/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+  deleteRepo: (id: number) => req<{ deleted: number }>(`/api/repos/${id}`, { method: "DELETE" }),
+  syncRepo: (id: number) => req<{ status: string }>(`/api/repos/${id}/sync`, { method: "POST" }),
+  profiles: () => req<Record<string, Profile>>("/api/profiles"),
+  list: () => req<MRSummary[]>("/api/mrs"),
+  importDataset: () => req<{ imported: number }>("/api/dataset/import", { method: "POST" }),
+  importPath: (path: string) => req<{ id: string }>("/api/mrs/import", { method: "POST", body: JSON.stringify({ path }) }),
+  analyze: (id: string) => req<{ status: string }>(`/api/mrs/${encodeURIComponent(id)}/analyze`, { method: "POST" }),
+  get: (id: string, profile: string) => req<MRDetail>(`/api/mrs/${encodeURIComponent(id)}?profile=${profile}`),
+  artifacts: (id: string) => req<Artifacts>(`/api/mrs/${encodeURIComponent(id)}/artifacts`),
+  search: (id: string, q: string) =>
+    req<{ artifact: string; location: string; content: string; score: number }[]>(
+      `/api/mrs/${encodeURIComponent(id)}/search?q=${encodeURIComponent(q)}`,
+    ),
+  review: (id: string, body: unknown) =>
+    req<{ id: number }>(`/api/mrs/${encodeURIComponent(id)}/reviews`, { method: "POST", body: JSON.stringify(body) }),
+  evaluation: () => req<EvalResult>("/api/eval"),
+  reviewSummary: () =>
+    req<{
+      total: number;
+      modes: Record<string, { reviews: number; median_seconds: number; mean_seconds: number; seconds: number[]; defects_caught: number; defective_artifacts: number; catch_rate: number | null; false_rejects: number }>;
+    }>("/api/reviews/summary"),
+};

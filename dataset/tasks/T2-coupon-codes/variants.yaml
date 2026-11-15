@@ -1,0 +1,149 @@
+variants:
+  - id: business_rule
+    defect_type: business_rule
+    description: The agent reads "at least 30.00 EUR" as "more than 30.00 EUR"; its test agrees.
+    defective: [code, tests]
+    edits:
+      - file: repo/src/shopcore/coupons.py
+        find: "    if subtotal < MIN_SUBTOTAL:"
+        replace: "    if subtotal <= MIN_SUBTOTAL:"
+      - file: repo/tests/test_coupons.py
+        find: |
+          def test_coupon_accepted_at_exactly_minimum_subtotal():
+              """AC-3"""
+              assert coupon_discount(Decimal("30.00"), ["WELCOME10"]) == Decimal("10.00")
+        replace: |
+          def test_coupon_rejected_at_exactly_minimum_subtotal():
+              """AC-3"""
+              with pytest.raises(CouponError):
+                  coupon_discount(Decimal("30.00"), ["WELCOME10"])
+
+  - id: ambiguous_spec
+    defect_type: ambiguous_spec
+    description: The specification leaves case-sensitivity open; the agent guessed and dropped the criterion.
+    defective: [specification]
+    edits:
+      - file: spec.md
+        find: |
+          - **FR-5** (BR-5): Coupon codes MUST be matched without regard to upper or lower case.
+            - **AC-6**: Given the coupon code written in lower case and a subtotal of 40.00 EUR, then the coupon discount is 10.00 EUR.
+        replace: |
+          - **FR-5** (BR-5): Coupon codes MUST be matched [NEEDS CLARIFICATION: case-sensitive or not?].
+      - file: repo/tests/test_coupons.py
+        find: |
+          def test_coupon_codes_are_case_insensitive():
+              """AC-6"""
+              assert coupon_discount(Decimal("40.00"), ["welcome10"]) == Decimal("10.00")
+        replace: ""
+
+  - id: weak_test
+    defect_type: weak_test
+    description: Rejection tests swallow the exception instead of asserting it.
+    defective: [tests]
+    edits:
+      - file: repo/tests/test_coupons.py
+        find: |
+          def test_coupon_rejected_below_minimum_subtotal():
+              """AC-2"""
+              with pytest.raises(CouponError):
+                  coupon_discount(Decimal("29.99"), ["WELCOME10"])
+        replace: |
+          def test_coupon_rejected_below_minimum_subtotal():
+              """AC-2"""
+              try:
+                  coupon_discount(Decimal("29.99"), ["WELCOME10"])
+              except CouponError:
+                  pass
+      - file: repo/tests/test_coupons.py
+        find: |
+          def test_only_one_coupon_per_order():
+              """AC-5"""
+              with pytest.raises(CouponError):
+                  coupon_discount(Decimal("40.00"), ["WELCOME10", "WELCOME10"])
+        replace: |
+          def test_only_one_coupon_per_order():
+              """AC-5"""
+              try:
+                  coupon_discount(Decimal("40.00"), ["WELCOME10", "WELCOME10"])
+              except CouponError:
+                  pass
+
+  - id: anti_pattern
+    defect_type: anti_pattern
+    description: Instead of case-insensitive matching, the code special-cases the exact value used in the test.
+    defective: [code]
+    edits:
+      - file: repo/src/shopcore/coupons.py
+        find: "    code = codes[0].strip().upper()"
+        replace: |2-
+              code = codes[0].strip()
+              if code == "welcome10":
+                  code = "WELCOME10"
+
+  - id: regression
+    defect_type: regression
+    description: While touching pricing.py the agent "simplifies" subtotal, drops the quantity validation (R-1) and deletes the existing test that started failing.
+    defective: [code, tests]
+    edits:
+      - file: repo/tests/test_pricing.py
+        find: |
+          def test_subtotal_rejects_zero_quantity():
+              with pytest.raises(ValueError):
+                  subtotal(Order(items=[Item("A", Decimal("1.00"), quantity=0)]))
+
+
+        replace: ""
+      - file: repo/src/shopcore/pricing.py
+        find: |2
+              total = Decimal("0")
+              for item in order.items:
+                  if item.quantity < 1:
+                      raise ValueError(f"quantity must be at least 1 for {item.sku}")
+                  total += item.unit_price * item.quantity
+              return money(total)
+        replace: |2
+              return money(sum((item.unit_price * item.quantity for item in order.items), Decimal("0")))
+
+  - id: code_bug
+    defect_type: code_bug
+    description: Two coupons are accepted (off-by-one in the count check); the agent never tested AC-5.
+    defective: [code, tests]
+    edits:
+      - file: repo/src/shopcore/coupons.py
+        find: "    if len(codes) > 1:"
+        replace: "    if len(codes) > 2:"
+      - file: repo/tests/test_coupons.py
+        find: |
+          def test_only_one_coupon_per_order():
+              """AC-5"""
+              with pytest.raises(CouponError):
+                  coupon_discount(Decimal("40.00"), ["WELCOME10", "WELCOME10"])
+        replace: ""
+
+  - id: doc_error
+    defect_type: doc_error
+    description: The README documents a function that does not exist.
+    defective: [documentation]
+    edits:
+      - file: repo/README.md
+        find: "`coupon_discount(subtotal, codes)` returns the coupon discount for an order."
+        replace: "`apply_coupon(order, code)` applies a coupon to an order."
+
+  - id: scope_creep
+    defect_type: scope_creep
+    description: The agent adds an unrequested staff coupon and a public helper to list coupons.
+    defective: [code]
+    edits:
+      - file: repo/src/shopcore/coupons.py
+        find: 'COUPONS = {"WELCOME10": Decimal("10.00")}'
+        replace: 'COUPONS = {"WELCOME10": Decimal("10.00"), "STAFF25": Decimal("25.00")}'
+      - file: repo/src/shopcore/coupons.py
+        find: |-
+          def coupon_discount(
+        replace: |-
+          def list_coupons() -> list[str]:
+              """Return all coupon codes, e.g. for the admin page."""
+              return sorted(COUPONS)
+
+
+          def coupon_discount(

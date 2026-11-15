@@ -1,0 +1,43 @@
+[project]
+name = "spectract"
+version = "0.1.0"
+description = "Spectract - knowing what to judge and what to trust in AI-generated software"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.30",
+  "pydantic>=2.8",
+  "sqlalchemy>=2.0",
+  "pyyaml>=6.0",
+  "pytest>=8.0",
+  "coverage>=7.5",
+  "ruff>=0.6",
+  "mypy>=1.11",
+  "httpx>=0.27",
+  "anthropic>=0.70",
+  "langgraph>=0.2",
+]
+
+[project.optional-dependencies]
+postgres = ["psycopg[binary]>=3.2", "pgvector>=0.3"]
+embeddings = ["sentence-transformers>=3.0"]
+
+[project.scripts]
+spectract = "spectract.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["spectract*"]
+
+[tool.setuptools.package-data]
+spectract = ["profiles.yaml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110

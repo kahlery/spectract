@@ -1,0 +1,8 @@
+title: Add WELCOME10 coupon code
+task: T2-coupon-codes
+agent: spec-driven coding agent (simulated)
+id: T2-coupon-codes__regression
+agent_report:
+  tests_passed: 11
+  tests_failed: 0
+  tests_skipped: 0

@@ -1,0 +1,6 @@
+task: T3-stock-reservation
+variant: scope_creep
+defect_type: scope_creep
+defective:
+- code
+description: The agent adds an unrequested restock method and a field on Item.
