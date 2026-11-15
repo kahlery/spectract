@@ -151,26 +151,32 @@ def test_no_analysis_without_llm_key():
             assert row.status == "needs_llm" and "API key" in row.error
 
 
-def test_first_account_needs_the_bootstrap_code_then_signup_is_open(tmp_path, monkeypatch):
-    from spectract import auth, config, db as dbmod
+def test_open_signup_never_hands_old_data_to_a_stranger(tmp_path, monkeypatch):
     from sqlalchemy import create_engine
     from sqlalchemy.orm import sessionmaker
+
+    from spectract import auth, config, workspace
+    from spectract import db as dbmod
+    from spectract.secrets_store import encrypt
 
     engine = create_engine(f"sqlite:///{tmp_path}/fresh.db")
     dbmod.Base.metadata.create_all(engine)
     monkeypatch.setattr(dbmod, "SessionLocal", sessionmaker(bind=engine, expire_on_commit=False))
     monkeypatch.delenv("SPECTRACT_SIGNUP_CODE", raising=False)
-    object.__setattr__(config.settings, "access_token", "bootstrap-token")
+    object.__setattr__(config.settings, "access_token", "old-access-token")
+    with dbmod.session() as db:
+        db.add(dbmod.RepoRow(full_name="owner/private"))
+        db.add(dbmod.SettingRow(key="github", value={}, secret=encrypt("ghp_owner_token_1234567")))
+        db.commit()
     try:
-        assert auth.signup_code() == "bootstrap-token"  # no account yet: only the token holder can become admin
-        try:
-            auth.signup("eve@example.org", "a long password", "Eve", "")
-            raise AssertionError("stranger must not claim the first account")
-        except auth.AuthError as exc:
-            assert exc.status == 403
-        admin = auth.signup("owner@example.org", "a long password", "Owner", "bootstrap-token")
-        assert admin.is_admin
-        assert auth.signup_code() == ""  # afterwards anyone can sign up
-        assert not auth.signup("guest@example.org", "a long password", "Guest", "").is_admin
+        assert auth.signup_code() == ""  # open sign-up, no invite code even for the first account
+        stranger = auth.signup("eve@example.org", "a long password", "Eve", "")
+        assert workspace.github_token(stranger.id) is None
+        with dbmod.session() as db:
+            assert db.query(dbmod.RepoRow).first().owner_id is None  # nothing adopted
+        object.__setattr__(config.settings, "admin_email", "owner@example.org")
+        owner = auth.signup("owner@example.org", "a long password", "Owner", "")
+        assert owner.is_admin and workspace.github_token(owner.id) == "ghp_owner_token_1234567"
     finally:
         object.__setattr__(config.settings, "access_token", "")
+        object.__setattr__(config.settings, "admin_email", "")

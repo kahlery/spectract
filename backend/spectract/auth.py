@@ -3,10 +3,9 @@
 - Passwords are hashed with scrypt (salted); sessions are random tokens of which only a SHA-256 hash is stored.
 - The session travels in an HttpOnly, SameSite=Lax cookie (Secure behind HTTPS).
 - Sign-up is open unless SPECTRACT_SIGNUP_CODE is set. A server that runs pull-request code (SPECTRACT_EXECUTE_CODE)
-  falls back to SPECTRACT_ACCESS_TOKEN as invite code, because then every account could run code on it. The very
-  first account (the administrator) also needs SPECTRACT_ACCESS_TOKEN unless SPECTRACT_ADMIN_EMAIL is set.
-- The administrator is the account with SPECTRACT_ADMIN_EMAIL (else the first account); it adopts data created
-  before accounts existed.
+  falls back to SPECTRACT_ACCESS_TOKEN as invite code, because then every account could run code on it.
+- The administrator is the account with SPECTRACT_ADMIN_EMAIL (else the first account). Only the SPECTRACT_ADMIN_EMAIL
+  account adopts data created before accounts existed.
 """
 
 from __future__ import annotations
@@ -36,22 +35,16 @@ class AuthError(Exception):
 
 
 def signup_code() -> str:
-    """Invite code new accounts need, or "" for open sign-up.
+    """Invite code new accounts need, or "" for open sign-up (the default).
 
-    - SPECTRACT_SIGNUP_CODE, if set, always applies.
-    - A server that runs pull-request code keeps sign-up closed (SPECTRACT_ACCESS_TOKEN as invite code).
-    - Bootstrap: while no account exists and no SPECTRACT_ADMIN_EMAIL is set, the first account - which becomes the
-      administrator and adopts existing data - needs SPECTRACT_ACCESS_TOKEN, so a stranger cannot claim it.
+    SPECTRACT_SIGNUP_CODE closes sign-up. A server that runs pull-request code (SPECTRACT_EXECUTE_CODE) keeps it
+    closed with SPECTRACT_ACCESS_TOKEN, because there every account could run code on it.
     """
     code = os.environ.get("SPECTRACT_SIGNUP_CODE", "")
     if code:
         return code
     if settings.execute_code:
         return settings.access_token or ""
-    if settings.access_token and not settings.admin_email:
-        with session() as db:
-            if db.query(UserRow).count() == 0:
-                return settings.access_token
     return ""
 
 
@@ -146,7 +139,9 @@ def _create_user(email: str, name: str, password_hash: str, google_sub: str | No
         user = UserRow(email=email, name=name[:200], password_hash=password_hash, google_sub=google_sub, is_admin=admin)
         db.add(user)
         db.commit()
-        if admin:
+        # Data from before accounts existed (repositories, downloaded pull requests, stored keys) is handed over only
+        # to the account named in SPECTRACT_ADMIN_EMAIL - never to whoever happens to sign up first.
+        if settings.admin_email and email == settings.admin_email:
             _adopt_legacy_data(db, user.id)
         return user
 
