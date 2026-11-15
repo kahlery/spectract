@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import type { Repo, Settings as SettingsT } from "../types";
+import RepoSuggest from "../components/RepoSuggest";
 
 export default function Settings() {
   const [settings, setSettings] = useState<SettingsT | null>(null);
@@ -163,10 +164,11 @@ function GitHubCard({ settings, onSaved }: { settings: SettingsT; onSaved: () =>
     }
   };
 
-  const add = async () => {
+  const add = async (fullName = name) => {
+    if (!fullName.trim()) return;
     setStatus("Connecting…");
     try {
-      await api.addRepo(name, forks);
+      await api.addRepo(fullName, forks);
       setName("");
       setStatus("Connected. Open pull requests are being pulled and analysed.");
       load();
@@ -235,7 +237,9 @@ function GitHubCard({ settings, onSaved }: { settings: SettingsT; onSaved: () =>
       </div>
 
       <div className="row">
-        <input style={{ flex: 1, minWidth: 260 }} placeholder="owner/repository" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && name && add()} />
+        <div style={{ flex: 1, minWidth: 260 }}>
+          <RepoSuggest value={name} onChange={setName} onPick={(n) => add(n)} />
+        </div>
         <div className="segmented" title="Whether pull requests opened from forks of the repository are analysed too.">
           <button className={!forks ? "on" : ""} onClick={() => setForks(false)}>
             Own branches
@@ -244,7 +248,7 @@ function GitHubCard({ settings, onSaved }: { settings: SettingsT; onSaved: () =>
             + forks
           </button>
         </div>
-        <button className="primary" disabled={!name} onClick={add}>
+        <button className="primary" disabled={!name} onClick={() => add()}>
           Connect
         </button>
       </div>

@@ -58,6 +58,20 @@ class GitHub:
     def repo(self, full_name: str) -> dict:
         return self._get(f"/repos/{full_name}").json()
 
+    def user_repos(self) -> list[dict]:
+        """Repositories the token can see (own, collaborator, organisation), most recently pushed first."""
+        repos: list[dict] = []
+        for page in range(1, 4):
+            batch = self._get("/user/repos", per_page=100, page=page, sort="pushed",
+                              affiliation="owner,collaborator,organization_member").json()
+            repos += batch
+            if len(batch) < 100:
+                break
+        return repos
+
+    def search_repos(self, query: str) -> list[dict]:
+        return self._get("/search/repositories", q=query, per_page=8).json().get("items", [])
+
     def open_pulls(self, full_name: str) -> list[dict]:
         pulls: list[dict] = []
         for page in range(1, 5):  # up to 400 open pull requests

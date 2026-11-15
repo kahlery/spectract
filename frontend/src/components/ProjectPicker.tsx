@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import { useProject } from "../project";
+import RepoSuggest from "./RepoSuggest";
 
 function GitHubMark() {
   return (
@@ -42,11 +43,12 @@ export default function ProjectPicker() {
     if (!window.location.hash.startsWith("#/eval") && !window.location.hash.startsWith("#/settings")) window.location.hash = "#/mrs";
   };
 
-  const connect = async () => {
+  const connect = async (fullName = name) => {
+    if (!fullName.trim()) return;
     setBusy(true);
     setStatus("Connecting…");
     try {
-      const repo = await api.addRepo(name, forks);
+      const repo = await api.addRepo(fullName, forks);
       setName("");
       await refresh();
       setStatus("");
@@ -91,15 +93,8 @@ export default function ProjectPicker() {
           <div className="popover-connect">
             <div className="small muted">Connect a GitHub repository</div>
             <div className="row" style={{ gap: 6 }}>
-              <input
-                autoFocus
-                placeholder="owner/repository"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && name && !busy && connect()}
-                style={{ flex: 1, minWidth: 0 }}
-              />
-              <button className="primary" onClick={connect} disabled={!name || busy}>
+              <RepoSuggest value={name} onChange={setName} onPick={(n) => !busy && connect(n)} disabled={busy} />
+              <button className="primary" onClick={() => connect()} disabled={!name || busy}>
                 Connect
               </button>
             </div>

@@ -581,6 +581,52 @@ def add_repo(body: RepoIn, request: Request) -> dict:
         return _repo_dict(db.get(RepoRow, repo_id), {})
 
 
+_repo_cache: dict[int, tuple[float, list[dict]]] = {}
+
+
+@app.get("/api/github/suggest")
+def suggest_repos(request: Request, q: str = "") -> dict:
+    """Repository suggestions for the connect box: the user's own repositories (with a token) plus GitHub search."""
+    import time
+
+    from .github import GitHub, GitHubError
+
+    user = me(request)
+    token = workspace.github_token(user.id)
+    gh = GitHub(token)
+    query = q.strip().removeprefix("https://github.com/").strip("/").lower()
+    with session() as db:
+        connected = {r.full_name.lower() for r in db.query(RepoRow).filter(RepoRow.owner_id == user.id)}
+
+    def shape(r: dict, source: str) -> dict:
+        return {"full_name": r["full_name"], "private": bool(r.get("private")), "description": (r.get("description") or "")[:140],
+                "pushed_at": r.get("pushed_at"), "connected": r["full_name"].lower() in connected, "source": source}
+
+    out: list[dict] = []
+    error = None
+    if token:
+        cached = _repo_cache.get(user.id)
+        if cached is None or time.time() - cached[0] > 300:
+            try:
+                cached = (time.time(), gh.user_repos())
+                _repo_cache[user.id] = cached
+            except GitHubError as exc:
+                error, cached = str(exc), (time.time(), [])
+        words = query.replace("/", " ").split()
+        mine = [r for r in cached[1] if all(w in r["full_name"].lower() for w in words)]
+        out += [shape(r, "yours") for r in mine[:8]]
+    if len(query) >= 3 and len(out) < 8:
+        try:
+            seen = {r["full_name"].lower() for r in out}
+            found = gh.search_repos(f"{query.replace('/', ' ')} in:name,full_name")
+            out += [shape(r, "github") for r in found if r["full_name"].lower() not in seen][: 8 - len(out)]
+        except GitHubError as exc:
+            error = error or str(exc)
+        except Exception:  # noqa: BLE001 - search is best effort (rate limits)
+            pass
+    return {"items": out, "has_token": bool(token), "error": error}
+
+
 @app.patch("/api/repos/{repo_id}")
 def patch_repo(repo_id: int, body: RepoPatch, request: Request) -> dict:
     with session() as db:

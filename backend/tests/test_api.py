@@ -180,3 +180,20 @@ def test_open_signup_never_hands_old_data_to_a_stranger(tmp_path, monkeypatch):
     finally:
         object.__setattr__(config.settings, "access_token", "")
         object.__setattr__(config.settings, "admin_email", "")
+
+
+def test_repository_suggestions(monkeypatch):
+    from spectract import github, workspace
+
+    monkeypatch.setattr(github.GitHub, "user_repos", lambda self: [
+        {"full_name": "acme/shop-demo", "private": True}, {"full_name": "acme/website", "private": False}])
+    monkeypatch.setattr(github.GitHub, "search_repos", lambda self, q: [{"full_name": "github/spec-kit", "private": False}])
+    with TestClient(app) as a:
+        a.post("/api/auth/login", json={"email": "alice@example.org", "password": "correct horse battery"})
+        uid = a.get("/api/auth/me").json()["id"]
+        workspace.save_github_token(uid, "ghp_test_token_123456")
+        items = a.get("/api/github/suggest?q=shop").json()["items"]
+        assert items[0] == {"full_name": "acme/shop-demo", "private": True, "description": "", "pushed_at": None,
+                            "connected": False, "source": "yours"}
+        assert "github/spec-kit" in [i["full_name"] for i in items]  # search fills up the list
+        assert a.get("/api/github/suggest?q=").json()["items"][1]["full_name"] == "acme/website"

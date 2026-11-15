@@ -2,6 +2,15 @@ import type { Artifacts, EvalResult, MRDetail, MRSummary, Profile, Project, Repo
 
 export class AuthError extends Error {}
 
+export interface RepoSuggestion {
+  full_name: string;
+  private: boolean;
+  description: string;
+  pushed_at: string | null;
+  connected: boolean;
+  source: "yours" | "github";
+}
+
 export interface User {
   id: number;
   email: string;
@@ -46,6 +55,8 @@ export const api = {
     req<{ ok: boolean; error?: string; model?: string }>("/api/settings/llm/test", { method: "POST", body: JSON.stringify(body) }),
   saveGitHub: (token: string | null) => req<Settings["github"]>("/api/settings/github", { method: "PUT", body: JSON.stringify({ token }) }),
   repos: () => req<Repo[]>("/api/repos"),
+  suggestRepos: (q: string) =>
+    req<{ items: RepoSuggestion[]; has_token: boolean; error: string | null }>(`/api/github/suggest?q=${encodeURIComponent(q)}`),
   addRepo: (full_name: string, include_forks: boolean) =>
     req<Repo>("/api/repos", { method: "POST", body: JSON.stringify({ full_name, include_forks }) }),
   patchRepo: (id: number, body: { enabled?: boolean; include_forks?: boolean }) =>
