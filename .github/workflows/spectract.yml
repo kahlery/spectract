@@ -1,8 +1,8 @@
-# Example: run Spectract's own tests and the planted-defect evaluation on every push / pull request.
+# Runs Spectract's own tests and the planted-defect evaluation on every pull request (main is covered by deploy.yml).
 # To review a real AI-generated pull request, build a bundle with `spectract import-git` and run
 # `spectract analyze <bundle> --fail-on-judge` (exit code 2 when a human must judge something).
 name: spectract
-on: [push, pull_request]
+on: [pull_request]
 jobs:
   test-and-evaluate:
     runs-on: ubuntu-latest

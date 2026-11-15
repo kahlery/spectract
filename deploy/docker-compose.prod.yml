@@ -1,10 +1,14 @@
 # Production stack for a single server: Caddy (HTTPS) -> Spectract -> PostgreSQL/pgvector.
 # Started by deploy/setup.sh, which also creates deploy/.env with generated secrets.
+# SPECTRACT_PROXY=caddy     : this stack runs its own Caddy on ports 80/443 (a dedicated server).
+# SPECTRACT_PROXY=external  : another reverse proxy already owns 80/443; the app is published only on
+#                             SPECTRACT_BIND (e.g. a Docker bridge address) for that proxy to forward to.
 name: spectract
 
 services:
   caddy:
     image: caddy:2.8
+    profiles: ["caddy"]
     restart: unless-stopped
     ports:
       - "80:80"
@@ -28,8 +32,8 @@ services:
       SPECTRACT_GITHUB_POLL_SECONDS: ${SPECTRACT_GITHUB_POLL_SECONDS:-300}
     volumes:
       - data:/data
-    expose:
-      - "8000"
+    ports:
+      - "${SPECTRACT_BIND:-127.0.0.1:8000}:8000"
     # The tests of every analysed pull request run in this container: cap what they can consume.
     mem_limit: 2g
     cpus: 2

@@ -1,0 +1,77 @@
+# Every push to main is tested and, if green, deployed to production (https://spectract.devflare.dev).
+#
+# Repository secrets:
+#   DEPLOY_SSH_KEY      private key of a deploy-only SSH key whose public key is in the server's authorized_keys
+#   DEPLOY_HOST         user@host of the server, e.g. root@169.58.181.191
+#   DEPLOY_KNOWN_HOSTS  output of `ssh-keyscan <host>`, so the runner can verify the server's identity
+#
+# The server keeps its own secrets (deploy/.env: access token, encryption key, database password); the
+# workflow never sees them. A failed deploy leaves the previous containers running.
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ./backend
+      - run: python dataset/build_dataset.py
+      - run: pytest -q backend/tests
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci && npm run build
+        working-directory: frontend
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://spectract.devflare.dev
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Upload and restart
+        env:
+          REMOTE_DIR: /opt/spectract
+          SPECTRACT_PROXY: external          # devflare's Caddy owns ports 80/443 on this server
+          SPECTRACT_BIND: 172.18.0.1:8095    # Docker bridge only; Caddy forwards spectract.devflare.dev here
+        run: ./deploy/push.sh "${{ secrets.DEPLOY_HOST }}" spectract.devflare.dev
+
+      - name: Health check
+        run: |
+          for i in $(seq 1 30); do
+            if ssh "${{ secrets.DEPLOY_HOST }}" 'curl -sf 172.18.0.1:8095/api/health' ; then echo; exit 0; fi
+            sleep 4
+          done
+          echo "Spectract did not become healthy" >&2
+          ssh "${{ secrets.DEPLOY_HOST }}" 'cd /opt/spectract && docker compose -f deploy/docker-compose.prod.yml logs --tail 60 app'
+          exit 1
