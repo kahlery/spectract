@@ -9,7 +9,7 @@ export default function Landing() {
   return (
     <main className="landing stack" style={{ ["--gap" as string]: "40px" }}>
       <section className="hero">
-        <img src="/icon.png" alt="Spectract" width={72} height={72} className="hero-icon" />
+        <img src="/icon.svg" alt="Spectract" width={72} height={72} className="hero-icon" />
         <h1>Read what needs reading. Skip what has been proven.</h1>
         <p>
           A coding agent hands you a spec, a plan, code, tests and docs in one merge request. Spectract checks each piece and

@@ -87,7 +87,7 @@ export default function App() {
       <header className="navbar">
         <div className="column">
           <a href="#/" className="brand">
-            <img src="/icon.png" alt="" width={22} height={22} />
+            <img src="/icon.svg" alt="" width={22} height={22} />
             <span>spectract</span>
           </a>
           <nav className="nav">
