@@ -4,7 +4,6 @@ import { UserContext } from "./auth";
 import AuthPage from "./pages/AuthPage";
 import UserMenu from "./components/UserMenu";
 import type { Settings as SettingsT } from "./types";
-import Landing from "./pages/Landing";
 import MRList from "./pages/MRList";
 import Review from "./pages/Review";
 import Evaluation from "./pages/Evaluation";
@@ -75,14 +74,12 @@ export default function App() {
       />
     );
 
-  let page = <Landing />;
-  let section = "home";
+  // Signed-in users land directly on the merge requests of their project.
+  let page = <MRList />;
+  let section = "mrs";
   const mr = hash.match(/^#\/mr\/(.+)$/);
   if (mr) {
     page = <Review id={decodeURIComponent(mr[1])} />;
-    section = "mrs";
-  } else if (hash.startsWith("#/mrs")) {
-    page = <MRList />;
     section = "mrs";
   } else if (hash.startsWith("#/eval")) {
     page = <Evaluation />;
@@ -99,7 +96,7 @@ export default function App() {
     <ProjectProvider>
       <header className="navbar">
         <div className="column">
-          <a href="#/" className="brand">
+          <a href="#/mrs" className="brand">
             <img src="/icon.svg" alt="" width={22} height={22} />
             <span>spectract</span>
           </a>
