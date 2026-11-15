@@ -636,5 +636,16 @@ def get_eval() -> dict:
 
 
 # --------------------------------------------------------------------------- the UI (single-service deploy)
+@app.get("/pitch", include_in_schema=False)
+def pitch():
+    """The public, interactive project presentation (frontend/public/pitch/index.html)."""
+    from fastapi.responses import FileResponse
+
+    page = settings.static_dir / "pitch" / "index.html"
+    if not page.exists():
+        raise HTTPException(404, "presentation not built")
+    return FileResponse(page, media_type="text/html")
+
+
 if settings.static_dir.is_dir() and (settings.static_dir / "index.html").exists():
     app.mount("/", StaticFiles(directory=settings.static_dir, html=True), name="ui")

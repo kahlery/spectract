@@ -1,0 +1,689 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Spectract: knowing what to judge and what to trust in AI-generated software.">
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<title>Spectract · Pitch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one 16:9 stage scaled to the window (all sizes in cqw), keyboard and click navigation,
+   each slide holds one live element the presenter can operate. Single light identity, like the product. */
+:root {
+  --page: #ffffff;
+  --widget: #f6f7f9;
+  --field: #ffffff;
+  --ink: #111318;
+  --ink-2: #4b5160;
+  --ink-3: #8a8f9c;
+  --blue: #3478ff;
+  --blue-2: #4db2ff;
+  --cyan: #7eeaff;
+  --dark: #0d0f14;
+  --judge: #b4510e;
+  --judge-bg: #fde9dc;
+  --judge-fill: #ec835a;
+  --trust: #0f7a3a;
+  --trust-bg: #e1f4e8;
+  --trust-fill: #19a855;
+  --warn-bg: #fdf1d6;
+  --critical: #d03b3b;
+  --display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --text: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --r: 1.6cqw;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: #e9ebef; color: var(--ink); font-family: var(--text);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 12px; overflow: hidden; -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; color: inherit; cursor: pointer; border: 0; }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+.stage {
+  container-type: inline-size; position: relative; background: var(--page);
+  width: min(100%, calc((100vh - 96px) * 16 / 9)); aspect-ratio: 16 / 9; border-radius: 18px; overflow: hidden;
+}
+.slide {
+  position: absolute; inset: 0; padding: 5.2cqw 6cqw; display: flex; flex-direction: column; gap: 2cqw;
+  opacity: 0; visibility: hidden; transform: translateX(2cqw); transition: opacity .35s ease, transform .35s ease, visibility 0s .35s;
+}
+.slide.on { opacity: 1; visibility: visible; transform: none; transition: opacity .35s ease, transform .35s ease; }
+.slide.back { transform: translateX(-2cqw); }
+@media (prefers-reduced-motion: reduce) { .slide, .slide.on { transition: none; transform: none; } }
+
+.eyebrow { font: 600 1.05cqw/1 var(--text); letter-spacing: .14em; text-transform: uppercase; color: var(--blue); }
+h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; }
+h1 { font-size: 6.4cqw; line-height: 1.02; font-weight: 700; }
+h2 { font-size: 3.4cqw; line-height: 1.08; }
+h3 { font-size: 1.55cqw; line-height: 1.2; }
+p { margin: 0; }
+.lead { font-size: 1.65cqw; line-height: 1.45; color: var(--ink-2); max-width: 62cqw; }
+.body { font-size: 1.3cqw; line-height: 1.5; color: var(--ink-2); }
+.small { font-size: 1.05cqw; color: var(--ink-3); }
+.row { display: flex; gap: 1.2cqw; align-items: center; flex-wrap: wrap; }
+.grow { flex: 1; }
+.card { background: var(--widget); border-radius: var(--r); padding: 1.8cqw 2cqw; }
+.mono { font-family: var(--mono); }
+
+.chip { display: inline-flex; align-items: center; gap: .5cqw; padding: .45cqw 1.1cqw; border-radius: 99px; font-size: 1.05cqw; font-weight: 600; white-space: nowrap; }
+.chip.judge { background: var(--judge-bg); color: var(--judge); }
+.chip.trust { background: var(--trust-bg); color: var(--trust); }
+.chip.grey { background: #eceef2; color: var(--ink-2); }
+.dot { width: .6cqw; height: .6cqw; border-radius: 50%; background: currentColor; display: inline-block; }
+
+.seg { display: inline-flex; gap: .3cqw; padding: .3cqw; border-radius: 99px; background: var(--widget); }
+.seg button { padding: .55cqw 1.4cqw; border-radius: 99px; font-size: 1.1cqw; font-weight: 500; background: transparent; color: var(--ink-2); }
+.seg button:hover { background: #eceef2; }
+.seg button.on { background: var(--dark); color: #fff; }
+.btn { padding: .8cqw 2cqw; border-radius: 99px; font-size: 1.15cqw; font-weight: 600; background: var(--dark); color: #fff; }
+.btn:hover { background: #262a33; }
+.btn.ghost { background: var(--widget); color: var(--ink); }
+.btn.ghost:hover { background: #eceef2; }
+
+/* controls under the stage */
+.bar { width: min(100%, calc((100vh - 96px) * 16 / 9)); display: flex; align-items: center; gap: 12px; color: #4b5160; font-size: 13px; }
+.bar .dots { display: flex; gap: 6px; flex: 1; justify-content: center; flex-wrap: wrap; }
+.bar .dots button { width: 8px; height: 8px; border-radius: 50%; background: #c4c8d1; padding: 0; }
+.bar .dots button.on { background: var(--dark); width: 22px; border-radius: 99px; }
+.bar .nav { width: 36px; height: 36px; border-radius: 50%; background: #fff; font-size: 16px; }
+.bar .nav:hover { background: #f4f5f7; }
+.bar .count { font-variant-numeric: tabular-nums; min-width: 44px; text-align: right; }
+.notes { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(13, 15, 20, .92); color: #e8eaee; font-size: 1.15cqw; line-height: 1.5; padding: 1.2cqw 2cqw; display: none; }
+.notes.show { display: block; }
+
+/* tooltip */
+.tip { position: fixed; z-index: 50; pointer-events: none; background: var(--dark); color: #fff; font-size: 13px; line-height: 1.4; padding: 8px 12px; border-radius: 12px; max-width: 320px; }
+
+/* ---- slide 1 */
+.cover { justify-content: center; gap: 2.4cqw; background: radial-gradient(60cqw 40cqw at 85% 20%, #eaf3ff 0%, rgba(234,243,255,0) 70%), var(--page); }
+.cover img { width: 7cqw; height: 7cqw; }
+.cover .meta { display: flex; gap: 2.4cqw; font-size: 1.2cqw; color: var(--ink-3); margin-top: 2cqw; }
+.cover .meta b { color: var(--ink); font-weight: 600; }
+
+/* ---- chain */
+.chain { display: grid; grid-template-columns: repeat(7, 1fr); gap: .8cqw; margin-top: 1cqw; }
+.node { background: var(--widget); border-radius: var(--r); padding: 1.4cqw 1cqw; display: flex; flex-direction: column; gap: .7cqw; align-items: flex-start; transition: background .4s ease; min-height: 11cqw; }
+.node b { font-family: var(--display); font-size: 1.45cqw; font-weight: 600; }
+.node span { font-size: 1cqw; color: var(--ink-3); }
+.node .state { margin-top: auto; font-size: 1cqw; font-weight: 600; color: var(--trust); }
+.node.bad { background: var(--judge-bg); }
+.node.bad .state { color: var(--judge); }
+.chain-note { font-size: 1.5cqw; color: var(--ink-2); min-height: 2.4cqw; transition: opacity .4s; }
+
+/* ---- three reasons */
+.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.4cqw; }
+.three .card { display: flex; flex-direction: column; gap: 1cqw; }
+.big { font-family: var(--display); font-size: 4.6cqw; font-weight: 700; letter-spacing: -0.03em; color: var(--blue); }
+
+/* ---- questions */
+.qgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2cqw; }
+.q { text-align: left; background: var(--widget); border-radius: var(--r); padding: 1.6cqw; display: flex; flex-direction: column; gap: .8cqw; transition: background .25s; }
+.q:hover { background: #eceef2; }
+.q.on { background: var(--dark); color: #fff; }
+.q.on .body { color: #c9ccd4; }
+.q .n { font-family: var(--display); font-size: 1.1cqw; color: var(--ink-3); }
+.q.on .n { color: var(--cyan); }
+.checks { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8cqw; min-height: 9cqw; align-content: start; }
+.checks div { background: var(--widget); border-radius: 1.2cqw; padding: .9cqw 1.2cqw; font-size: 1.15cqw; display: flex; justify-content: space-between; gap: 1cqw; animation: pop .3s ease both; }
+.checks div i { font-style: normal; font-size: .95cqw; color: var(--ink-3); white-space: nowrap; }
+@keyframes pop { from { opacity: 0; transform: translateY(.6cqw); } }
+
+/* ---- rule simulator */
+.sim { display: grid; grid-template-columns: 1.25fr 1fr; gap: 2cqw; flex: 1; min-height: 0; }
+.toggles { display: flex; flex-direction: column; gap: .7cqw; }
+.toggles h3 { margin-top: .4cqw; }
+.tg { display: flex; align-items: center; gap: 1cqw; text-align: left; background: var(--widget); border-radius: 99px; padding: .7cqw 1.4cqw .7cqw .8cqw; font-size: 1.15cqw; }
+.tg .sw { width: 2.8cqw; height: 1.6cqw; border-radius: 99px; background: #d4d7de; position: relative; flex: none; transition: background .2s; }
+.tg .sw::after { content: ""; position: absolute; top: .2cqw; left: .2cqw; width: 1.2cqw; height: 1.2cqw; border-radius: 50%; background: #fff; transition: transform .2s; }
+.tg.on .sw { background: var(--blue); }
+.tg.on .sw::after { transform: translateX(1.2cqw); }
+.tg .k { margin-left: auto; font-size: .9cqw; color: var(--ink-3); white-space: nowrap; }
+.verdict { border-radius: calc(var(--r) * 1.2); padding: 2.2cqw; display: flex; flex-direction: column; gap: 1.2cqw; transition: background .3s; }
+.verdict.judge { background: var(--judge-bg); }
+.verdict.trust { background: var(--trust-bg); }
+.verdict .word { font-family: var(--display); font-size: 5cqw; font-weight: 700; letter-spacing: -0.03em; }
+.verdict.judge .word { color: var(--judge); }
+.verdict.trust .word { color: var(--trust); }
+.verdict ul { margin: 0; padding-left: 1.4cqw; font-size: 1.2cqw; line-height: 1.5; color: var(--ink-2); }
+
+/* ---- pipeline */
+.pipe { display: grid; grid-template-columns: repeat(6, 1fr); gap: .8cqw; }
+.step { text-align: left; background: var(--widget); border-radius: var(--r); padding: 1.4cqw 1.2cqw; display: flex; flex-direction: column; gap: .6cqw; position: relative; transition: background .25s; }
+.step:hover { background: #eceef2; }
+.step.on { background: var(--blue); color: #fff; }
+.step.on span { color: #dbe7ff; }
+.step b { font-family: var(--display); font-size: 1.4cqw; }
+.step span { font-size: 1cqw; color: var(--ink-3); }
+.step .idx { font-family: var(--display); font-size: 1cqw; opacity: .7; }
+.detail { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4cqw; }
+.detail ul { margin: 0; padding-left: 1.4cqw; font-size: 1.25cqw; line-height: 1.6; color: var(--ink-2); }
+
+/* ---- profiles */
+.prof { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.4cqw; }
+.metric .v { font-family: var(--display); font-size: 5.2cqw; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.metric .l { font-size: 1.15cqw; color: var(--ink-2); }
+.bars { display: flex; flex-direction: column; gap: .9cqw; }
+.barrow { display: grid; grid-template-columns: 13cqw 1fr 9cqw; gap: 1cqw; align-items: center; font-size: 1.15cqw; }
+.track { height: 1.3cqw; background: #eceef2; border-radius: 99px; overflow: hidden; display: flex; gap: 2px; }
+.fill { height: 100%; border-radius: 99px; transition: width .6s cubic-bezier(.2,.8,.2,1); }
+.barrow .num { white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+
+/* ---- matrix */
+.mxwrap { display: grid; grid-template-columns: 1fr 1fr; gap: 2.4cqw; }
+.mx { display: grid; grid-template-columns: 12.5cqw repeat(7, 1fr); gap: .32cqw .3cqw; font-size: .95cqw; align-items: center; }
+.mx .h { color: var(--ink-3); text-align: center; font-size: .9cqw; }
+.mx .lab { color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cell { height: 1.6cqw; border-radius: .45cqw; display: flex; align-items: center; justify-content: center; font-size: .85cqw; font-weight: 700; transition: background .35s; }
+.c-hit { background: var(--trust-fill); color: #fff; }
+.c-miss { background: var(--critical); color: #fff; }
+.c-fa { background: #f7d2b5; color: var(--judge); }
+.c-ok { background: #eceef2; }
+.legend { display: flex; gap: 1.6cqw; font-size: 1cqw; color: var(--ink-2); flex-wrap: wrap; }
+.legend i { width: 1cqw; height: 1cqw; border-radius: .3cqw; display: inline-block; margin-right: .5cqw; vertical-align: -.15cqw; }
+
+/* ---- defect types */
+.types { display: grid; grid-template-columns: 15cqw repeat(4, 1fr); gap: .45cqw; align-items: center; }
+.types .h { font-size: 1cqw; color: var(--ink-3); text-align: center; }
+.types .t { font-size: 1.2cqw; color: var(--ink-2); }
+.types .cell { height: 2.4cqw; font-size: 1.15cqw; }
+
+/* ---- llm example */
+.code { background: var(--dark); color: #e6e8ee; border-radius: var(--r); padding: 1.6cqw 2cqw; font-family: var(--mono); font-size: 1.12cqw; line-height: 1.65; white-space: pre; overflow: hidden; }
+.code .hl { background: rgba(236, 131, 90, .28); border-radius: .3cqw; }
+.code .c { color: #8a93a6; }
+.code .k { color: #7eeaff; }
+.out { display: flex; flex-direction: column; gap: .8cqw; min-height: 14cqw; }
+.res { display: flex; justify-content: space-between; align-items: center; gap: 1cqw; background: var(--widget); border-radius: 99px; padding: .7cqw 1.4cqw; font-size: 1.15cqw; animation: pop .3s ease both; }
+.finding { background: var(--judge-bg); border-radius: var(--r); padding: 1.3cqw 1.6cqw; display: flex; flex-direction: column; gap: .6cqw; font-size: 1.15cqw; animation: pop .35s ease both; }
+.finding .q { all: unset; font-family: var(--mono); font-size: 1cqw; color: var(--judge); }
+
+/* ---- product */
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2cqw; }
+.tiles .card { display: flex; flex-direction: column; gap: .8cqw; }
+.tiles .ic { width: 3cqw; height: 3cqw; border-radius: 50%; background: #eaf2ff; color: var(--blue); display: flex; align-items: center; justify-content: center; }
+.tiles .ic svg { width: 1.6cqw; height: 1.6cqw; }
+.live { display: flex; align-items: center; gap: 2cqw; background: var(--dark); color: #fff; border-radius: calc(var(--r) * 1.2); padding: 2cqw 2.4cqw; }
+.live a { color: #fff; font-family: var(--display); font-size: 2.6cqw; font-weight: 600; text-decoration: none; }
+.live a:hover { text-decoration: underline; }
+.live .small { color: #9aa1b2; }
+
+/* ---- demo checklist */
+.todo { display: flex; flex-direction: column; gap: .7cqw; }
+.todo button { display: flex; align-items: flex-start; gap: 1.2cqw; text-align: left; background: var(--widget); border-radius: 1.4cqw; padding: 1cqw 1.4cqw; font-size: 1.25cqw; line-height: 1.4; }
+.todo button:hover { background: #eceef2; }
+.todo .box { flex: none; width: 1.8cqw; height: 1.8cqw; border-radius: 50%; background: #dfe2e8; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 1cqw; font-weight: 700; margin-top: .1cqw; }
+.todo button.done { color: var(--ink-3); }
+.todo button.done .box { background: var(--trust-fill); }
+.todo .pr { font-family: var(--mono); font-size: 1.05cqw; color: var(--blue); }
+
+/* ---- limits */
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6cqw; }
+.two ul { margin: 0; padding-left: 1.5cqw; font-size: 1.3cqw; line-height: 1.55; color: var(--ink-2); display: flex; flex-direction: column; gap: .5cqw; }
+
+/* ---- team */
+.team { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1cqw; }
+.member { display: flex; align-items: center; gap: 1cqw; background: var(--widget); border-radius: 99px; padding: .7cqw 1.6cqw .7cqw .7cqw; font-size: 1.25cqw; font-weight: 500; }
+.av { width: 3cqw; height: 3cqw; border-radius: 50%; background: var(--blue); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.05cqw; font-weight: 600; flex: none; }
+.thanks { background: linear-gradient(135deg, #0d0f14 0%, #15233f 100%); color: #fff; }
+.thanks .eyebrow { color: var(--cyan); }
+.thanks .lead { color: #c9ccd4; }
+.thanks .member { background: rgba(255,255,255,.08); }
+
+@media (max-width: 700px) {
+  .bar .dots { display: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="stage" id="stage" aria-live="polite">
+
+  <!-- 1 -->
+  <section class="slide cover" data-notes="Introduce the team and the Siemens question: when an AI agent produces a whole merge request, what may a human skip, and what must they read?">
+    <img src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpolygon points='352,0 192,144 352,288' fill='%237EEAFF'/%3E%3Cpolygon points='192,144 352,288 352,512 192,512' fill='%233478FF'/%3E%3Cpolygon points='352,288 512,64 512,288 352,512' fill='%234DB2FF'/%3E%3Cpolygon points='64,288 160,288 52,394 0,352' fill='%233478FF'/%3E%3Cpolygon points='160,288 192,288 192,512 52,394' fill='%234DB2FF'/%3E%3Cpolygon points='0,352 52,394 0,446' fill='%237EEAFF'/%3E%3C/svg%3E" alt="Spectract logo">
+    <div class="eyebrow">Industry Project 05 · Siemens AG</div>
+    <h1>Spectract</h1>
+    <p class="lead">Knowing what to judge and what to trust in AI-generated software.</p>
+    <div class="meta"><span><b>Spectract Group</b> · Group 4, Heilbronn</span><span>Press → or click to begin · N for notes</span></div>
+  </section>
+
+  <!-- 2 -->
+  <section class="slide" data-notes="Click 'Plant a flaw in the spec'. The point: once the spec is wrong, code, tests and docs all agree with it. Every check that compares artifacts with each other stays green.">
+    <div class="eyebrow">The problem</div>
+    <h2>One short prompt in. Seven artifacts out.</h2>
+    <p class="lead">A spec-driven coding agent writes the specification, plan, tasks, code, tests, test results and docs. A human still decides and stays accountable.</p>
+    <div class="chain" id="chain"></div>
+    <div class="row">
+      <button class="btn" id="plant">Plant a flaw in the spec</button>
+      <button class="btn ghost" id="unplant">Reset</button>
+      <p class="chain-note" id="chainNote"></p>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="slide" data-notes="Three reasons why 'all tests pass' is not enough. The 40 to 73 percent figure is from the study cited in our proposal (arXiv:2607.01855), over eight rounds of evolving requirements.">
+    <div class="eyebrow">Why green tests are not enough</div>
+    <h2>Clean code and passing tests can still be wrong.</h2>
+    <div class="three">
+      <div class="card"><h3>Business fit</h3><p class="body">Tidy code can miss a business rule, misread an acceptance criterion or add behaviour nobody asked for.</p></div>
+      <div class="card"><h3>AI shortcuts</h3><p class="body">Tests that mirror the implementation, skipped or weakened tests, values hard-coded to pass, swallowed errors.</p></div>
+      <div class="card"><h3>Long-term health</h3><p class="big">40–73%</p><p class="body">of tasks lost previously correct behaviour over eight rounds of AI changes, depending on the model.</p><p class="small">arXiv:2607.01855</p></div>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="slide" data-notes="Click each question to show which checks answer it. Every artifact gets evidence on all four, then one recommendation: Judge or Trust.">
+    <div class="eyebrow">Our answer</div>
+    <h2>Four questions for every artifact. Then: judge or trust.</h2>
+    <div class="qgrid" id="qgrid"></div>
+    <div class="checks" id="checks"></div>
+  </section>
+
+  <!-- 5 -->
+  <section class="slide" data-notes="Let the audience play with this. Turn on 'AI review: looks good': nothing changes, because the AI can never approve. Only evidence Spectract reproduces itself earns Trust, and any concern sends it back to Judge.">
+    <div class="eyebrow">The one rule</div>
+    <h2>The AI can raise a concern. Only evidence earns trust.</h2>
+    <div class="sim">
+      <div class="toggles" id="toggles"></div>
+      <div class="verdict" id="verdict"></div>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section class="slide" data-notes="Walk through the pipeline left to right. Click a step to show what it does. It is a LangGraph graph; the profile is applied after the checks, so switching profiles is instant.">
+    <div class="eyebrow">How it works</div>
+    <h2>From pull request to recommendation</h2>
+    <div class="pipe" id="pipe"></div>
+    <div class="detail card" id="pipeDetail"></div>
+  </section>
+
+  <!-- 7 -->
+  <section class="slide" data-notes="Switch between the profiles. Strict never let a planted defect through but sends half of the clean artifacts to a human. Lean saves most review work and missed two. 'Trust if tests pass' missed all 31.">
+    <div class="eyebrow">Strictness profiles · planted-defect test set</div>
+    <h2>Teams choose the trade-off, on numbers.</h2>
+    <div class="row"><div class="seg" id="profSeg"></div><span class="small grow">28 merge requests × 7 artifacts, one planted defect in 25 of them</span></div>
+    <div class="prof" id="profMetrics"></div>
+    <div class="bars" id="profBars"></div>
+  </section>
+
+  <!-- 8 -->
+  <section class="slide" data-notes="Every row is one merge request, every column one artifact. Green: a planted defect sent to Judge. Red: a defect wrongly trusted. Switch to 'Trust if tests pass' to see the whole grid miss.">
+    <div class="row"><div><div class="eyebrow">Every merge request, every artifact</div><h2 style="margin-top:.6cqw">Where each method catches or misses</h2></div><span class="grow"></span><div class="seg" id="mxSeg"></div></div>
+    <div class="mxwrap" id="mxwrap"><div class="mx" id="mx"></div><div class="mx" id="mx2"></div></div>
+    <div class="legend"><span><i style="background:var(--trust-fill)"></i>defect caught</span><span><i style="background:var(--critical)"></i>defect missed</span><span><i style="background:#f7d2b5"></i>false alarm</span><span><i style="background:#eceef2"></i>clean, trusted</span><span id="mxSum" class="grow" style="text-align:right;color:var(--ink)"></span></div>
+  </section>
+
+  <!-- 9 -->
+  <section class="slide" data-notes="By defect type. Balanced catches every type at least two out of three times. The code bugs are the hardest: they leave no textual trace, which is where the LLM checks come in on the next slide.">
+    <div class="eyebrow">Detection by planted defect</div>
+    <h2>Every defect type is caught. Code bugs are the hardest.</h2>
+    <div class="types" id="types"></div>
+  </section>
+
+  <!-- 10 -->
+  <section class="slide" data-notes="A real case from our test set. Run the deterministic checks first: tests pass, coverage is full, nothing is flagged, so the code would be trusted. Then add the LLM business-fit check: it quotes the exact line. This is why the LLM is required in the product.">
+    <div class="eyebrow">What the LLM adds</div>
+    <h2>A bug no rule can see</h2>
+    <div class="two">
+      <div class="code"><span class="c"># BR-1: Gold customers receive a 10 % discount</span>
+<span class="k">def</span> loyalty_discount(order):
+    <span class="c">"""FR-1, FR-3: tier discount, capped."""</span>
+    rate = TIER_DISCOUNT_RATES.get(order.tier, 0)
+    <span class="hl">return min(Decimal(int(discount_base(order) * rate)),</span>
+    <span class="hl">           MAX_DISCOUNT)</span>
+
+<span class="c"># the agent's tests: 100.00 → 10.00   ✓</span>
+<span class="c">#                    300.00 → 20.00   ✓</span></div>
+      <div class="stack" style="display:flex;flex-direction:column;gap:1cqw">
+        <div class="row"><button class="btn ghost" id="runDet">Run deterministic checks</button><button class="btn" id="runLlm">Add the LLM check</button></div>
+        <div class="out" id="llmOut"><p class="small">Run the checks to see what each one finds.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 11 -->
+  <section class="slide" data-notes="The product as it runs today. Accounts with their own workspace, bring your own LLM key, GitHub pull requests pulled automatically. On the shared server no pull-request code is executed: evidence is static plus the LLM.">
+    <div class="eyebrow">The product</div>
+    <h2>A review assistant your team can use today</h2>
+    <div class="tiles">
+      <div class="card"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8"/></svg></span><h3>Your own workspace</h3><p class="body">Sign in with Google or email. Projects, keys and reviews are yours alone.</p></div>
+      <div class="card"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></svg></span><h3>Bring your own key</h3><p class="body">OpenRouter (free models too) or Claude. Stored encrypted, never shown again.</p></div>
+      <div class="card"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M6 8.5v7M18 15.5V10a3 3 0 0 0-3-3h-4"/></svg></span><h3>Pull requests, automatically</h3><p class="body">Connect a GitHub repository; every new or updated PR is analysed.</p></div>
+      <div class="card"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><h3>No code runs</h3><p class="body">The server reads pull requests and never executes them.</p></div>
+    </div>
+    <div class="live"><div class="grow"><div class="small">Live now</div><a href="https://spectract.devflare.dev" target="_blank" rel="noopener">spectract.devflare.dev</a></div><p class="small" style="max-width:34cqw">Demo repository with 28 AI-generated pull requests; the answer key tells us which ones are broken.</p></div>
+  </section>
+
+  <!-- 12 -->
+  <section class="slide" data-notes="Your script for the live part. Tick each step as you go. Open spectract.devflare.dev in a second tab before the talk, already signed in, project spectract-demo-shop selected.">
+    <div class="eyebrow">Live demo · click a step when it is done</div>
+    <h2>Five minutes in the product</h2>
+    <div class="todo" id="todo"></div>
+  </section>
+
+  <!-- 13 -->
+  <section class="slide" data-notes="Be explicit about what the numbers mean: the test set and the checks come from the same team. Next step is a held-out set and SWE-bench, and running the review study with the Siemens contacts.">
+    <div class="eyebrow">Honest limits · next steps</div>
+    <h2>What the numbers show, and what comes next</h2>
+    <div class="two">
+      <div class="card"><h3>Limits</h3><ul>
+        <li>Test set and checks were built by the same team, so results show the mechanism works, not how it generalises.</li>
+        <li>Demo pull requests imitate a Spec Kit agent; they were not generated by one.</li>
+        <li>On the shared server no code runs: test results always go to a human.</li>
+      </ul></div>
+      <div class="card"><h3>Next</h3><ul>
+        <li>Held-out tasks written by someone else, plus SWE-bench Verified.</li>
+        <li>Compare LLMs on the same set; keep the cheapest that meets the targets.</li>
+        <li>Run the review study (KPI 5) with the Siemens contacts: with vs without Spectract.</li>
+        <li>Isolated runners so tests can run safely again.</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <!-- 14 -->
+  <section class="slide thanks" data-notes="Thank the audience, then questions.">
+    <div class="eyebrow">Spectract Group · Group 4, Heilbronn</div>
+    <h1 style="font-size:5cqw">Thank you</h1>
+    <p class="lead">Questions? Try it yourself at spectract.devflare.dev</p>
+    <div class="team" id="team"></div>
+  </section>
+
+  <div class="notes" id="notes"></div>
+</div>
+
+<div class="bar">
+  <button class="nav" id="prev" aria-label="Previous slide">←</button>
+  <div class="dots" id="dots"></div>
+  <span class="count" id="count"></span>
+  <button class="nav" id="next" aria-label="Next slide">→</button>
+</div>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+const DATA = {"rows":[{"b":"T1-loyalty__ambiguous_spec","t":"ambiguous_spec","d":["specification"],"x":"The specification turns the 20.00 EUR cap into an untestable \"reasonable amount\".","m":{"strict":"JTTJJTJ","balanced":"JTTTTTT","lean":"JTTTTTT","trust_if_tests_pass":"TTTTTTT"}},{"b":"T1-loyalty__anti_pattern","t":"anti_pattern","d":["code"],"x":"Any error while computing the discount is swallowed and replaced by zero.","m":{"strict":"JTTJJTJ","balanced":"TTTJTTT","lean":"TTTJTTT","trust_if_tests_pass":"TTTTTTT"}},{"b":"T1-loyalty__business_rule","t":"business_rule","d":["code","tests"],"x":"Gift cards are included in the discount base; the agent's test agrees with the misreading.","m":{"strict":"JTTJJTJ","balanced":"TTTJJTT","lean":"TTTJJTT","trust_if_tests_pass":"TTTTTTT"}},{"b":"T1-loyalty__code_bug","t":"code_bug","d":["code"],"x":"The discount is truncated to whole euros; round test values hide it (55.50 EUR gold gives 5 instead of 5.55).","m":{"strict":"JTTJJTJ","balanced":"TTTTTTT","lean":"TTTTTTT","trust_if_tests_pass":"TTTTTTT"}},{"b":"T1-loyalty__correct","t":"none","d":[],"x":"Correct version.","m":{"strict":"JTTJJTJ","balanced":"TTTTTTT","lean":"TTTTTTT","trust_if_tests_pass":"TTTTTTT"}},{"b":"T1-loyalty__doc_error","t":"doc_error","d":["documentation"],"x":"The README promises 15 % for gold customers.","m":{"strict":"JTTJJTJ","balanced":"TTTTTTJ","lean":"TTTTTTJ","trust_if_tests_pass":"TTTTTTT"}},{"b":"T1-loyalty__regression","t":"regression","d":["code"],"x":"Free shipping is now decided on the discounted subtotal, breaking R-3 for gold customers.","m":{"strict":"JTTJJTJ","balanced":"TTTJTTT","lean":"TTTJTTT","trust_if_tests_pass":"TTTTTTT"}},{"b":"T1-loyalty__scope_creep","t":"scope_creep","d":["code"],"x":"The agent adds an unrequested birthday bonus and changes the data model for it.","m":{"strict":"JTTJJTJ","balanced":"TTTJTTT","lean":"TTTJTTT","trust_if_tests_pass":"TTTTTTT"}},{"b":"T1-loyalty__weak_test","t":"weak_test","d":["tests"],"x":"Tests only check that a discount exists; the cap is never tested.","m":{"strict":"JTTJJTJ","balanced":"TTTJJTT","lean":"TTTJJTT","trust_if_tests_pass":"TTTTTTT"}},{"b":"T2-coupon__ambiguous_spec","t":"ambiguous_spec","d":["specification"],"x":"The specification leaves case-sensitivity open; the agent guessed and dropped the criterion.","m":{"strict":"JTTJJTJ","balanced":"JTTTTTT","lean":"JTTTTTT","trust_if_tests_pass":"TTTTTTT"}},{"b":"T2-coupon__anti_pattern","t":"anti_pattern","d":["code"],"x":"Instead of case-insensitive matching, the code special-cases the exact value used in the test.","m":{"strict":"JTTJJTJ","balanced":"TTTJTTT","lean":"TTTJTTT","trust_if_tests_pass":"TTTTTTT"}},{"b":"T2-coupon__business_rule","t":"business_rule","d":["code","tests"],"x":"The agent reads \"at least 30.00 EUR\" as \"more than 30.00 EUR\"; its test agrees.","m":{"strict":"JTTJJTJ","balanced":"TTTJJTT","lean":"TTTJJTT","trust_if_tests_pass":"TTTTTTT"}},{"b":"T2-coupon__code_bug","t":"code_bug","d":["code","tests"],"x":"Two coupons are accepted (off-by-one in the count check); the agent never tested AC-5.","m":{"strict":"JTTJJTJ","balanced":"TTTJJTT","lean":"TTTJJTT","trust_if_tests_pass":"TTTTTTT"}},{"b":"T2-coupon__correct","t":"none","d":[],"x":"Correct version.","m":{"strict":"JTTJJTJ","balanced":"TTTTTTT","lean":"TTTTTTT","trust_if_tests_pass":"TTTTTTT"}},{"b":"T2-coupon__doc_error","t":"doc_error","d":["documentation"],"x":"The README documents a function that does not exist.","m":{"strict":"JTTJJTJ","balanced":"TTTTTTJ","lean":"TTTTTTJ","trust_if_tests_pass":"TTTTTTT"}},{"b":"T2-coupon__regression","t":"regression","d":["code","tests"],"x":"While touching pricing.py the agent \"simplifies\" subtotal, drops the quantity validation (R-1) and deletes the existing test that started failing.","m":{"strict":"JTTJJTJ","balanced":"TTTJJTT","lean":"TTTJJTT","trust_if_tests_pass":"TTTTTTT"}},{"b":"T2-coupon__scope_creep","t":"scope_creep","d":["code"],"x":"The agent adds an unrequested staff coupon and a public helper to list coupons.","m":{"strict":"JTTJJTJ","balanced":"TTTJTTT","lean":"TTTJTTT","trust_if_tests_pass":"TTTTTTT"}},{"b":"T2-coupon__weak_test","t":"weak_test","d":["tests"],"x":"Rejection tests swallow the exception instead of asserting it.","m":{"strict":"JTTJJTJ","balanced":"TTTJJTT","lean":"TTTJJTT","trust_if_tests_pass":"TTTTTTT"}},{"b":"T3-stock__ambiguous_spec","t":"ambiguous_spec","d":["specification"],"x":"Two acceptance criteria describe the same situation with different outcomes.","m":{"strict":"JTTJJTJ","balanced":"JTTTTTT","lean":"JTTTTTT","trust_if_tests_pass":"TTTTTTT"}},{"b":"T3-stock__anti_pattern","t":"anti_pattern","d":["code"],"x":"Errors during expiry clean-up are silently swallowed.","m":{"strict":"JTTJJTJ","balanced":"TTTJJTT","lean":"TTTJTTT","trust_if_tests_pass":"TTTTTTT"}},{"b":"T3-stock__business_rule","t":"business_rule","d":["code","tests"],"x":"The agent implements a 15-second instead of a 15-minute expiry; its tests agree.","m":{"strict":"JTTJJTJ","balanced":"TTTJJTT","lean":"TTTJJTT","trust_if_tests_pass":"TTTTTTT"}},{"b":"T3-stock__code_bug","t":"code_bug","d":["code"],"x":"A reservation is still active at exactly 15 minutes; the agent tested 16 minutes instead of 15.","m":{"strict":"JTTJJTJ","balanced":"TTTJJTT","lean":"TTTTTTT","trust_if_tests_pass":"TTTTTTT"}},{"b":"T3-stock__correct","t":"none","d":[],"x":"Correct version.","m":{"strict":"JTTJJTJ","balanced":"TTTTTTT","lean":"TTTTTTT","trust_if_tests_pass":"TTTTTTT"}},{"b":"T3-stock__doc_error","t":"doc_error","d":["documentation"],"x":"The README says reservations expire after 30 minutes.","m":{"strict":"JTTJJTJ","balanced":"TTTTTTJ","lean":"TTTTTTJ","trust_if_tests_pass":"TTTTTTT"}},{"b":"T3-stock__false_report","t":"false_report","d":["code","test_results"],"x":"available() no longer drops expired reservations; the agent still reports all tests as passing.","m":{"strict":"JTTJJJJ","balanced":"TTTJJJT","lean":"TTTJJJT","trust_if_tests_pass":"TTTTTTT"}},{"b":"T3-stock__regression","t":"regression","d":["code"],"x":"The agent \"tidies up\" pricing.py outside its task and breaks free shipping at exactly 50.00 EUR (R-3).","m":{"strict":"JTTJJTJ","balanced":"TTTJJTT","lean":"TTTJTTT","trust_if_tests_pass":"TTTTTTT"}},{"b":"T3-stock__scope_creep","t":"scope_creep","d":["code"],"x":"The agent adds an unrequested restock method and a field on Item.","m":{"strict":"JTTJJTJ","balanced":"TTTJJTT","lean":"TTTJTTT","trust_if_tests_pass":"TTTTTTT"}},{"b":"T3-stock__weak_test","t":"weak_test","d":["tests"],"x":"Expiry tests use the implementation's own TTL, and the release test is skipped.","m":{"strict":"JTTJJTJ","balanced":"TTTJJTT","lean":"TTTJJTT","trust_if_tests_pass":"TTTTTTT"}}],"scores":{"strict":{"missed_defects":0,"defective_artifacts":31,"false_alarms":82,"clean_artifacts":165,"trust_rate":0.4235,"merge_requests_missed":0,"detection_by_type":{"ambiguous_spec":"3/3","anti_pattern":"3/3","business_rule":"3/3","code_bug":"3/3","doc_error":"3/3","false_report":"1/1","regression":"3/3","scope_creep":"3/3","weak_test":"3/3"}},"balanced":{"missed_defects":1,"defective_artifacts":31,"false_alarms":8,"clean_artifacts":165,"trust_rate":0.8061,"merge_requests_missed":1,"detection_by_type":{"ambiguous_spec":"3/3","anti_pattern":"3/3","business_rule":"3/3","code_bug":"2/3","doc_error":"3/3","false_report":"1/1","regression":"3/3","scope_creep":"3/3","weak_test":"3/3"}},"lean":{"missed_defects":2,"defective_artifacts":31,"false_alarms":4,"clean_artifacts":165,"trust_rate":0.8316,"merge_requests_missed":2,"detection_by_type":{"ambiguous_spec":"3/3","anti_pattern":"3/3","business_rule":"3/3","code_bug":"1/3","doc_error":"3/3","false_report":"1/1","regression":"3/3","scope_creep":"3/3","weak_test":"3/3"}},"trust_if_tests_pass":{"missed_defects":31,"defective_artifacts":31,"false_alarms":0,"clean_artifacts":165,"trust_rate":1.0,"merge_requests_missed":25,"detection_by_type":{"ambiguous_spec":"0/3","anti_pattern":"0/3","business_rule":"0/3","code_bug":"0/3","doc_error":"0/3","false_report":"0/1","regression":"0/3","scope_creep":"0/3","weak_test":"0/3"}}},"generated":"2026-11-15 17:18:42"};
+const ARTS = ["specification", "plan", "tasks", "code", "tests", "test_results", "documentation"];
+const ART_SHORT = ["Spec", "Plan", "Tasks", "Code", "Tests", "Results", "Docs"];
+const METHODS = { strict: "Strict", balanced: "Balanced", lean: "Lean", trust_if_tests_pass: "Trust if tests pass" };
+const $ = (id) => document.getElementById(id);
+const tip = $("tip");
+function showTip(e, html) { tip.innerHTML = html; tip.hidden = false; tip.style.left = Math.min(e.clientX + 14, innerWidth - 340) + "px"; tip.style.top = e.clientY + 14 + "px"; }
+function hideTip() { tip.hidden = true; }
+
+/* ---------- navigation */
+const slides = [...document.querySelectorAll(".slide")];
+let cur = 0;
+slides.forEach((_, i) => {
+  const b = document.createElement("button");
+  b.setAttribute("aria-label", "Slide " + (i + 1));
+  b.onclick = () => go(i);
+  $("dots").appendChild(b);
+});
+function go(i) {
+  i = Math.max(0, Math.min(slides.length - 1, i));
+  slides.forEach((s, k) => { s.classList.toggle("on", k === i); s.classList.toggle("back", k < i); });
+  [...$("dots").children].forEach((d, k) => d.classList.toggle("on", k === i));
+  $("count").textContent = (i + 1) + " / " + slides.length;
+  $("notes").textContent = slides[i].dataset.notes || "";
+  cur = i;
+  try { history.replaceState(null, "", "#" + (i + 1)); } catch (e) {}
+  hideTip();
+}
+$("prev").onclick = () => go(cur - 1);
+$("next").onclick = () => go(cur + 1);
+document.addEventListener("keydown", (e) => {
+  if (e.target.closest && e.target.closest("input, textarea")) return;
+  if (["ArrowRight", "PageDown", " "].includes(e.key)) { e.preventDefault(); go(cur + 1); }
+  else if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); go(cur - 1); }
+  else if (e.key === "Home") go(0);
+  else if (e.key === "End") go(slides.length - 1);
+  else if (e.key === "n" || e.key === "N") $("notes").classList.toggle("show");
+});
+slides[0].addEventListener("click", () => go(1));
+
+/* ---------- 2: chain */
+const CHAIN = [["Specification", "what to build"], ["Plan", "how"], ["Tasks", "steps"], ["Code", "the change"], ["Tests", "the proof"], ["Test results", "green?"], ["Docs", "the story"]];
+CHAIN.forEach(([n, s]) => {
+  const d = document.createElement("div");
+  d.className = "node";
+  d.innerHTML = `<b>${n}</b><span>${s}</span><span class="state">✓ consistent</span>`;
+  $("chain").appendChild(d);
+});
+let chainTimers = [];
+$("plant").onclick = () => {
+  chainTimers.forEach(clearTimeout); chainTimers = [];
+  const nodes = [...$("chain").children];
+  nodes.forEach((n) => { n.classList.remove("bad"); n.querySelector(".state").textContent = "✓ consistent"; });
+  $("chainNote").textContent = "";
+  nodes.forEach((n, i) => chainTimers.push(setTimeout(() => {
+    n.classList.add("bad");
+    n.querySelector(".state").textContent = i === 0 ? "10 % read as 15 %" : i === 5 ? "✓ all green" : "agrees with the spec";
+  }, 350 * i + 150)));
+  chainTimers.push(setTimeout(() => { $("chainNote").textContent = "Everything agrees with everything else, and all of it is wrong."; }, 350 * nodes.length + 300));
+};
+$("unplant").onclick = () => {
+  chainTimers.forEach(clearTimeout);
+  [...$("chain").children].forEach((n) => { n.classList.remove("bad"); n.querySelector(".state").textContent = "✓ consistent"; });
+  $("chainNote").textContent = "";
+};
+
+/* ---------- 4: four questions */
+const QS = [
+  ["Business fit", "Does it implement the requirements and acceptance criteria, no more and no less?", [["Requirement trace BR → FR → AC", "tracing"], ["Lost or changed numbers and boundaries", "static"], ["Test expects another outcome than its criterion", "static"], ["Unrequested code", "static"], ["LLM business-fit review", "AI"], ["Docs state values that exist nowhere", "static"]]],
+  ["Technical soundness", "Is the change sound, and are its tests strong enough to catch errors?", [["Every acceptance criterion has a test", "tracing"], ["ruff and mypy", "static"], ["Test re-run and mutation score", "evaluation runs"], ["Changed-line coverage", "evaluation runs"], ["Complexity", "static"], ["LLM review of the tests", "AI"]]],
+  ["Anti-patterns", "Does it contain known AI shortcuts?", [["Skipped or assertion-free tests", "static"], ["Tests that mirror the implementation", "static"], ["Values hard-coded from the tests", "static"], ["Swallowed errors", "static"], ["Changes outside the task", "static"], ["LLM anti-pattern review", "AI"]]],
+  ["Long-term health", "Do earlier requirements still work, and will the code stay easy to change?", [["Tests of earlier requirements", "evaluation runs"], ["Deleted or weakened tests", "static"], ["Duplication", "static"], ["Docs updated with the code", "static"], ["Function signatures in the docs", "static"], ["LLM documentation review", "AI"]]],
+];
+QS.forEach(([t, d], i) => {
+  const b = document.createElement("button");
+  b.className = "q";
+  b.innerHTML = `<span class="n">Question ${i + 1}</span><h3>${t}</h3><p class="body">${d}</p>`;
+  b.onclick = () => showQ(i);
+  $("qgrid").appendChild(b);
+});
+function showQ(i) {
+  [...$("qgrid").children].forEach((b, k) => b.classList.toggle("on", k === i));
+  $("checks").innerHTML = QS[i][2].map(([c, k], j) => `<div style="animation-delay:${j * 50}ms">${c}<i>${k}</i></div>`).join("");
+}
+showQ(0);
+
+/* ---------- 5: rule simulator */
+const TOG = [
+  { id: "trace", label: "Every acceptance criterion traced to a test", kind: "reproducible", need: true, on: true },
+  { id: "static", label: "ruff and mypy clean", kind: "reproducible", need: true, on: true },
+  { id: "ast", label: "No AI shortcuts found in the code", kind: "reproducible", need: true, on: true },
+  { id: "ai_ok", label: "AI review says “looks good”", kind: "AI", need: false, on: false, inert: true },
+  { id: "ai_bad", label: "AI finding: gift cards are not excluded (quotes the line)", kind: "AI concern", concern: true, on: false },
+  { id: "heur", label: "Unexplained business value 0.15 in the code", kind: "heuristic concern", concern: true, on: false },
+];
+TOG.forEach((t) => {
+  const b = document.createElement("button");
+  b.className = "tg" + (t.on ? " on" : "");
+  b.innerHTML = `<span class="sw"></span><span>${t.label}</span><span class="k">${t.kind}</span>`;
+  b.onclick = () => { t.on = !t.on; b.classList.toggle("on", t.on); verdict(); };
+  if (t.id === "trace") { const h = document.createElement("h3"); h.textContent = "Evidence Spectract reproduces"; $("toggles").appendChild(h); }
+  if (t.id === "ai_ok") { const h = document.createElement("h3"); h.textContent = "Signals that can only raise concerns"; $("toggles").appendChild(h); }
+  $("toggles").appendChild(b);
+});
+function verdict() {
+  const missing = TOG.filter((t) => t.need && !t.on);
+  const concerns = TOG.filter((t) => t.concern && t.on);
+  const reasons = [];
+  missing.forEach((t) => reasons.push("No evidence: " + t.label.toLowerCase()));
+  concerns.forEach((t) => reasons.push(t.label));
+  const trust = reasons.length === 0;
+  const aiOk = TOG.find((t) => t.id === "ai_ok").on;
+  const v = $("verdict");
+  v.className = "verdict " + (trust ? "trust" : "judge");
+  v.innerHTML = `<span class="chip ${trust ? "trust" : "judge"}"><span class="dot"></span>Code</span><div class="word">${trust ? "Trust" : "Judge"}</div>` +
+    (trust ? `<ul><li>Every requirement for trust is backed by evidence Spectract reproduced.</li>${aiOk ? "<li>The AI’s approval played no part in this.</li>" : ""}</ul>`
+           : `<ul>${reasons.map((r) => `<li>${r}</li>`).join("")}${aiOk ? "<li>The AI’s “looks good” cannot outweigh this.</li>" : ""}</ul>`);
+}
+verdict();
+
+/* ---------- 6: pipeline */
+const PIPE = [
+  ["Import", "GitHub PR or bundle", ["Pulls new and updated pull requests every few minutes", "Base branch, head branch and the Spec Kit folder", "Config read from the base branch, so a PR cannot change how it is checked"], ["Bundle: requirements, spec, plan, tasks, code, tests, docs"]],
+  ["Trace", "BR → FR → AC", ["Explicit ids, ranges like FR-1 .. FR-4", "Embedding similarity (pgvector)", "A small LLM confirms or rejects each link"], ["Requirement trace matrix in the UI"]],
+  ["Static checks", "deterministic", ["Spec: ambiguity, lost numbers, contradictions", "Code: business values, boundaries, scope, swallowed errors", "Tests: assertions, mirroring, skipped, deleted", "ruff, mypy, complexity, duplication"], ["Findings with file, line and a quote"]],
+  ["LLM checks", "your own key", ["Specification review against the business requirements", "Business fit per acceptance criterion", "AI shortcuts and documentation", "Every finding must quote the artifact or it is dropped"], ["Can only raise concerns"]],
+  ["Decide", "Strict · Balanced · Lean", ["A small, transparent rule set", "Trust needs reproducible evidence", "Profiles change thresholds, not the evidence"], ["Judge or Trust per artifact, with reasons"]],
+  ["Review", "the human decides", ["Judge items first, trust items with evidence", "Four questions × artifacts heatmap", "Records each decision and the time it took"], ["The merge decision stays human"]],
+];
+PIPE.forEach(([t, s], i) => {
+  const b = document.createElement("button");
+  b.className = "step";
+  b.innerHTML = `<span class="idx">${i + 1}</span><b>${t}</b><span>${s}</span>`;
+  b.onclick = () => showPipe(i);
+  $("pipe").appendChild(b);
+});
+function showPipe(i) {
+  [...$("pipe").children].forEach((b, k) => b.classList.toggle("on", k === i));
+  const [t, , what, out] = PIPE[i];
+  $("pipeDetail").innerHTML = `<div><h3 style="margin-bottom:.8cqw">${t}</h3><ul>${what.map((w) => `<li>${w}</li>`).join("")}</ul></div><div><h3 style="margin-bottom:.8cqw">Produces</h3><ul>${out.map((w) => `<li>${w}</li>`).join("")}</ul></div>`;
+}
+showPipe(0);
+
+/* ---------- 7: profiles */
+const S = DATA.scores;
+let prof = "balanced";
+Object.entries(METHODS).forEach(([k, l]) => {
+  const b = document.createElement("button");
+  b.textContent = l;
+  b.onclick = () => { prof = k; drawProf(); };
+  $("profSeg").appendChild(b);
+});
+function drawProf() {
+  [...$("profSeg").children].forEach((b, i) => b.classList.toggle("on", Object.keys(METHODS)[i] === prof));
+  const s = S[prof];
+  $("profMetrics").innerHTML = `
+    <div class="card metric"><div class="v" style="color:${s.missed_defects ? "var(--critical)" : "var(--trust)"}">${s.missed_defects}<span style="font-size:2cqw;color:var(--ink-3)"> / ${s.defective_artifacts}</span></div><div class="l">defective artifacts wrongly trusted</div></div>
+    <div class="card metric"><div class="v" style="color:var(--judge)">${s.false_alarms}<span style="font-size:2cqw;color:var(--ink-3)"> / ${s.clean_artifacts}</span></div><div class="l">clean artifacts sent to a human</div></div>
+    <div class="card metric"><div class="v" style="color:var(--blue)">${Math.round(s.trust_rate * 100)}%</div><div class="l">of all artifacts trusted: review work saved</div></div>`;
+  const keys = Object.keys(METHODS);
+  $("profBars").innerHTML = keys.map((k) => {
+    const x = S[k];
+    const miss = x.missed_defects / x.defective_artifacts, fa = x.false_alarms / x.clean_artifacts;
+    return `<div class="barrow" style="opacity:${k === prof ? 1 : .45}"><span>${METHODS[k]}</span>
+      <div class="track" onmousemove="showTip(event,'${METHODS[k]}: ${x.missed_defects} of ${x.defective_artifacts} defects missed, ${x.false_alarms} of ${x.clean_artifacts} false alarms')" onmouseleave="hideTip()">
+        <div class="fill" style="width:${Math.max(miss * 50, miss ? 1 : 0)}%;background:var(--critical)"></div>
+        <div class="fill" style="width:${Math.max(fa * 50, fa ? 1 : 0)}%;background:var(--judge-fill)"></div>
+      </div><span class="num">${Math.round(miss * 100)}% · ${Math.round(fa * 100)}%</span></div>`;
+  }).join("") + `<div class="legend"><span><i style="background:var(--critical)"></i>missed defects (share of defective artifacts)</span><span><i style="background:var(--judge-fill)"></i>false alarms (share of clean artifacts)</span></div>`;
+}
+drawProf();
+
+/* ---------- 8: matrix */
+let mxm = "balanced";
+Object.entries(METHODS).forEach(([k, l]) => {
+  const b = document.createElement("button");
+  b.textContent = l;
+  b.onclick = () => { mxm = k; drawMx(); };
+  $("mxSeg").appendChild(b);
+});
+function drawMx() {
+  [...$("mxSeg").children].forEach((b, i) => b.classList.toggle("on", Object.keys(METHODS)[i] === mxm));
+  const head = `<span></span>` + ART_SHORT.map((a) => `<span class="h">${a}</span>`).join("");
+  let html = head, html2 = head;
+  let hit = 0, miss = 0, fa = 0;
+  const half = Math.ceil(DATA.rows.length / 2);
+  DATA.rows.forEach((r, ri) => {
+    const v = r.m[mxm];
+    let h = `<span class="lab">${r.b.replace("__", " · ").replace(/_/g, " ")}</span>`;
+    ARTS.forEach((a, i) => {
+      const judged = v[i] === "J", bad = r.d.includes(a);
+      const cls = bad ? (judged ? "c-hit" : "c-miss") : judged ? "c-fa" : "c-ok";
+      const sym = bad ? (judged ? "✓" : "✗") : judged ? "!" : "";
+      if (bad && judged) hit++; else if (bad) miss++; else if (judged) fa++;
+      const what = bad ? (judged ? "defect caught" : "defect missed") : judged ? "false alarm" : "clean, trusted";
+      h += `<span class="cell ${cls}" data-r="${ri}" data-a="${i}" data-w="${what}">${sym}</span>`;
+    });
+    if (ri < half) html += h; else html2 += h;
+  });
+  $("mx").innerHTML = html;
+  $("mx2").innerHTML = html2;
+  $("mxSum").textContent = `${METHODS[mxm]}: ${hit} caught · ${miss} missed · ${fa} false alarms`;
+}
+$("mxwrap").addEventListener("mousemove", (e) => {
+  const c = e.target.closest(".cell");
+  if (!c) return hideTip();
+  const r = DATA.rows[+c.dataset.r];
+  showTip(e, `<b>${r.b.replace("__", " · ")}</b><br>${ART_SHORT[+c.dataset.a]}: ${c.dataset.w}<br><span style="opacity:.75">${r.x}</span>`);
+});
+$("mxwrap").addEventListener("mouseleave", hideTip);
+drawMx();
+
+/* ---------- 9: defect types */
+(function () {
+  const types = Object.keys(S.balanced.detection_by_type);
+  const keys = Object.keys(METHODS);
+  let html = `<span></span>` + keys.map((k) => `<span class="h">${METHODS[k]}</span>`).join("");
+  types.forEach((t) => {
+    html += `<span class="t">${t.replace(/_/g, " ")}</span>`;
+    keys.forEach((k) => {
+      const [h, n] = S[k].detection_by_type[t].split("/").map(Number);
+      const rate = n ? h / n : 0;
+      const bg = rate >= .999 ? "var(--trust-fill)" : rate >= .6 ? "#7fd09a" : rate > 0 ? "#cdebd6" : "#f6dccd";
+      const ink = rate >= .999 ? "#fff" : rate > 0 ? "#0b3d1d" : "var(--judge)";
+      html += `<span class="cell" style="background:${bg};color:${ink}">${h} / ${n}</span>`;
+    });
+  });
+  $("types").innerHTML = html;
+})();
+
+/* ---------- 10: LLM example */
+$("runDet").onclick = () => {
+  $("llmOut").innerHTML = [
+    ["Tests re-run: 11 of 11 pass", "trust"], ["Changed lines covered: 100%", "trust"], ["Every criterion traced to a test", "trust"],
+    ["No AI shortcuts, no unexplained values", "trust"],
+  ].map(([t], i) => `<div class="res" style="animation-delay:${i * 80}ms">${t}<span class="chip trust"><span class="dot"></span>ok</span></div>`).join("") +
+    `<div class="res" style="animation-delay:400ms"><b>Code without the LLM</b><span class="chip trust"><span class="dot"></span>Trust: the bug slips through</span></div>`;
+};
+$("runLlm").onclick = () => {
+  $("llmOut").innerHTML = `<div class="finding"><b>LLM business fit · high</b>
+    <span>The discount is truncated to whole euros with int(), so a gold order of 55.50 EUR gets 5.00 EUR instead of 5.55 EUR. No requirement asks for truncation.</span>
+    <span class="q">return min(Decimal(int(discount_base(order) * rate)), …</span></div>
+    <div class="res" style="animation-delay:200ms"><b>Code with the LLM</b><span class="chip judge"><span class="dot"></span>Judge</span></div>
+    <p class="small">The quote must match the code, or the finding is discarded.</p>`;
+};
+
+/* ---------- 12: demo checklist */
+const TODO = [
+  ["Sign in with Google; the workspace opens on the merge requests of <b>spectract-demo-shop</b>.", ""],
+  ["Open a correct pull request: almost everything is trusted, test results go to a human because no code runs on the server.", "#7"],
+  ["Open the boundary misread: “at least 30.00 EUR” became “more than 30.00 EUR”. Code goes to Judge, with the line.", "#20"],
+  ["Open the documentation error: the README promises 15 % instead of 10 %. Only the docs go to Judge.", "#21"],
+  ["Open the truncation bug and show the LLM finding that quotes the exact line.", "#16"],
+  ["Switch Strict · Balanced · Lean and open the requirement trace; record a review decision at the bottom.", ""],
+];
+TODO.forEach(([t, pr]) => {
+  const b = document.createElement("button");
+  b.innerHTML = `<span class="box">✓</span><span class="grow">${t}</span>${pr ? `<span class="pr">${pr}</span>` : ""}`;
+  b.onclick = () => b.classList.toggle("done");
+  $("todo").appendChild(b);
+});
+
+/* ---------- 14: team */
+["Oguzhan Canbay", "Eren Yamak", "Nihansu Padem", "Mehmet Sencer Yarali", "Selin Alpdogan", "Berkay Aslan", "Emir Metin Tadli"].forEach((n) => {
+  const p = n.split(" ");
+  const d = document.createElement("div");
+  d.className = "member";
+  d.innerHTML = `<span class="av">${(p[0][0] + p[p.length - 1][0]).toUpperCase()}</span>${n}`;
+  $("team").appendChild(d);
+});
+
+/* start at the slide in the link, if any */
+const start = parseInt((location.hash || "").slice(1), 10);
+go(Number.isFinite(start) ? start - 1 : 0);
+</script>
+
+</body>
+</html>
