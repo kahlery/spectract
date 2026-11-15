@@ -95,24 +95,23 @@ def _anthropic_credentials_available() -> bool:
     return False
 
 
+def get_llm_for_user(user_id: int | None) -> LLMClient | None:
+    """The LLM a user configured in Settings (bring your own key); None if switched off or not configured."""
+    if user_id is None:
+        return None
+    from ..workspace import llm_config
+
+    cfg = llm_config(user_id)
+    if cfg is None or not cfg["enabled"] or not cfg["api_key"]:
+        return None
+    return build_client(cfg["provider"], cfg["api_key"], cfg["check_model"], cfg["link_model"])
+
+
 def get_llm(provider: str | None = None) -> LLMClient | None:
     """Build the LLM client.
 
-    provider=None (the API and the UI): the settings entered in the UI win - LLM switched off means no LLM,
-    otherwise the user's own key (bring your own key). Without UI settings, fall back to the environment.
-    An explicit provider (CLI) always uses the environment.
+    Environment-configured LLM, used by the CLI and the evaluation. The web app uses get_llm_for_user.
     """
-    if provider is None:
-        try:
-            from ..workspace import llm_config
-
-            cfg = llm_config()
-        except Exception:  # noqa: BLE001 - database not initialised (e.g. CLI use)
-            cfg = None
-        if cfg is not None:
-            if not cfg["enabled"] or not cfg["api_key"]:
-                return None
-            return build_client(cfg["provider"], cfg["api_key"], cfg["check_model"], cfg["link_model"])
     provider = (provider or settings.llm_provider).lower()
     if provider in ("none", "off", "offline"):
         return None

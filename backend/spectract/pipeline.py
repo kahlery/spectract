@@ -141,9 +141,14 @@ def bundle_fingerprint(bundle: Bundle, llm_name: str) -> str:
     return h.hexdigest()[:24]
 
 
-def analyze(path: str | Path, llm_provider: str | None = None, use_cache: bool = True) -> CheckReport:
+_NO_LLM = object()
+
+
+def analyze(path: str | Path, llm_provider: str | None = None, use_cache: bool = True, llm=_NO_LLM) -> CheckReport:
+    """Run all checks. `llm` passes a ready client (or None for no LLM); otherwise `llm_provider` / the environment decide."""
     bundle = load_bundle(path)
-    llm = get_llm(llm_provider)
+    if llm is _NO_LLM:
+        llm = get_llm(llm_provider)
     llm_name = f"{llm.name}:{llm.check_model}" if llm else "none"
     cache_file = settings.cache_dir / f"{bundle.id}-{bundle_fingerprint(bundle, llm_name)}.json"
     if use_cache and cache_file.exists():

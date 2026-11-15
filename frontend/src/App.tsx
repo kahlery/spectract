@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, setAccessToken } from "./api";
+import { api, type User } from "./api";
+import { UserContext } from "./auth";
+import AuthPage from "./pages/AuthPage";
+import UserMenu from "./components/UserMenu";
 import type { Settings as SettingsT } from "./types";
 import Landing from "./pages/Landing";
 import MRList from "./pages/MRList";
@@ -26,7 +29,7 @@ function useHash(): string {
 
 export default function App() {
   const hash = useHash();
-  const [needsToken, setNeedsToken] = useState(false);
+  const [user, setUser] = useState<User | null | undefined>(undefined); // undefined = still checking
   const [teamOpen, setTeamOpen] = useState(false);
   const [llm, setLlm] = useState<SettingsT["llm"] | null>(null);
 
@@ -38,21 +41,18 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const onAuth = () => setNeedsToken(true);
+    const onAuth = () => setUser(null);
     window.addEventListener("spectract:auth", onAuth);
     api
-      .authCheck()
-      .then((r) => {
-        if (r.required && !r.ok) setNeedsToken(true);
-        else loadSettings();
-      })
-      .catch(() => undefined);
+      .me()
+      .then(setUser)
+      .catch(() => setUser(null));
     return () => window.removeEventListener("spectract:auth", onAuth);
-  }, [loadSettings]);
+  }, []);
 
   useEffect(() => {
-    if (hash.startsWith("#/settings") === false) loadSettings();
-  }, [hash, loadSettings]);
+    if (user && !hash.startsWith("#/settings")) loadSettings();
+  }, [hash, user, loadSettings]);
 
   const toggleLLM = async () => {
     if (!llm) return;
@@ -64,7 +64,16 @@ export default function App() {
     setLlm({ ...llm, ...next });
   };
 
-  if (needsToken) return <TokenGate onDone={() => window.location.reload()} />;
+  if (user === undefined) return null;
+  if (user === null)
+    return (
+      <AuthPage
+        onSignedIn={(u) => {
+          setUser(u);
+          loadSettings();
+        }}
+      />
+    );
 
   let page = <Landing />;
   let section = "home";
@@ -86,6 +95,7 @@ export default function App() {
   const llmLabel = !llm ? "LLM" : !llm.has_key ? "LLM: add key" : llm.enabled ? "LLM: on" : "LLM: off";
 
   return (
+    <UserContext.Provider value={user}>
     <ProjectProvider>
       <header className="navbar">
         <div className="column">
@@ -118,6 +128,7 @@ export default function App() {
             <span className="nav-toggle-label">{llmLabel}</span>
           </button>
           <ProjectPicker />
+          <UserMenu user={user} />
           </div>
         </div>
       </header>
@@ -134,33 +145,6 @@ export default function App() {
       </footer>
       {teamOpen && <TeamDialog onClose={() => setTeamOpen(false)} />}
     </ProjectProvider>
-  );
-}
-
-function TokenGate({ onDone }: { onDone: () => void }) {
-  const [token, setToken] = useState("");
-  const [error, setError] = useState("");
-  const submit = async () => {
-    setAccessToken(token);
-    try {
-      const r = await api.authCheck();
-      if (r.ok) onDone();
-      else setError("That token is not right.");
-    } catch (e) {
-      setError(String(e));
-    }
-  };
-  return (
-    <main className="landing stack">
-      <h1>spectract</h1>
-      <p className="soft">This workspace is protected. Enter the access token you got from its administrator.</p>
-      <div className="row">
-        <input type="password" style={{ flex: 1 }} value={token} onChange={(e) => setToken(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} placeholder="access token" />
-        <button className="primary" onClick={submit} disabled={!token}>
-          Continue
-        </button>
-      </div>
-      {error && <div className="error small">{error}</div>}
-    </main>
+    </UserContext.Provider>
   );
 }

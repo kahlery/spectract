@@ -1,4 +1,4 @@
-"""Workspace settings entered in the UI: LLM on/off, provider and key (BYOK), GitHub token."""
+"""Per-user settings entered in the UI: LLM on/off, provider and key (BYOK), GitHub token."""
 
 from __future__ import annotations
 
@@ -33,8 +33,12 @@ def _put(key: str, value: dict[str, Any], secret: str | None | bool = False) -> 
 
 
 # ------------------------------------------------------------------ LLM
-def llm_settings_public() -> dict[str, Any]:
-    row = _get("llm")
+def _k(key: str, user_id: int) -> str:
+    return f"{key}:{user_id}"
+
+
+def llm_settings_public(user_id: int) -> dict[str, Any]:
+    row = _get(_k("llm", user_id))
     value = dict(row.value) if row else {}
     provider = value.get("provider", "openrouter")
     defaults = LLM_PROVIDERS.get(provider, LLM_PROVIDERS["openrouter"])
@@ -51,21 +55,21 @@ def llm_settings_public() -> dict[str, Any]:
     }
 
 
-def llm_config() -> dict[str, Any] | None:
+def llm_config(user_id: int) -> dict[str, Any] | None:
     """Full config including the decrypted key, for server-side use only. None if never configured in the UI."""
-    row = _get("llm")
+    row = _get(_k("llm", user_id))
     if row is None:
         return None
-    public = llm_settings_public()
+    public = llm_settings_public(user_id)
     public["api_key"] = decrypt(row.secret) if row.secret else None
     return public
 
 
-def save_llm_settings(enabled: bool, provider: str, check_model: str | None, link_model: str | None,
+def save_llm_settings(user_id: int, enabled: bool, provider: str, check_model: str | None, link_model: str | None,
                       api_key: str | None) -> None:
     if provider not in LLM_PROVIDERS:
         raise ValueError(f"unknown provider {provider}")
-    row = _get("llm")
+    row = _get(_k("llm", user_id))
     previous_provider = (row.value or {}).get("provider") if row else None
     value = {"enabled": enabled, "provider": provider, "check_model": (check_model or "").strip() or None,
              "link_model": (link_model or "").strip() or None}
@@ -75,19 +79,21 @@ def save_llm_settings(enabled: bool, provider: str, check_model: str | None, lin
         secret = None  # a key for one provider is useless for the other
     else:
         secret = False
-    _put("llm", value, secret)
+    _put(_k("llm", user_id), value, secret)
 
 
 # ------------------------------------------------------------------ GitHub
-def github_token() -> str | None:
-    row = _get("github")
+def github_token(user_id: int | None) -> str | None:
+    if user_id is None:
+        return None
+    row = _get(_k("github", user_id))
     return decrypt(row.secret) if row and row.secret else None
 
 
-def github_settings_public() -> dict[str, Any]:
-    token = github_token()
+def github_settings_public(user_id: int) -> dict[str, Any]:
+    token = github_token(user_id)
     return {"has_token": bool(token), "token_hint": mask(token)}
 
 
-def save_github_token(token: str | None) -> None:
-    _put("github", {}, (token or "").strip() or None)
+def save_github_token(user_id: int, token: str | None) -> None:
+    _put(_k("github", user_id), {}, (token or "").strip() or None)

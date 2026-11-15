@@ -1,0 +1,161 @@
+"""Accounts and sessions.
+
+- Passwords are hashed with scrypt (salted); sessions are random tokens of which only a SHA-256 hash is stored.
+- The session travels in an HttpOnly, SameSite=Lax cookie (Secure behind HTTPS).
+- Sign-up needs an invite code (SPECTRACT_SIGNUP_CODE, falling back to SPECTRACT_ACCESS_TOKEN): every account can
+  connect repositories whose pull requests run on this server, so registration must not be open to everyone.
+- The first account becomes admin and adopts data created before accounts existed.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import os
+import re
+import secrets
+import threading
+import time
+from datetime import datetime, timedelta, timezone
+
+from .config import settings
+from .db import MergeRequestRow, RepoRow, SessionRow, SettingRow, UserRow, session
+
+COOKIE = "spectract_session"
+SESSION_DAYS = 30
+EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+MIN_PASSWORD = 10
+
+
+class AuthError(Exception):
+    def __init__(self, message: str, status: int = 400):
+        super().__init__(message)
+        self.status = status
+
+
+def signup_code() -> str:
+    return os.environ.get("SPECTRACT_SIGNUP_CODE") or settings.access_token or ""
+
+
+# ------------------------------------------------------------------ passwords
+def hash_password(password: str) -> str:
+    salt = os.urandom(16)
+    digest = hashlib.scrypt(password.encode(), salt=salt, n=2**14, r=8, p=1, dklen=32)
+    return f"scrypt$16384$8$1${salt.hex()}${digest.hex()}"
+
+
+def verify_password(password: str, stored: str) -> bool:
+    try:
+        _, n, r, p, salt, digest = stored.split("$")
+        test = hashlib.scrypt(password.encode(), salt=bytes.fromhex(salt), n=int(n), r=int(r), p=int(p), dklen=32)
+        return hmac.compare_digest(test.hex(), digest)
+    except (ValueError, TypeError):
+        return False
+
+
+_DUMMY_HASH = hash_password("timing-equaliser-not-a-real-password")
+
+
+# ------------------------------------------------------------------ rate limiting (per client, in memory)
+_attempts: dict[str, list[float]] = {}
+_lock = threading.Lock()
+
+
+def check_rate(key: str, limit: int = 10, window: int = 300) -> None:
+    now = time.time()
+    with _lock:
+        recent = [t for t in _attempts.get(key, []) if now - t < window]
+        if len(recent) >= limit:
+            raise AuthError("Too many attempts. Try again in a few minutes.", 429)
+        recent.append(now)
+        _attempts[key] = recent
+
+
+# ------------------------------------------------------------------ sessions
+def _hash_token(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def create_session(user_id: int) -> str:
+    token = secrets.token_urlsafe(32)
+    with session() as db:
+        db.add(SessionRow(token_hash=_hash_token(token), user_id=user_id,
+                          expires_at=datetime.now(timezone.utc) + timedelta(days=SESSION_DAYS)))
+        db.commit()
+    return token
+
+
+def user_for_token(token: str | None) -> UserRow | None:
+    if not token:
+        return None
+    with session() as db:
+        row = db.get(SessionRow, _hash_token(token))
+        if row is None:
+            return None
+        expires = row.expires_at if row.expires_at.tzinfo else row.expires_at.replace(tzinfo=timezone.utc)
+        if expires < datetime.now(timezone.utc):
+            db.delete(row)
+            db.commit()
+            return None
+        return db.get(UserRow, row.user_id)
+
+
+def end_session(token: str | None) -> None:
+    if not token:
+        return
+    with session() as db:
+        row = db.get(SessionRow, _hash_token(token))
+        if row is not None:
+            db.delete(row)
+            db.commit()
+
+
+# ------------------------------------------------------------------ accounts
+def signup(email: str, password: str, name: str, invite: str) -> UserRow:
+    email = email.strip().lower()
+    name = name.strip() or email.split("@")[0]
+    code = signup_code()
+    if code and not hmac.compare_digest(invite.strip().encode(), code.encode()):
+        raise AuthError("That invite code is not valid.", 403)
+    if not EMAIL.match(email):
+        raise AuthError("Enter a valid email address.")
+    if len(password) < MIN_PASSWORD:
+        raise AuthError(f"Use at least {MIN_PASSWORD} characters for the password.")
+    with session() as db:
+        if db.query(UserRow).filter(UserRow.email == email).first():
+            raise AuthError("An account with this email already exists.", 409)
+        first = db.query(UserRow).count() == 0
+        user = UserRow(email=email, name=name[:200], password_hash=hash_password(password), is_admin=first)
+        db.add(user)
+        db.commit()
+        if first:
+            _adopt_legacy_data(db, user.id)
+        return user
+
+
+def login(email: str, password: str) -> UserRow:
+    with session() as db:
+        user = db.query(UserRow).filter(UserRow.email == email.strip().lower()).first()
+    if user is None:
+        verify_password(password, _DUMMY_HASH)  # same work either way, so timing does not reveal accounts
+        raise AuthError("Email or password is wrong.", 401)
+    if not verify_password(password, user.password_hash):
+        raise AuthError("Email or password is wrong.", 401)
+    return user
+
+
+def _adopt_legacy_data(db, user_id: int) -> None:
+    """Repositories, their pull requests and settings from before accounts existed belong to the first user."""
+    db.query(RepoRow).filter(RepoRow.owner_id.is_(None)).update({RepoRow.owner_id: user_id})
+    db.query(MergeRequestRow).filter(MergeRequestRow.owner_id.is_(None), MergeRequestRow.source == "github") \
+        .update({MergeRequestRow.owner_id: user_id})
+    for key in ("llm", "github"):
+        old = db.get(SettingRow, key)
+        if old is not None and db.get(SettingRow, f"{key}:{user_id}") is None:
+            db.add(SettingRow(key=f"{key}:{user_id}", value=old.value, secret=old.secret))
+            db.delete(old)
+    db.commit()
+
+
+def public_user(user: UserRow) -> dict:
+    return {"id": user.id, "email": user.email, "name": user.name, "is_admin": user.is_admin}

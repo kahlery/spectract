@@ -12,14 +12,15 @@ from .config import settings
 from .db import MergeRequestRow, RepoRow, session, store_embeddings
 
 log = logging.getLogger("spectract.jobs")
-_queue: "queue.Queue[str]" = queue.Queue()
+_queue: "queue.Queue[tuple[str, int | None]]" = queue.Queue()
 _queued: set[str] = set()
 _lock = threading.Lock()
 _started = False
 ANALYSIS_WORKERS = 2
 
 
-def enqueue(mr_id: str) -> None:
+def enqueue(mr_id: str, user_id: int | None = None) -> None:
+    """Queue an analysis. It uses the LLM settings of `user_id` (the requester), else of the merge request's owner."""
     with _lock:
         if mr_id in _queued:
             return
@@ -29,12 +30,13 @@ def enqueue(mr_id: str) -> None:
         if row is not None and row.status != "analyzing":
             row.status = "queued"
             db.commit()
-    _queue.put(mr_id)
+    _queue.put((mr_id, user_id))
 
 
-def run_analysis(mr_id: str) -> None:
+def run_analysis(mr_id: str, user_id: int | None = None) -> None:
     from .bundle import load_bundle
     from .linking import all_units, embedder
+    from .llm.base import get_llm_for_user
     from .pipeline import analyze
 
     with session() as db:
@@ -44,8 +46,9 @@ def run_analysis(mr_id: str) -> None:
         row.status, row.error = "analyzing", None
         db.commit()
         path = row.bundle_path
+        llm_user = user_id if user_id is not None else row.owner_id
     try:
-        report = analyze(path)  # LLM settings come from the workspace (UI), see llm.get_llm
+        report = analyze(path, llm=get_llm_for_user(llm_user))  # the user's own key, or no LLM
         bundle = load_bundle(path)
         units = all_units(bundle)
         emb = embedder()
@@ -66,11 +69,11 @@ def run_analysis(mr_id: str) -> None:
 
 def _worker() -> None:
     while True:
-        mr_id = _queue.get()
+        mr_id, user_id = _queue.get()
         with _lock:
             _queued.discard(mr_id)
         try:
-            run_analysis(mr_id)
+            run_analysis(mr_id, user_id)
         finally:
             _queue.task_done()
 
@@ -98,8 +101,9 @@ def start_background() -> None:
         threading.Thread(target=_worker, daemon=True, name="spectract-analysis").start()
     # Re-queue work interrupted by a restart.
     with session() as db:
-        stale = [r.id for r in db.query(MergeRequestRow).filter(MergeRequestRow.status.in_(("queued", "analyzing", "imported")))]
-    for mr_id in stale:
-        enqueue(mr_id)
+        stale = [(r.id, r.owner_id) for r in db.query(MergeRequestRow).filter(
+            MergeRequestRow.status.in_(("queued", "analyzing", "imported")))]
+    for mr_id, owner in stale:
+        enqueue(mr_id, owner)
     if settings.github_poll_seconds > 0:
         threading.Thread(target=_poller, daemon=True, name="spectract-github-poller").start()

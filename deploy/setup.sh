@@ -43,9 +43,10 @@ if [[ "$DOMAIN" == ":80" ]]; then URL="http://$(hostname -I 2>/dev/null | awk '{
 echo
 echo "Spectract is starting: $URL"
 if [[ "$FIRST_RUN" == 1 ]]; then
-  echo "Access token (the UI asks for it once): $TOKEN"
+  echo "Invite code for creating accounts: $TOKEN"
+  echo "Sign up first: the first account becomes the administrator."
 else
-  echo "Access token: unchanged (see deploy/.env on the server)"
+  echo "Invite code: unchanged (SPECTRACT_ACCESS_TOKEN in deploy/.env on the server)"
 fi
 echo "Logs: docker compose -f deploy/docker-compose.prod.yml logs -f app"
 if [[ "${PROXY:-caddy}" == "external" ]]; then

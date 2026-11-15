@@ -108,8 +108,9 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def bundle_id(full_name: str, number: int) -> str:
-    return f"gh__{full_name.replace('/', '__')}__pr{number}"
+def bundle_id(full_name: str, number: int, owner_id: int | None = None) -> str:
+    owner = f"u{owner_id}__" if owner_id is not None else ""
+    return f"gh__{owner}{full_name.replace('/', '__')}__pr{number}"
 
 
 def _feature_dir(changed: list[str], specs_dir: str, head_root: Path) -> str | None:
@@ -127,11 +128,11 @@ def _feature_dir(changed: list[str], specs_dir: str, head_root: Path) -> str | N
     return None
 
 
-def build_pr_bundle(gh: GitHub, full_name: str, pr: dict) -> Path:
+def build_pr_bundle(gh: GitHub, full_name: str, pr: dict, owner_id: int | None = None) -> Path:
     number = pr["number"]
     base_sha, head_sha = pr["base"]["sha"], pr["head"]["sha"]
     head_repo = (pr["head"].get("repo") or {}).get("full_name") or full_name
-    out = settings.data_dir / "bundles" / bundle_id(full_name, number)
+    out = settings.data_dir / "bundles" / bundle_id(full_name, number, owner_id)
     tmp = out.with_name(out.name + ".tmp")
     shutil.rmtree(tmp, ignore_errors=True)
     tmp.mkdir(parents=True)
@@ -161,7 +162,7 @@ def build_pr_bundle(gh: GitHub, full_name: str, pr: dict) -> Path:
             shutil.copytree(tmp / "base" / cfg["regression"], tmp / "regression")
         (tmp / "mr.md").write_text(f"# {pr.get('title', '')}\n\n{body}")
         meta = {
-            "id": bundle_id(full_name, number), "title": f"#{number} {pr.get('title', '')}",
+            "id": bundle_id(full_name, number, owner_id), "title": f"#{number} {pr.get('title', '')}",
             "src_dir": cfg["src_dir"], "tests_dir": cfg["tests_dir"], "spec_dir": feature or cfg["specs_dir"],
             "source": {"github": full_name, "pr": number, "url": pr.get("html_url"), "base": base_sha, "head": head_sha,
                        "author": (pr.get("user") or {}).get("login")},
@@ -183,26 +184,27 @@ def sync_repo(repo_id: int, enqueue) -> dict:
         repo = db.get(RepoRow, repo_id)
         if repo is None:
             raise GitHubError("unknown repository")
-        full_name, include_forks = repo.full_name, repo.include_forks
-    gh = GitHub(github_token())
+        full_name, include_forks, owner_id = repo.full_name, repo.include_forks, repo.owner_id
+    gh = GitHub(github_token(owner_id))
     added = updated = skipped = 0
     errors: list[str] = []
     try:
         pulls = gh.open_pulls(full_name)
-        open_ids = {bundle_id(full_name, pr["number"]) for pr in pulls}
+        open_ids = {bundle_id(full_name, pr["number"], owner_id) for pr in pulls}
         def _is_fork(pr: dict) -> bool:
             return (pr["head"].get("repo") or {}).get("full_name") not in (None, full_name)
 
         eligible = [pr for pr in pulls if include_forks or not _is_fork(pr)]
         skipped = len(pulls) - len(eligible)
         with session() as db:
-            known = {m.id: m.head_sha for m in db.query(MergeRequestRow).filter(MergeRequestRow.repo == full_name)}
+            known = {m.id: m.head_sha for m in db.query(MergeRequestRow).filter(
+                MergeRequestRow.repo == full_name, MergeRequestRow.owner_id == owner_id)}
         # Only new or updated pull requests count against the per-sync cap; the rest follow on the next sync.
-        todo = [pr for pr in eligible if known.get(bundle_id(full_name, pr["number"])) != pr["head"]["sha"]]
+        todo = [pr for pr in eligible if known.get(bundle_id(full_name, pr["number"], owner_id)) != pr["head"]["sha"]]
         for pr in todo[:MAX_PRS_PER_SYNC]:
-            mr_id = bundle_id(full_name, pr["number"])
+            mr_id = bundle_id(full_name, pr["number"], owner_id)
             try:
-                path = build_pr_bundle(gh, full_name, pr)
+                path = build_pr_bundle(gh, full_name, pr, owner_id)
             except Exception as exc:  # noqa: BLE001 - one bad PR must not stop the others
                 errors.append(f"#{pr['number']}: {exc}")
                 continue
@@ -215,13 +217,14 @@ def sync_repo(repo_id: int, enqueue) -> dict:
                 else:
                     updated += 1
                 row.title = f"#{pr['number']} {pr.get('title', '')}"
-                row.bundle_path, row.source, row.repo = str(path), "github", full_name
+                row.bundle_path, row.source, row.repo, row.owner_id = str(path), "github", full_name, owner_id
                 row.pr_number, row.pr_url, row.head_sha, row.pr_state = pr["number"], pr.get("html_url"), pr["head"]["sha"], "open"
                 row.status, row.report_json, row.error = "queued", None, None
                 db.commit()
-            enqueue(mr_id)
+            enqueue(mr_id, owner_id)
         with session() as db:
-            for row in db.query(MergeRequestRow).filter(MergeRequestRow.repo == full_name).all():
+            for row in db.query(MergeRequestRow).filter(MergeRequestRow.repo == full_name,
+                                                        MergeRequestRow.owner_id == owner_id).all():
                 if row.id not in open_ids and row.pr_state == "open":
                     row.pr_state = "closed"
             repo = db.get(RepoRow, repo_id)

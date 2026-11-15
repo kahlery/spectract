@@ -1,38 +1,23 @@
 import type { Artifacts, EvalResult, MRDetail, MRSummary, Profile, Project, Repo, Settings } from "./types";
 
-const TOKEN_KEY = "spectract.access";
-
-export function getAccessToken(): string {
-  try {
-    return window.localStorage.getItem(TOKEN_KEY) ?? "";
-  } catch {
-    return "";
-  }
-}
-
-export function setAccessToken(token: string) {
-  try {
-    window.localStorage.setItem(TOKEN_KEY, token);
-  } catch {
-    /* storage unavailable */
-  }
-}
-
 export class AuthError extends Error {}
 
+export interface User {
+  id: number;
+  email: string;
+  name: string;
+  is_admin: boolean;
+}
+
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
-  const token = getAccessToken();
   const res = await fetch(path, {
+    credentials: "same-origin",
     ...init,
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(init?.headers ?? {}),
-    },
+    headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
   });
   if (res.status === 401) {
     window.dispatchEvent(new Event("spectract:auth"));
-    throw new AuthError("access token required");
+    throw new AuthError("sign in required");
   }
   if (!res.ok) {
     let detail = res.statusText;
@@ -47,8 +32,13 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
-  health: () => req<{ status: string; version: string; database: string; llm: string; auth_required: boolean }>("/api/health"),
-  authCheck: () => req<{ required: boolean; ok: boolean }>("/api/auth/check"),
+  health: () => req<{ status: string; version: string; database: string }>("/api/health"),
+  authConfig: () => req<{ invite_required: boolean; has_users: boolean }>("/api/auth/config"),
+  me: () => req<User>("/api/auth/me"),
+  login: (email: string, password: string) => req<User>("/api/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
+  signup: (body: { email: string; password: string; name: string; invite_code: string }) =>
+    req<User>("/api/auth/signup", { method: "POST", body: JSON.stringify(body) }),
+  logout: () => req<{ ok: boolean }>("/api/auth/logout", { method: "POST" }),
   settings: () => req<Settings>("/api/settings"),
   saveLLM: (body: { enabled: boolean; provider: string; check_model?: string | null; link_model?: string | null; api_key?: string | null }) =>
     req<Settings["llm"]>("/api/settings/llm", { method: "PUT", body: JSON.stringify(body) }),

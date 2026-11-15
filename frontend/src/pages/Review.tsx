@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
 import type { Analysis, Artifacts, MRDetail, Profile, Verdict } from "../types";
 import Overview from "../components/Overview";
+import { useUser } from "../auth";
 import { Skeleton, VerdictStrip } from "../components/charts";
 import { ARTIFACT_LABEL, Diff, formatSeconds, KindTag, QUESTION_HINT, QUESTION_LABEL, VerdictBadge } from "../components/common";
 
@@ -453,7 +454,8 @@ function Search({ id }: { id: string }) {
 function ReviewForm({ id, mode, profile, artifacts, verdicts }: { id: string; mode: Mode; profile: string; artifacts: string[]; verdicts: Verdict[] }) {
   const start = useRef(Date.now());
   const [now, setNow] = useState(Date.now());
-  const [reviewer, setReviewer] = useState(() => localStorageGet("spectract.reviewer"));
+  const account = useUser();
+  const [reviewer, setReviewer] = useState(() => localStorageGet("spectract.reviewer") || account?.name || "");
   const [decisions, setDecisions] = useState<Record<string, { decision: "approve" | "reject" | "skipped"; note: string }>>({});
   const [merge, setMerge] = useState<"approve" | "request_changes">("request_changes");
   const [defects, setDefects] = useState("");

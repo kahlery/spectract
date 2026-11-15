@@ -4,6 +4,7 @@ import type { MRSummary } from "../types";
 import { ARTIFACT_LABEL } from "../components/common";
 import { BarList, C, Skeleton, StackedBar, StatTile, VerdictStrip } from "../components/charts";
 import { useProject } from "../project";
+import { useUser } from "../auth";
 
 const PROFILES = ["strict", "balanced", "lean"] as const;
 const ARTIFACTS = ["specification", "plan", "tasks", "code", "tests", "test_results", "documentation"];
@@ -34,6 +35,7 @@ export function StatusChip({ status, error }: { status: string; error?: string |
 
 export default function MRList() {
   const { project, refresh: refreshProjects } = useProject();
+  const user = useUser();
   const [mrs, setMrs] = useState<MRSummary[] | null>(null);
   const [syncMsg, setSyncMsg] = useState("");
   const [error, setError] = useState("");
@@ -338,10 +340,14 @@ export default function MRList() {
 
           {!isGitHub && (
           <div className="row">
-            <input placeholder="/path/to/bundle" value={path} onChange={(e) => setPath(e.target.value)} style={{ width: 320 }} />
-            <button onClick={importPath} disabled={!path}>
-              Import bundle
-            </button>
+            {user?.is_admin && (
+              <>
+                <input placeholder="/path/to/bundle on the server" value={path} onChange={(e) => setPath(e.target.value)} style={{ width: 320 }} />
+                <button onClick={importPath} disabled={!path}>
+                  Import bundle
+                </button>
+              </>
+            )}
             <div className="spacer" />
             <button onClick={importDataset} disabled={busy}>
               {busy ? "Importing…" : "Import demo test set"}

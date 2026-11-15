@@ -74,13 +74,24 @@ prints the URL and the access token. Run the same command again to deploy an upd
 Without a domain (`./deploy/push.sh user@server`) it serves plain HTTP on the server's IP, which is only for a first
 test. Do not enter real keys over plain HTTP.
 
-On a public server, always set `SPECTRACT_ACCESS_TOKEN` (otherwise anyone can read results and use the stored
-keys) and `SPECTRACT_SECRET_KEY`, and keep `/data` on a persistent volume.
+On a public server, always set an invite code (`SPECTRACT_SIGNUP_CODE` or `SPECTRACT_ACCESS_TOKEN`) so strangers
+cannot create accounts, and `SPECTRACT_SECRET_KEY`, and keep `/data` on a persistent volume.
 
 **Security.** Spectract runs the tests of every analysed pull request, i.e. code written by whoever opened it.
 That code runs as an unprivileged user with an empty environment (no API keys, no GitHub token, no database URL),
 and pull requests from forks are skipped unless you switch them on. Treat the server as exposed to the
 contributors of every connected repository anyway, and run it on an isolated host.
+
+## Accounts and workspaces
+
+Everyone signs in with their own account (email and password; passwords hashed with scrypt, sessions in an HttpOnly
+cookie, failed logins rate-limited). Each account has its own workspace: its GitHub repositories and their pull
+requests, its LLM key, its GitHub token and its reviews are visible only to that account. The demo test set is shared.
+
+Creating an account needs an invite code (`SPECTRACT_SIGNUP_CODE`, or `SPECTRACT_ACCESS_TOKEN` as a fallback),
+because every account can connect repositories whose pull requests run on the server. The first account becomes the
+administrator and adopts anything created before accounts existed; only the administrator can import bundles from
+the server's disk or export the review study.
 
 ## Bring your own key, LLM on/off, GitHub
 
@@ -112,7 +123,7 @@ Spectract runs the deterministic checks only, and the Strict profile then sends 
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `SPECTRACT_ACCESS_TOKEN` | — | protects the API on a public server |
+| `SPECTRACT_SIGNUP_CODE` | `SPECTRACT_ACCESS_TOKEN` | invite code needed to create an account |
 | `SPECTRACT_SECRET_KEY` | generated | encrypts the keys entered in Settings |
 | `SPECTRACT_LLM_PROVIDER` | `auto` | `auto` (OpenRouter if its key is set, else Claude if credentials exist), `openrouter`, `anthropic`, `ollama`, `none` |
 | `OPENROUTER_API_KEY` | — | key for OpenRouter |

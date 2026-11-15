@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import csv
-import hmac
 import io
 import json
 import threading
@@ -11,20 +10,19 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException, Request
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 from . import __version__
 from .bundle import load_bundle
 from .config import settings
-from . import jobs, workspace
-from .db import MergeRequestRow, RepoRow, ReviewRow, init_db, search_embeddings, session
+from . import auth, jobs, workspace
+from .db import MergeRequestRow, RepoRow, ReviewRow, UserRow, init_db, search_embeddings, session
 from .decision import decide, load_profiles
 from .linking import embedder
-from .llm.base import build_client, get_llm
+from .llm.base import build_client
 from .models import CheckReport
 
 
@@ -37,40 +35,95 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(title="Spectract", version=__version__, lifespan=lifespan,
               description="Knowing what to judge and what to trust in AI-generated software.")
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
-
-_OPEN_PATHS = {"/api/health", "/api/auth/check"}
+_OPEN_PATHS = {"/api/health", "/api/auth/config", "/api/auth/signup", "/api/auth/login", "/api/auth/logout"}
 
 
 @app.middleware("http")
-async def require_access_token(request: Request, call_next):
-    """With SPECTRACT_ACCESS_TOKEN set, the API needs that token. The UI itself (static files) stays public."""
-    token = settings.access_token
+async def require_session(request: Request, call_next):
+    """Every API call needs a signed-in user, except health and the sign-in endpoints. The UI files are public."""
+    request.state.user = None
     path = request.url.path
-    if token and path.startswith("/api/") and path not in _OPEN_PATHS and request.method != "OPTIONS":
-        sent = request.headers.get("authorization", "").removeprefix("Bearer ").strip()
-        if not hmac.compare_digest(sent.encode(), token.encode()):
-            return JSONResponse({"detail": "access token required"}, status_code=401)
+    if path.startswith("/api/"):
+        request.state.user = auth.user_for_token(request.cookies.get(auth.COOKIE))
+        if request.state.user is None and path not in _OPEN_PATHS and request.method != "OPTIONS":
+            return JSONResponse({"detail": "sign in required"}, status_code=401)
     return await call_next(request)
 
 
-@app.get("/api/auth/check")
-def auth_check(request: Request) -> dict:
-    token = settings.access_token
-    sent = request.headers.get("authorization", "").removeprefix("Bearer ").strip()
-    return {"required": bool(token), "ok": (not token) or hmac.compare_digest(sent.encode(), token.encode())}
+def me(request: Request) -> UserRow:
+    return request.state.user
+
+
+def _client(request: Request) -> str:
+    fwd = request.headers.get("x-forwarded-for", "")
+    return fwd.split(",")[0].strip() or (request.client.host if request.client else "?")
+
+
+def _set_session(request: Request, response: Response, user: UserRow) -> None:
+    secure = request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
+    response.set_cookie(auth.COOKIE, auth.create_session(user.id), max_age=auth.SESSION_DAYS * 86400, httponly=True,
+                        samesite="lax", secure=secure, path="/")
+
+
+# --------------------------------------------------------------------------- accounts
+class SignupIn(BaseModel):
+    email: str
+    password: str
+    name: str = ""
+    invite_code: str = ""
+
+
+class LoginIn(BaseModel):
+    email: str
+    password: str
+
+
+@app.get("/api/auth/config")
+def auth_config() -> dict:
+    with session() as db:
+        has_users = db.query(UserRow).count() > 0
+    return {"invite_required": bool(auth.signup_code()), "has_users": has_users}
+
+
+@app.post("/api/auth/signup")
+def signup(body: SignupIn, request: Request, response: Response) -> dict:
+    try:
+        auth.check_rate(f"signup:{_client(request)}", limit=5)
+        user = auth.signup(body.email, body.password, body.name, body.invite_code)
+    except auth.AuthError as exc:
+        raise HTTPException(exc.status, str(exc)) from exc
+    _set_session(request, response, user)
+    return auth.public_user(user)
+
+
+@app.post("/api/auth/login")
+def login(body: LoginIn, request: Request, response: Response) -> dict:
+    try:
+        auth.check_rate(f"login:{_client(request)}")
+        auth.check_rate(f"login:{body.email.strip().lower()}")
+        user = auth.login(body.email, body.password)
+    except auth.AuthError as exc:
+        raise HTTPException(exc.status, str(exc)) from exc
+    _set_session(request, response, user)
+    return auth.public_user(user)
+
+
+@app.post("/api/auth/logout")
+def logout(request: Request, response: Response) -> dict:
+    auth.end_session(request.cookies.get(auth.COOKIE))
+    response.delete_cookie(auth.COOKIE, path="/")
+    return {"ok": True}
+
+
+@app.get("/api/auth/me")
+def whoami(request: Request) -> dict:
+    return auth.public_user(me(request))
 
 
 # --------------------------------------------------------------------------- meta
 @app.get("/api/health")
 def health() -> dict:
-    llm = None
-    try:
-        llm = get_llm()
-    except Exception:  # noqa: BLE001
-        pass
-    return {"status": "ok", "version": __version__, "database": settings.database_url.split(":")[0],
-            "llm": f"{llm.name}:{llm.check_model}" if llm else "none", "auth_required": bool(settings.access_token)}
+    return {"status": "ok", "version": __version__, "database": settings.database_url.split(":")[0]}
 
 
 @app.get("/api/profiles")
@@ -81,6 +134,19 @@ def profiles() -> dict:
 # --------------------------------------------------------------------------- merge requests
 class ImportRequest(BaseModel):
     path: str
+
+
+def _visible(row: MergeRequestRow | None, user: UserRow) -> bool:
+    """Shared demo merge requests (no owner) are visible to everyone; everything else only to its owner."""
+    return row is not None and (row.owner_id is None or row.owner_id == user.id)
+
+
+def _get_mr(mr_id: str, user: UserRow) -> MergeRequestRow:
+    with session() as db:
+        row = db.get(MergeRequestRow, mr_id)
+    if not _visible(row, user):
+        raise HTTPException(404, "unknown merge request")  # same answer whether it exists or belongs to someone else
+    return row
 
 
 def _import(path: Path) -> MergeRequestRow:
@@ -97,12 +163,14 @@ def _import(path: Path) -> MergeRequestRow:
 
 
 @app.post("/api/mrs/import")
-def import_bundle(req: ImportRequest) -> dict:
+def import_bundle(req: ImportRequest, request: Request) -> dict:
+    if not me(request).is_admin:
+        raise HTTPException(403, "only the administrator can import bundles from the server's disk")
     path = Path(req.path).expanduser().resolve()
     if not (path / "mr.yaml").exists() and not (path / "spec.md").exists():
         raise HTTPException(400, f"{path} is not a merge-request bundle")
     row = _import(path)
-    jobs.enqueue(row.id)
+    jobs.enqueue(row.id, me(request).id)
     return {"id": row.id}
 
 
@@ -123,11 +191,9 @@ def import_dataset(analyze_all: bool = True) -> dict:
 
 
 @app.post("/api/mrs/{mr_id}/analyze")
-def analyze_mr(mr_id: str) -> dict:
-    with session() as db:
-        if db.get(MergeRequestRow, mr_id) is None:
-            raise HTTPException(404, "unknown merge request")
-    jobs.enqueue(mr_id)
+def analyze_mr(mr_id: str, request: Request) -> dict:
+    _get_mr(mr_id, me(request))
+    jobs.enqueue(mr_id, me(request).id)
     return {"status": "queued"}
 
 
@@ -156,25 +222,29 @@ def _counts(report_json: str | None) -> dict:
 LOCAL_PROJECT = "local"
 
 
-def _project_filter(query, project: str | None):
-    if not project or project == "all":
-        return query
+def _scoped(query, user: UserRow, project: str | None):
+    """Merge requests this user may see, optionally narrowed to one project."""
+    shared_local = MergeRequestRow.owner_id.is_(None) & ((MergeRequestRow.source.is_(None)) | (MergeRequestRow.source != "github"))
+    own = MergeRequestRow.owner_id == user.id
     if project == LOCAL_PROJECT:
-        return query.filter((MergeRequestRow.source.is_(None)) | (MergeRequestRow.source != "github"))
-    return query.filter(MergeRequestRow.repo == project)
+        return query.filter(shared_local)
+    if project and project != "all":
+        return query.filter(own, MergeRequestRow.repo == project)
+    return query.filter(shared_local | own)
 
 
 @app.get("/api/projects")
-def list_projects() -> list[dict]:
-    """A project is either a connected GitHub repository or the local workspace (demo test set + imported bundles)."""
+def list_projects(request: Request) -> list[dict]:
+    """A project is one of the user's connected GitHub repositories, or the shared demo workspace."""
+    user = me(request)
     with session() as db:
-        mrs = db.query(MergeRequestRow).all()
-        repos = db.query(RepoRow).order_by(RepoRow.full_name).all()
+        mrs = _scoped(db.query(MergeRequestRow), user, "all").all()
+        repos = db.query(RepoRow).filter(RepoRow.owner_id == user.id).order_by(RepoRow.full_name).all()
         local = [m for m in mrs if (m.source or "local") != "github"]
         out = [{"id": LOCAL_PROJECT, "name": "Demo & local bundles", "kind": "local", "merge_requests": len(local),
                 "analysed": sum(m.status == "done" for m in local)}]
         for r in repos:
-            own = [m for m in mrs if m.repo == r.full_name]
+            own = [m for m in mrs if m.repo == r.full_name and m.owner_id == user.id]
             out.append({"id": r.full_name, "name": r.full_name, "kind": "github", "repo_id": r.id,
                         "merge_requests": sum(m.pr_state == "open" for m in own), "analysed": sum(m.status == "done" for m in own),
                         "enabled": r.enabled, "last_synced": r.last_synced, "last_error": r.last_error,
@@ -183,11 +253,12 @@ def list_projects() -> list[dict]:
 
 
 @app.get("/api/mrs")
-def list_mrs(project: str | None = None) -> list[dict]:
+def list_mrs(request: Request, project: str | None = None) -> list[dict]:
+    user = me(request)
     with session() as db:
-        rows = _project_filter(db.query(MergeRequestRow), project).order_by(MergeRequestRow.id).all()
+        rows = _scoped(db.query(MergeRequestRow), user, project).order_by(MergeRequestRow.id).all()
         reviews = {}
-        for r in db.query(ReviewRow).all():
+        for r in db.query(ReviewRow).filter(ReviewRow.user_id == user.id).all():
             reviews[r.mr_id] = reviews.get(r.mr_id, 0) + 1
         rows.sort(key=lambda r: (r.source != "github", -(r.created_at.timestamp() if r.created_at else 0), r.id))
         return [{"id": r.id, "title": r.title, "status": r.status, "error": r.error,
@@ -200,24 +271,11 @@ def _source(r: MergeRequestRow) -> dict:
             "pr_state": r.pr_state, "head_sha": r.head_sha}
 
 
-def _report(mr_id: str) -> tuple[MergeRequestRow, CheckReport]:
-    with session() as db:
-        row = db.get(MergeRequestRow, mr_id)
-    if row is None:
-        raise HTTPException(404, "unknown merge request")
-    if not row.report_json:
-        raise HTTPException(409, f"merge request is {row.status}")
-    return row, CheckReport.model_validate_json(row.report_json)
-
-
 @app.get("/api/mrs/{mr_id}")
-def get_mr(mr_id: str, profile: str = "balanced") -> dict:
+def get_mr(mr_id: str, request: Request, profile: str = "balanced") -> dict:
     if profile not in load_profiles():
         raise HTTPException(400, "unknown profile")
-    with session() as db:
-        row = db.get(MergeRequestRow, mr_id)
-    if row is None:
-        raise HTTPException(404, "unknown merge request")
+    row = _get_mr(mr_id, me(request))
     analysis = None
     if row.report_json:
         analysis = decide(CheckReport.model_validate_json(row.report_json), profile).model_dump(mode="json")
@@ -226,11 +284,8 @@ def get_mr(mr_id: str, profile: str = "balanced") -> dict:
 
 
 @app.get("/api/mrs/{mr_id}/artifacts")
-def get_artifacts(mr_id: str) -> dict:
-    with session() as db:
-        row = db.get(MergeRequestRow, mr_id)
-    if row is None:
-        raise HTTPException(404, "unknown merge request")
+def get_artifacts(mr_id: str, request: Request) -> dict:
+    row = _get_mr(mr_id, me(request))
     b = load_bundle(row.bundle_path)
     files = {}
     for p in b.changed_files():
@@ -241,7 +296,8 @@ def get_artifacts(mr_id: str) -> dict:
 
 
 @app.get("/api/mrs/{mr_id}/search")
-def search(mr_id: str, q: str, k: int = 8) -> list[dict]:
+def search(mr_id: str, q: str, request: Request, k: int = 8) -> list[dict]:
+    _get_mr(mr_id, me(request))
     with session() as db:
         return search_embeddings(db, mr_id, embedder().embed(q), k)
 
@@ -254,7 +310,7 @@ class ArtifactDecision(BaseModel):
 
 
 class ReviewIn(BaseModel):
-    reviewer: str = Field(min_length=1)
+    reviewer: str = ""
     mode: Literal["with_spectract", "without_spectract"]
     profile: str = "balanced"
     merge_decision: Literal["approve", "request_changes"]
@@ -264,11 +320,11 @@ class ReviewIn(BaseModel):
 
 
 @app.post("/api/mrs/{mr_id}/reviews")
-def add_review(mr_id: str, review: ReviewIn) -> dict:
+def add_review(mr_id: str, review: ReviewIn, request: Request) -> dict:
+    user = me(request)
+    _get_mr(mr_id, user)
     with session() as db:
-        if db.get(MergeRequestRow, mr_id) is None:
-            raise HTTPException(404, "unknown merge request")
-        row = ReviewRow(mr_id=mr_id, reviewer=review.reviewer, mode=review.mode, profile=review.profile,
+        row = ReviewRow(mr_id=mr_id, reviewer=review.reviewer.strip() or user.name, user_id=user.id, mode=review.mode, profile=review.profile,
                         merge_decision=review.merge_decision,
                         decisions={k: v.model_dump() for k, v in review.decisions.items()},
                         defects_found=review.defects_found, seconds=review.seconds)
@@ -278,9 +334,12 @@ def add_review(mr_id: str, review: ReviewIn) -> dict:
 
 
 @app.get("/api/mrs/{mr_id}/reviews")
-def list_reviews(mr_id: str) -> list[dict]:
+def list_reviews(mr_id: str, request: Request) -> list[dict]:
+    user = me(request)
+    _get_mr(mr_id, user)
     with session() as db:
-        rows = db.query(ReviewRow).filter(ReviewRow.mr_id == mr_id).order_by(ReviewRow.created_at).all()
+        rows = db.query(ReviewRow).filter(ReviewRow.mr_id == mr_id, ReviewRow.user_id == user.id) \
+            .order_by(ReviewRow.created_at).all()
         return [_review_dict(r) for r in rows]
 
 
@@ -322,9 +381,12 @@ def reviews_summary() -> dict:
 
 
 @app.get("/api/reviews/export", response_class=PlainTextResponse)
-def export_reviews() -> str:
-    """Anonymised review-test results joined with the planted-defect answer key (if available)."""
+def export_reviews(request: Request) -> str:
+    """Anonymised review-test results joined with the planted-defect answer key (administrator only)."""
     import yaml
+
+    if not me(request).is_admin:
+        raise HTTPException(403, "only the administrator can export the review study")
 
     out = io.StringIO()
     writer = csv.writer(out)
@@ -365,20 +427,22 @@ class GitHubSettingsIn(BaseModel):
 
 
 @app.get("/api/settings")
-def get_settings() -> dict:
-    return {"llm": workspace.llm_settings_public(), "github": workspace.github_settings_public()}
+def get_settings(request: Request) -> dict:
+    uid = me(request).id
+    return {"llm": workspace.llm_settings_public(uid), "github": workspace.github_settings_public(uid)}
 
 
 @app.put("/api/settings/llm")
-def put_llm_settings(body: LLMSettingsIn) -> dict:
-    workspace.save_llm_settings(body.enabled, body.provider, body.check_model, body.link_model, body.api_key)
-    return workspace.llm_settings_public()
+def put_llm_settings(body: LLMSettingsIn, request: Request) -> dict:
+    uid = me(request).id
+    workspace.save_llm_settings(uid, body.enabled, body.provider, body.check_model, body.link_model, body.api_key)
+    return workspace.llm_settings_public(uid)
 
 
 @app.post("/api/settings/llm/test")
-def test_llm(body: LLMTestIn) -> dict:
+def test_llm(body: LLMTestIn, request: Request) -> dict:
     """One tiny structured call with the given (or stored) key, so the user knows the key and model work."""
-    stored = workspace.llm_config() or {}
+    stored = workspace.llm_config(me(request).id) or {}
     provider = body.provider or stored.get("provider") or "openrouter"
     key = body.api_key or (stored.get("api_key") if stored.get("provider") == provider else None)
     if not key:
@@ -397,9 +461,10 @@ def test_llm(body: LLMTestIn) -> dict:
 
 
 @app.put("/api/settings/github")
-def put_github_settings(body: GitHubSettingsIn) -> dict:
-    workspace.save_github_token(body.token)
-    return workspace.github_settings_public()
+def put_github_settings(body: GitHubSettingsIn, request: Request) -> dict:
+    uid = me(request).id
+    workspace.save_github_token(uid, body.token)
+    return workspace.github_settings_public(uid)
 
 
 # --------------------------------------------------------------------------- GitHub repositories
@@ -419,31 +484,41 @@ def _repo_dict(r: RepoRow, counts: dict[str, int]) -> dict:
             "poll_seconds": settings.github_poll_seconds}
 
 
+def _own_repo(db, repo_id: int, user: UserRow) -> RepoRow:
+    row = db.get(RepoRow, repo_id)
+    if row is None or row.owner_id != user.id:
+        raise HTTPException(404, "unknown repository")
+    return row
+
+
 @app.get("/api/repos")
-def list_repos() -> list[dict]:
+def list_repos(request: Request) -> list[dict]:
+    user = me(request)
     with session() as db:
         counts: dict[str, int] = {}
-        for m in db.query(MergeRequestRow).filter(MergeRequestRow.source == "github", MergeRequestRow.pr_state == "open"):
+        for m in db.query(MergeRequestRow).filter(MergeRequestRow.source == "github", MergeRequestRow.pr_state == "open",
+                                                  MergeRequestRow.owner_id == user.id):
             counts[m.repo] = counts.get(m.repo, 0) + 1
-        return [_repo_dict(r, counts) for r in db.query(RepoRow).order_by(RepoRow.full_name).all()]
+        return [_repo_dict(r, counts) for r in
+                db.query(RepoRow).filter(RepoRow.owner_id == user.id).order_by(RepoRow.full_name).all()]
 
 
 @app.post("/api/repos")
-def add_repo(body: RepoIn) -> dict:
+def add_repo(body: RepoIn, request: Request) -> dict:
     from .github import REPO_NAME, GitHub, GitHubError
 
     name = body.full_name.strip().removeprefix("https://github.com/").strip("/")
     if not REPO_NAME.match(name):
         raise HTTPException(400, "use the form owner/repository")
     try:
-        info = GitHub(workspace.github_token()).repo(name)
+        info = GitHub(workspace.github_token(me(request).id)).repo(name)
     except GitHubError as exc:
         raise HTTPException(400, str(exc)) from exc
     name = info["full_name"]
     with session() as db:
-        if db.query(RepoRow).filter(RepoRow.full_name == name).first():
+        if db.query(RepoRow).filter(RepoRow.full_name == name, RepoRow.owner_id == me(request).id).first():
             raise HTTPException(409, "repository already connected")
-        row = RepoRow(full_name=name, include_forks=body.include_forks)
+        row = RepoRow(full_name=name, include_forks=body.include_forks, owner_id=me(request).id)
         db.add(row)
         db.commit()
         repo_id = row.id
@@ -453,11 +528,9 @@ def add_repo(body: RepoIn) -> dict:
 
 
 @app.patch("/api/repos/{repo_id}")
-def patch_repo(repo_id: int, body: RepoPatch) -> dict:
+def patch_repo(repo_id: int, body: RepoPatch, request: Request) -> dict:
     with session() as db:
-        row = db.get(RepoRow, repo_id)
-        if row is None:
-            raise HTTPException(404, "unknown repository")
+        row = _own_repo(db, repo_id, me(request))
         if body.enabled is not None:
             row.enabled = body.enabled
         if body.include_forks is not None:
@@ -467,11 +540,11 @@ def patch_repo(repo_id: int, body: RepoPatch) -> dict:
 
 
 @app.delete("/api/repos/{repo_id}")
-def delete_repo(repo_id: int) -> dict:
+def delete_repo(repo_id: int, request: Request) -> dict:
     with session() as db:
-        row = db.get(RepoRow, repo_id)
-        if row is None:
-            raise HTTPException(404, "unknown repository")
+        row = _own_repo(db, repo_id, me(request))
+        db.query(MergeRequestRow).filter(MergeRequestRow.repo == row.full_name,
+                                         MergeRequestRow.owner_id == row.owner_id).delete()
         db.delete(row)
         db.commit()
     return {"deleted": repo_id}
@@ -490,10 +563,9 @@ def _start_sync(repo_id: int) -> None:
 
 
 @app.post("/api/repos/{repo_id}/sync")
-def sync_now(repo_id: int) -> dict:
+def sync_now(repo_id: int, request: Request) -> dict:
     with session() as db:
-        if db.get(RepoRow, repo_id) is None:
-            raise HTTPException(404, "unknown repository")
+        _own_repo(db, repo_id, me(request))
     _start_sync(repo_id)
     return {"status": "syncing"}
 

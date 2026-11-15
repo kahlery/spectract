@@ -8,7 +8,20 @@ from __future__ import annotations
 import json
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, Boolean, DateTime, Float, Integer, String, Text, create_engine, inspect, select, text
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    DateTime,
+    Float,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    create_engine,
+    inspect,
+    select,
+    text,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 
 from .config import settings
@@ -54,10 +67,11 @@ class MergeRequestRow(Base):
     pr_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     head_sha: Mapped[str | None] = mapped_column(String(64), nullable=True)
     pr_state: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    owner_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)  # None = shared demo
 
 
 class SettingRow(Base):
-    """Workspace settings. Secret values are stored encrypted (see secrets_store)."""
+    """Per-user settings ("llm:<user id>", "github:<user id>"). Secret values are stored encrypted."""
 
     __tablename__ = "settings"
     key: Mapped[str] = mapped_column(String(100), primary_key=True)
@@ -69,8 +83,10 @@ class RepoRow(Base):
     """A GitHub repository whose pull requests Spectract pulls and analyses automatically."""
 
     __tablename__ = "repos"
+    __table_args__ = (UniqueConstraint("owner_id", "full_name", name="uq_repos_owner_full_name"),)
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    full_name: Mapped[str] = mapped_column(String(200), unique=True)
+    full_name: Mapped[str] = mapped_column(String(200))
+    owner_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
     enabled: Mapped[bool] = mapped_column(Boolean, default=True)
     include_forks: Mapped[bool] = mapped_column(Boolean, default=False)
     last_synced: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -84,6 +100,7 @@ class ReviewRow(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     mr_id: Mapped[str] = mapped_column(String(200), index=True)
     reviewer: Mapped[str] = mapped_column(String(200))
+    user_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
     mode: Mapped[str] = mapped_column(String(30))  # with_spectract | without_spectract
     profile: Mapped[str] = mapped_column(String(30))
     merge_decision: Mapped[str] = mapped_column(String(20))  # approve | request_changes
@@ -91,6 +108,24 @@ class ReviewRow(Base):
     defects_found: Mapped[str] = mapped_column(Text, default="")
     seconds: Mapped[float] = mapped_column(Float)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class UserRow(Base):
+    __tablename__ = "users"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    email: Mapped[str] = mapped_column(String(320), unique=True, index=True)
+    name: Mapped[str] = mapped_column(String(200))
+    password_hash: Mapped[str] = mapped_column(Text)
+    is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class SessionRow(Base):
+    __tablename__ = "sessions"
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[int] = mapped_column(Integer, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
 class EmbeddingRow(Base):
@@ -113,6 +148,17 @@ def init_db() -> None:
             conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
     Base.metadata.create_all(engine)
     _add_missing_columns()
+    _migrate_repo_uniqueness()
+
+
+def _migrate_repo_uniqueness() -> None:
+    """Repositories used to be unique globally; with accounts they are unique per owner."""
+    if IS_POSTGRES:
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE repos DROP CONSTRAINT IF EXISTS repos_full_name_key"))
+            conn.execute(text(
+                "DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'uq_repos_owner_full_name') "
+                "THEN ALTER TABLE repos ADD CONSTRAINT uq_repos_owner_full_name UNIQUE (owner_id, full_name); END IF; END $$;"))
 
 
 def _add_missing_columns() -> None:
