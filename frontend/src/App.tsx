@@ -6,6 +6,8 @@ import MRList from "./pages/MRList";
 import Review from "./pages/Review";
 import Evaluation from "./pages/Evaluation";
 import Settings from "./pages/Settings";
+import ProjectPicker from "./components/ProjectPicker";
+import { ProjectProvider } from "./project";
 
 function useHash(): string {
   const [hash, setHash] = useState(window.location.hash || "#/");
@@ -81,7 +83,7 @@ export default function App() {
   const llmLabel = !llm ? "LLM" : !llm.has_key ? "LLM: add key" : llm.enabled ? "LLM: on" : "LLM: off";
 
   return (
-    <>
+    <ProjectProvider>
       <header className="navbar">
         <div className="column">
           <a href="#/" className="brand">
@@ -109,6 +111,7 @@ export default function App() {
             <span className="dot" />
             <span className="nav-toggle-label">{llmLabel}</span>
           </button>
+          <ProjectPicker />
           </div>
         </div>
       </header>
@@ -122,7 +125,7 @@ export default function App() {
           <span>MIT licence</span>
         </div>
       </footer>
-    </>
+    </ProjectProvider>
   );
 }
 

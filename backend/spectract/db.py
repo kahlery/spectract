@@ -75,6 +75,7 @@ class RepoRow(Base):
     include_forks: Mapped[bool] = mapped_column(Boolean, default=False)
     last_synced: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    skipped_forks: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 

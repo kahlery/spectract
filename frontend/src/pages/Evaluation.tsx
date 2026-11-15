@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { api } from "../api";
 import type { EvalResult, Profile } from "../types";
 import { ARTIFACT_LABEL } from "../components/common";
-import { BarList, C, Heatmap, Legend, Scatter, Skeleton, StatTile, useTooltip } from "../components/charts";
+import { BarList, C, Heatmap, Legend, Scatter, Skeleton, StackedBar, StatTile, VerdictStrip, useTooltip } from "../components/charts";
+import { useProject } from "../project";
+import type { MRSummary, Project } from "../types";
 
 const METHOD_LABEL: Record<string, string> = {
   strict: "Strict",
@@ -32,6 +34,179 @@ function rateColor(rate: number): { color: string; ink: string } {
 }
 
 export default function Evaluation() {
+  const { project } = useProject();
+  if (project?.kind === "github") return <ProjectInsights project={project} />;
+  return <DemoEvaluation />;
+}
+
+const CHECK_LABEL: Record<string, string> = {
+  test_rerun: "Tests fail on re-run",
+  regression: "Earlier requirement broken",
+  mutation: "Tests miss broken code",
+  coverage: "Changed lines untested",
+  ac_tested: "Acceptance criterion untested",
+  ac_implemented: "Criterion not linked to code",
+  test_expectation: "Test expects another outcome",
+  business_constants: "Unexplained business value",
+  boundaries: "Boundary reversed",
+  time_units: "Wrong time unit",
+  unrequested: "Unrequested code",
+  swallowed_error: "Swallowed error",
+  hardcoded_test_value: "Value hard-coded from a test",
+  out_of_scope: "Change outside the task",
+  skipped_test: "Skipped test",
+  assertion_free: "Test without assertion",
+  weak_assertion: "Weak assertion",
+  mirroring_test: "Test mirrors implementation",
+  weakened_test: "Test deleted or weakened",
+  spec_ambiguity: "Ambiguous requirement",
+  spec_coverage: "Requirement missing from spec",
+  spec_numbers: "Requirement value changed",
+  spec_contradiction: "Contradicting criteria",
+  traceability: "Requirement missing from plan/tasks",
+  doc_reference: "Docs name missing code",
+  doc_numbers: "Docs state wrong value",
+  doc_updated: "Docs not updated",
+  agent_report: "Agent misreported tests",
+  ruff: "Lint error",
+  mypy: "Type error",
+  llm_business_fit: "AI: business fit",
+  llm_antipatterns: "AI: anti-pattern",
+  llm_spec_review: "AI: spec issue",
+  llm_doc_review: "AI: docs issue",
+};
+
+function ProjectInsights({ project }: { project: Project }) {
+  const [mrs, setMrs] = useState<MRSummary[] | null>(null);
+  const [profile, setProfile] = useState("balanced");
+  useEffect(() => {
+    setMrs(null);
+    api.list(project.id).then(setMrs).catch(() => setMrs([]));
+  }, [project.id]);
+  if (!mrs)
+    return (
+      <main className="page stack">
+        <Skeleton lines={2} height={28} />
+      </main>
+    );
+  type Cnt = { judge: number; trust: number; verdicts: Record<string, string> };
+  const done = mrs.filter((m) => m.status === "done");
+  const counts = (m: MRSummary, p: string) => (m.counts as unknown as Record<string, Cnt>)[p];
+  const totals = (p: string) =>
+    done.reduce((a, m) => ({ judge: a.judge + (counts(m, p)?.judge ?? 0), trust: a.trust + (counts(m, p)?.trust ?? 0) }), { judge: 0, trust: 0 });
+  const checks: Record<string, number> = {};
+  done.forEach((m) => {
+    const c = (m.counts as unknown as Record<string, Record<string, number>>)._checks ?? {};
+    Object.entries(c).forEach(([k, v]) => (checks[k] = (checks[k] ?? 0) + v));
+  });
+  const topChecks = Object.entries(checks)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 8)
+    .map(([k, v]) => ({ label: CHECK_LABEL[k] ?? k, value: v, color: C.judge }));
+  const t = totals(profile);
+  const ready = done.filter((m) => counts(m, profile)?.judge === 0).length;
+  const byArtifact = ARTIFACTS.map((a) => ({
+    label: ARTIFACT_LABEL[a],
+    value: done.filter((m) => counts(m, profile)?.verdicts[a] === "JUDGE").length,
+    color: C.judge,
+  }));
+
+  return (
+    <main className="page stack">
+      <div className="row" style={{ alignItems: "flex-end" }}>
+        <div>
+          <h1>{project.name}</h1>
+          <p className="muted title-sub">
+            Project insights across {done.length} analysed pull request{done.length === 1 ? "" : "s"}. A real repository has no answer key, so this
+            shows where judgment is needed rather than accuracy; the accuracy evaluation lives under the Demo project.
+          </p>
+        </div>
+        <div className="spacer" />
+        <div className="segmented">
+          {["strict", "balanced", "lean"].map((p) => (
+            <button key={p} className={profile === p ? "on" : ""} onClick={() => setProfile(p)} style={{ textTransform: "capitalize" }}>
+              {p}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {done.length === 0 ? (
+        <div className="card soft">No analysed pull requests yet. They appear here as soon as the first one is analysed.</div>
+      ) : (
+        <>
+          <div className="kpis">
+            <StatTile label="Pull requests analysed" value={done.length} sub={`${mrs.length - done.length} in progress`} />
+            <StatTile label="Artifacts to judge" value={t.judge} sub={`of ${t.judge + t.trust}`} />
+            <StatTile label="Review effort saved" value={`${t.judge + t.trust ? Math.round((t.trust / (t.judge + t.trust)) * 100) : 0}%`} sub={`${profile} profile`} />
+            <StatTile label="Ready to merge" value={ready} sub="nothing to judge" />
+          </div>
+          <div className="grid-2">
+            <section className="card stack">
+              <div className="section-title" style={{ marginBottom: 0 }}>
+                <h2>Judge or trust, per profile</h2>
+                <p>how strictness moves the work</p>
+              </div>
+              {["strict", "balanced", "lean"].map((p) => {
+                const x = totals(p);
+                return (
+                  <div key={p} className="stack-sm">
+                    <div className="small soft" style={{ textTransform: "capitalize" }}>
+                      {p}
+                    </div>
+                    <StackedBar
+                      segments={[
+                        { label: "Judge", value: x.judge, color: C.judge },
+                        { label: "Trust", value: x.trust, color: C.trust },
+                      ]}
+                    />
+                  </div>
+                );
+              })}
+            </section>
+            <section className="card">
+              <div className="section-title">
+                <h2>Most frequent concerns</h2>
+                <p>medium and high findings</p>
+              </div>
+              {topChecks.length ? <BarList items={topChecks} /> : <div className="soft">No medium or high findings so far.</div>}
+            </section>
+          </div>
+          <div className="grid-2">
+            <section className="card">
+              <div className="section-title">
+                <h2>Where judgment is needed</h2>
+                <p>pull requests in which each artifact goes to Judge</p>
+              </div>
+              <BarList items={byArtifact} max={Math.max(1, done.length)} />
+            </section>
+            <section className="card">
+              <div className="section-title">
+                <h2>Pull requests</h2>
+                <p>most work first</p>
+              </div>
+              <div className="stack-sm">
+                {[...done]
+                  .sort((a, b) => (counts(b, profile)?.judge ?? 0) - (counts(a, profile)?.judge ?? 0))
+                  .slice(0, 10)
+                  .map((m) => (
+                    <a key={m.id} href={`#/mr/${encodeURIComponent(m.id)}`} className="row pr-row">
+                      <span style={{ flex: 1, minWidth: 0 }} className="popover-name">
+                        {m.title}
+                      </span>
+                      <VerdictStrip verdicts={counts(m, profile)?.verdicts} size={12} />
+                    </a>
+                  ))}
+              </div>
+            </section>
+          </div>
+        </>
+      )}
+    </main>
+  );
+}
+
+function DemoEvaluation() {
   const [data, setData] = useState<EvalResult | null>(null);
   const [profiles, setProfiles] = useState<Record<string, Profile>>({});
   const [reviews, setReviews] = useState<ReviewSummary | null>(null);

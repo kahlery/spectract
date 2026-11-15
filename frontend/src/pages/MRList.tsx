@@ -3,6 +3,7 @@ import { api } from "../api";
 import type { MRSummary } from "../types";
 import { ARTIFACT_LABEL } from "../components/common";
 import { BarList, C, Skeleton, StackedBar, StatTile, VerdictStrip } from "../components/charts";
+import { useProject } from "../project";
 
 const PROFILES = ["strict", "balanced", "lean"] as const;
 const ARTIFACTS = ["specification", "plan", "tasks", "code", "tests", "test_results", "documentation"];
@@ -32,7 +33,9 @@ export function StatusChip({ status, error }: { status: string; error?: string |
 }
 
 export default function MRList() {
+  const { project, refresh: refreshProjects } = useProject();
   const [mrs, setMrs] = useState<MRSummary[] | null>(null);
+  const [syncMsg, setSyncMsg] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [path, setPath] = useState("");
@@ -41,14 +44,30 @@ export default function MRList() {
   const [query, setQuery] = useState("");
 
   const load = () =>
-    api
-      .list()
-      .then(setMrs)
-      .catch((e) => setError(String(e)));
+    project
+      ? api
+          .list(project.id)
+          .then(setMrs)
+          .catch((e) => setError(String(e)))
+      : Promise.resolve();
 
   useEffect(() => {
+    setMrs(null);
+    setSyncMsg("");
     load();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [project?.id]);
+
+  const checkNow = async () => {
+    if (!project?.repo_id) return;
+    await api.syncRepo(project.repo_id);
+    setSyncMsg("Checking GitHub for open pull requests…");
+    setTimeout(() => {
+      load();
+      refreshProjects();
+    }, 6000);
+  };
+  const isGitHub = project?.kind === "github";
   useEffect(() => {
     if (!mrs?.some((m) => ["analyzing", "imported", "queued"].includes(m.status))) return;
     const t = setTimeout(load, 2000);
@@ -60,6 +79,7 @@ export default function MRList() {
     try {
       await api.importDataset();
       await load();
+      refreshProjects();
     } catch (e) {
       setError(String(e));
     } finally {
@@ -110,8 +130,22 @@ export default function MRList() {
     <main className="page stack">
       <div className="row" style={{ alignItems: "flex-end" }}>
         <div>
-          <h1>Merge requests</h1>
-          <p className="muted title-sub">What a human must judge, per merge request and artifact.</p>
+          <h1>{isGitHub ? project!.name : "Merge requests"}</h1>
+          <p className="muted title-sub">
+            {isGitHub ? (
+              <>
+                Open pull requests, pulled automatically ·{" "}
+                {project!.last_synced ? `last checked ${new Date(project!.last_synced).toLocaleTimeString()}` : "not checked yet"} ·{" "}
+                <button className="linklike" onClick={checkNow}>
+                  check now
+                </button>
+              </>
+            ) : (
+              "Demo test set and bundles imported by hand. What a human must judge, per merge request and artifact."
+            )}
+          </p>
+          {syncMsg && <div className="small soft">{syncMsg}</div>}
+          {isGitHub && project!.last_error && <div className="small error">{project!.last_error}</div>}
         </div>
         <div className="spacer" />
         <div className="stack-sm" style={{ textAlign: "right" }}>
@@ -138,16 +172,39 @@ export default function MRList() {
         </div>
       ) : mrs.length === 0 ? (
         <div className="card stack" style={{ textAlign: "center", padding: "48px 28px" }}>
-          <h2>No merge requests yet</h2>
-          <p className="soft">Connect a GitHub repository to pull its pull requests automatically, or try the demo test set.</p>
-          <div className="row" style={{ justifyContent: "center" }}>
-            <a className="btn primary" href="#/settings">
-              Connect GitHub
-            </a>
-            <button onClick={importDataset} disabled={busy}>
-              {busy ? "Importing…" : "Import demo test set"}
-            </button>
-          </div>
+          {isGitHub ? (
+            <>
+              <h2>No open pull requests yet</h2>
+              <p className="soft">
+                Spectract checks {project!.name} every few minutes and analyses every new or updated open pull request.
+              </p>
+              {!!project!.skipped_forks && !project!.include_forks && (
+                <p className="soft">
+                  <b>{project!.skipped_forks} open pull request{project!.skipped_forks === 1 ? " comes" : "s come"} from forks</b> and{" "}
+                  {project!.skipped_forks === 1 ? "was" : "were"} skipped: analysing them runs code from people outside your team on this
+                  server. You can allow forks in Settings.
+                </p>
+              )}
+              <div className="row" style={{ justifyContent: "center" }}>
+                <button className="primary" onClick={checkNow}>
+                  Check now
+                </button>
+                <a className="btn" href="#/settings">
+                  Repository settings
+                </a>
+              </div>
+            </>
+          ) : (
+            <>
+              <h2>No merge requests yet</h2>
+              <p className="soft">Import the demo test set, or connect a GitHub repository from the project menu at the top right.</p>
+              <div className="row" style={{ justifyContent: "center" }}>
+                <button className="primary" onClick={importDataset} disabled={busy}>
+                  {busy ? "Importing…" : "Import demo test set"}
+                </button>
+              </div>
+            </>
+          )}
         </div>
       ) : (
         <>
@@ -279,6 +336,7 @@ export default function MRList() {
             </table>
           </div>
 
+          {!isGitHub && (
           <div className="row">
             <input placeholder="/path/to/bundle" value={path} onChange={(e) => setPath(e.target.value)} style={{ width: 320 }} />
             <button onClick={importPath} disabled={!path}>
@@ -289,6 +347,7 @@ export default function MRList() {
               {busy ? "Importing…" : "Import demo test set"}
             </button>
           </div>
+          )}
         </>
       )}
     </main>

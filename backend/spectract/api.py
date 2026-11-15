@@ -142,17 +142,50 @@ def _counts(report_json: str | None) -> dict:
                   "trust": sum(v.decision == "TRUST" for v in a.verdicts),
                   "verdicts": {v.artifact.value: v.decision for v in a.verdicts}}
     sev: dict[str, int] = {}
+    checks: dict[str, int] = {}
     for f in report.findings:
         sev[f.severity] = sev.get(f.severity, 0) + 1
+        if f.severity in ("medium", "high"):
+            checks[f.check] = checks.get(f.check, 0) + 1
     out["_findings"] = sev  # type: ignore[assignment]
+    out["_checks"] = checks  # type: ignore[assignment]
     out["_llm"] = report.llm_provider  # type: ignore[assignment]
     return out
 
 
-@app.get("/api/mrs")
-def list_mrs() -> list[dict]:
+LOCAL_PROJECT = "local"
+
+
+def _project_filter(query, project: str | None):
+    if not project or project == "all":
+        return query
+    if project == LOCAL_PROJECT:
+        return query.filter((MergeRequestRow.source.is_(None)) | (MergeRequestRow.source != "github"))
+    return query.filter(MergeRequestRow.repo == project)
+
+
+@app.get("/api/projects")
+def list_projects() -> list[dict]:
+    """A project is either a connected GitHub repository or the local workspace (demo test set + imported bundles)."""
     with session() as db:
-        rows = db.query(MergeRequestRow).order_by(MergeRequestRow.id).all()
+        mrs = db.query(MergeRequestRow).all()
+        repos = db.query(RepoRow).order_by(RepoRow.full_name).all()
+        local = [m for m in mrs if (m.source or "local") != "github"]
+        out = [{"id": LOCAL_PROJECT, "name": "Demo & local bundles", "kind": "local", "merge_requests": len(local),
+                "analysed": sum(m.status == "done" for m in local)}]
+        for r in repos:
+            own = [m for m in mrs if m.repo == r.full_name]
+            out.append({"id": r.full_name, "name": r.full_name, "kind": "github", "repo_id": r.id,
+                        "merge_requests": sum(m.pr_state == "open" for m in own), "analysed": sum(m.status == "done" for m in own),
+                        "enabled": r.enabled, "last_synced": r.last_synced, "last_error": r.last_error,
+                        "skipped_forks": r.skipped_forks or 0, "include_forks": r.include_forks})
+        return out
+
+
+@app.get("/api/mrs")
+def list_mrs(project: str | None = None) -> list[dict]:
+    with session() as db:
+        rows = _project_filter(db.query(MergeRequestRow), project).order_by(MergeRequestRow.id).all()
         reviews = {}
         for r in db.query(ReviewRow).all():
             reviews[r.mr_id] = reviews.get(r.mr_id, 0) + 1

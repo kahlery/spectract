@@ -183,12 +183,13 @@ def sync_repo(repo_id: int, enqueue) -> dict:
     try:
         pulls = gh.open_pulls(full_name)
         open_ids = {bundle_id(full_name, pr["number"]) for pr in pulls}
-        for pr in pulls[:MAX_PRS_PER_SYNC]:
+        def _is_fork(pr: dict) -> bool:
+            return (pr["head"].get("repo") or {}).get("full_name") not in (None, full_name)
+
+        eligible = [pr for pr in pulls if include_forks or not _is_fork(pr)]
+        skipped = len(pulls) - len(eligible)
+        for pr in eligible[:MAX_PRS_PER_SYNC]:
             mr_id = bundle_id(full_name, pr["number"])
-            is_fork = (pr["head"].get("repo") or {}).get("full_name") not in (None, full_name)
-            if is_fork and not include_forks:
-                skipped += 1
-                continue
             with session() as db:
                 row = db.get(MergeRequestRow, mr_id)
                 if row is not None and row.head_sha == pr["head"]["sha"]:
@@ -218,6 +219,7 @@ def sync_repo(repo_id: int, enqueue) -> dict:
                     row.pr_state = "closed"
             repo = db.get(RepoRow, repo_id)
             repo.last_synced, repo.last_error = _now(), "; ".join(errors)[:2000] or None
+            repo.skipped_forks = skipped
             db.commit()
     except Exception as exc:
         with session() as db:

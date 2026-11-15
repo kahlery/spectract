@@ -1,4 +1,4 @@
-import type { Artifacts, EvalResult, MRDetail, MRSummary, Profile, Repo, Settings } from "./types";
+import type { Artifacts, EvalResult, MRDetail, MRSummary, Profile, Project, Repo, Settings } from "./types";
 
 const TOKEN_KEY = "spectract.access";
 
@@ -63,7 +63,8 @@ export const api = {
   deleteRepo: (id: number) => req<{ deleted: number }>(`/api/repos/${id}`, { method: "DELETE" }),
   syncRepo: (id: number) => req<{ status: string }>(`/api/repos/${id}/sync`, { method: "POST" }),
   profiles: () => req<Record<string, Profile>>("/api/profiles"),
-  list: () => req<MRSummary[]>("/api/mrs"),
+  list: (project?: string) => req<MRSummary[]>(`/api/mrs${project ? `?project=${encodeURIComponent(project)}` : ""}`),
+  projects: () => req<Project[]>("/api/projects"),
   importDataset: () => req<{ imported: number }>("/api/dataset/import", { method: "POST" }),
   importPath: (path: string) => req<{ id: string }>("/api/mrs/import", { method: "POST", body: JSON.stringify({ path }) }),
   analyze: (id: string) => req<{ status: string }>(`/api/mrs/${encodeURIComponent(id)}/analyze`, { method: "POST" }),

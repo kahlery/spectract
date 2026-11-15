@@ -175,3 +175,17 @@ export interface EvalResult {
   kpis: Record<string, any>;
   rows: { bundle: string; defect_type: string; defective: string[]; description: string; methods: Record<string, Record<string, Decision>> }[];
 }
+
+export interface Project {
+  id: string;
+  name: string;
+  kind: "local" | "github";
+  repo_id?: number;
+  merge_requests: number;
+  analysed: number;
+  enabled?: boolean;
+  last_synced?: string | null;
+  last_error?: string | null;
+  skipped_forks?: number;
+  include_forks?: boolean;
+}

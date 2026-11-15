@@ -82,6 +82,18 @@ ul { margin: 0; padding-left: 18px; }
 
 /* ------------------------------------------------------------ navbar & footer */
 .navbar { height: 44px; background: var(--widget); color: var(--ink); position: sticky; top: 0; z-index: 20; }
+/* Frosted glass: translucent, blurring the page that scrolls underneath. Solid fallback where unsupported. */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .navbar {
+    background: rgba(250, 250, 250, 0.68);
+    -webkit-backdrop-filter: saturate(180%) blur(18px);
+    backdrop-filter: saturate(180%) blur(18px);
+  }
+  .nav-toggle { background: rgba(0, 0, 0, 0.06); }
+  .nav-toggle:hover, .picker-button.open { background: rgba(0, 0, 0, 0.1); }
+  .nav a:hover { background: rgba(0, 0, 0, 0.05); }
+  .nav a.active { background: rgba(0, 0, 0, 0.08); }
+}
 /* three columns: brand | links (always centred) | controls */
 .navbar .column { height: 100%; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; }
 .navbar .nav-end { justify-self: end; display: flex; align-items: center; gap: 8px; }
@@ -288,3 +300,32 @@ pre.code { background: var(--code-bg); border-radius: 20px; padding: 16px 20px; 
 .chip.error { background: #fdecec; color: var(--critical); }
 .chip.ok { background: var(--trust-bg); color: var(--trust); }
 @keyframes pulse { 50% { opacity: 0.25; } }
+
+/* ------------------------------------------------------------ project picker */
+input[type="checkbox"] { padding: 0; width: 16px; height: 16px; border-radius: 4px; accent-color: var(--dark); }
+.picker { position: relative; }
+.picker-button { gap: 8px; max-width: 220px; }
+.picker-button.open { background: #e4e4e4; color: var(--ink); }
+.picker-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chev { font-size: 10px; color: var(--ink-3); }
+.popover {
+  position: absolute; right: 0; top: calc(100% + 8px); width: 340px; max-width: calc(100vw - 32px);
+  background: #f0f0f0; border-radius: var(--radius); padding: 14px; z-index: 40;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.popover input, .popover button:not(.popover-item):not(.primary) { background: #fff; }
+.popover-title { padding: 0 8px; }
+.popover-list { display: flex; flex-direction: column; gap: 2px; max-height: 280px; overflow-y: auto; }
+.popover-item { width: 100%; text-align: left; background: transparent; padding: 10px 14px; border-radius: 20px; gap: 10px; white-space: normal; font-weight: 400; }
+.popover-item:hover { background: #e6e6e6; }
+.popover-item.on { background: #fff; }
+.popover-icon { width: 16px; display: inline-flex; justify-content: center; color: var(--ink-2); flex: none; }
+.popover-name { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.popover-sub { display: block; font-size: 12px; color: var(--ink-3); }
+.popover-check { color: var(--trust); font-weight: 700; }
+.popover-connect { display: flex; flex-direction: column; gap: 8px; background: #fafafa; border-radius: 20px; padding: 12px 14px; }
+.project-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-3); }
+.linklike { background: none; padding: 0; color: var(--accent); font: inherit; font-size: inherit; border-radius: 0; }
+.linklike:hover { background: none; text-decoration: underline; }
+.pr-row { color: var(--ink); padding: 8px 14px; border-radius: 20px; gap: 12px; flex-wrap: nowrap; }
+.pr-row:hover { background: #fff; text-decoration: none; }
