@@ -7,6 +7,8 @@ import Review from "./pages/Review";
 import Evaluation from "./pages/Evaluation";
 import Settings from "./pages/Settings";
 import ProjectPicker from "./components/ProjectPicker";
+import TeamDialog from "./components/TeamDialog";
+import { IconChart, IconPullRequest, IconSliders } from "./components/icons";
 import { ProjectProvider } from "./project";
 
 function useHash(): string {
@@ -25,6 +27,7 @@ function useHash(): string {
 export default function App() {
   const hash = useHash();
   const [needsToken, setNeedsToken] = useState(false);
+  const [teamOpen, setTeamOpen] = useState(false);
   const [llm, setLlm] = useState<SettingsT["llm"] | null>(null);
 
   const loadSettings = useCallback(() => {
@@ -92,13 +95,16 @@ export default function App() {
           </a>
           <nav className="nav">
             <a href="#/mrs" className={section === "mrs" ? "active" : ""}>
-              Merge requests
+              <IconPullRequest />
+              <span>Merge requests</span>
             </a>
             <a href="#/eval" className={section === "eval" ? "active" : ""}>
-              Evaluation
+              <IconChart />
+              <span>Evaluation</span>
             </a>
             <a href="#/settings" className={section === "settings" ? "active" : ""}>
-              Settings
+              <IconSliders />
+              <span>Settings</span>
             </a>
           </nav>
           <div className="nav-end">
@@ -118,13 +124,15 @@ export default function App() {
       {page}
       <footer className="footer">
         <div className="column">
-          <span>Spectract</span>
-          <span>Group 4, Heilbronn</span>
+          <button className="footer-link" onClick={() => setTeamOpen(true)}>
+            Spectract Group
+          </button>
           <span>Industry Project 05 · Siemens AG</span>
           <span className="spacer" />
           <span>MIT licence</span>
         </div>
       </footer>
+      {teamOpen && <TeamDialog onClose={() => setTeamOpen(false)} />}
     </ProjectProvider>
   );
 }
