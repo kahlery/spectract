@@ -59,7 +59,14 @@ class GitHub:
         return self._get(f"/repos/{full_name}").json()
 
     def open_pulls(self, full_name: str) -> list[dict]:
-        return self._get(f"/repos/{full_name}/pulls", state="open", per_page=50, sort="updated", direction="desc").json()
+        pulls: list[dict] = []
+        for page in range(1, 5):  # up to 400 open pull requests
+            batch = self._get(f"/repos/{full_name}/pulls", state="open", per_page=100, page=page,
+                              sort="updated", direction="desc").json()
+            pulls += batch
+            if len(batch) < 100:
+                break
+        return pulls
 
     def pull_files(self, full_name: str, number: int) -> list[str]:
         files: list[str] = []
@@ -188,12 +195,12 @@ def sync_repo(repo_id: int, enqueue) -> dict:
 
         eligible = [pr for pr in pulls if include_forks or not _is_fork(pr)]
         skipped = len(pulls) - len(eligible)
-        for pr in eligible[:MAX_PRS_PER_SYNC]:
+        with session() as db:
+            known = {m.id: m.head_sha for m in db.query(MergeRequestRow).filter(MergeRequestRow.repo == full_name)}
+        # Only new or updated pull requests count against the per-sync cap; the rest follow on the next sync.
+        todo = [pr for pr in eligible if known.get(bundle_id(full_name, pr["number"])) != pr["head"]["sha"]]
+        for pr in todo[:MAX_PRS_PER_SYNC]:
             mr_id = bundle_id(full_name, pr["number"])
-            with session() as db:
-                row = db.get(MergeRequestRow, mr_id)
-                if row is not None and row.head_sha == pr["head"]["sha"]:
-                    continue
             try:
                 path = build_pr_bundle(gh, full_name, pr)
             except Exception as exc:  # noqa: BLE001 - one bad PR must not stop the others
@@ -227,4 +234,5 @@ def sync_repo(repo_id: int, enqueue) -> dict:
             repo.last_synced, repo.last_error = _now(), str(exc)[:2000]
             db.commit()
         raise
-    return {"open": len(pulls), "added": added, "updated": updated, "skipped_forks": skipped, "errors": errors}
+    return {"open": len(pulls), "added": added, "updated": updated, "skipped_forks": skipped,
+            "remaining": max(0, len(todo) - MAX_PRS_PER_SYNC), "errors": errors}
