@@ -435,3 +435,13 @@ button.danger:hover { color: var(--ix-alarm-text); background: rgba(215, 35, 50,
 button.danger.primary { background: var(--ix-alarm); border-color: var(--ix-alarm); color: #fff; }
 button.danger.primary:hover { background: #b41d2a; border-color: #b41d2a; color: #fff; }
 button.danger.primary:disabled, button.danger.primary:disabled:hover { background: var(--ix-alarm); }
+
+/* merge request description under the title */
+.mr-description { display: flex; flex-direction: column; gap: 8px; }
+.mr-description h3 { font-size: 14px; color: var(--ink-2); }
+.mr-description-body { display: flex; flex-direction: column; gap: 8px; max-width: 880px; }
+.mr-description-body h4 { margin: 4px 0 0; font-size: 14px; }
+.mr-description-body ul { display: flex; flex-direction: column; gap: 2px; }
+.mr-description-body code { background: var(--ix-color-2); border-radius: 2px; padding: 0 4px; font-size: 12.5px; }
+.mr-description-body.clipped { -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent); mask-image: linear-gradient(to bottom, #000 70%, transparent); }
+.mr-description .linklike { align-self: flex-start; }

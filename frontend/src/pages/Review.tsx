@@ -120,6 +120,8 @@ export default function Review({ id }: { id: string }) {
         </div>
       </div>
 
+      {artifacts && <MRDescription text={artifacts.texts.mr ?? ""} title={detail.title} />}
+
       {detail.status !== "done" && (
         <div className="card muted">
           {detail.status === "error" ? <span className="error">Analysis failed: {detail.error}</span> : `Status: ${detail.status}…`}
@@ -574,4 +576,77 @@ function localStorageSet(key: string, value: string) {
   } catch {
     /* ignore */
   }
+}
+
+/**
+ * The merge request's own description (mr.md, or the PR body for GitHub pull requests), shown under the title.
+ * A light Markdown subset is rendered as React elements (headings, bullet lists, `code`, **bold**); nothing is
+ * injected as HTML. Long descriptions start collapsed.
+ */
+function MRDescription({ text, title }: { text: string; title: string }) {
+  const [expanded, setExpanded] = useState(false);
+  const lines = text.replace(/\r\n/g, "\n").split("\n");
+  // the first heading usually repeats the title shown above
+  if (lines.length && /^#\s+/.test(lines[0]) && lines[0].replace(/^#\s+/, "").trim() === title.trim()) lines.shift();
+  while (lines.length && !lines[0].trim()) lines.shift();
+  while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+  if (!lines.length) {
+    return (
+      <section className="card mr-description">
+        <h3>Description</h3>
+        <p className="muted small">This merge request has no description.</p>
+      </section>
+    );
+  }
+  const LIMIT = 10;
+  const long = lines.length > LIMIT + 2;
+  const shown = long && !expanded ? lines.slice(0, LIMIT) : lines;
+
+  const blocks: JSX.Element[] = [];
+  let list: string[] = [];
+  let para: string[] = [];
+  const flush = () => {
+    if (para.length) blocks.push(<p key={`p${blocks.length}`}>{inline(para.join(" "))}</p>);
+    if (list.length) blocks.push(<ul key={`u${blocks.length}`}>{list.map((li, i) => <li key={i}>{inline(li)}</li>)}</ul>);
+    para = [];
+    list = [];
+  };
+  for (const raw of shown) {
+    const line = raw.trimEnd();
+    const bullet = line.match(/^\s*[-*+]\s+(.*)$/);
+    const heading = line.match(/^#{1,6}\s+(.*)$/);
+    if (!line.trim()) flush();
+    else if (heading) { flush(); blocks.push(<h4 key={`h${blocks.length}`}>{inline(heading[1])}</h4>); }
+    else if (bullet) { if (para.length) flush(); list.push(bullet[1]); }
+    else { if (list.length) flush(); para.push(line.trim()); }
+  }
+  flush();
+
+  return (
+    <section className="card mr-description">
+      <h3>Description</h3>
+      <div className={`mr-description-body${long && !expanded ? " clipped" : ""}`}>{blocks}</div>
+      {long && (
+        <button className="linklike small" onClick={() => setExpanded((v) => !v)}>
+          {expanded ? "Show less" : `Show all ${lines.length} lines`}
+        </button>
+      )}
+    </section>
+  );
+}
+
+/** `code` and **bold** inside one line, as React elements. */
+function inline(text: string): (string | JSX.Element)[] {
+  const out: (string | JSX.Element)[] = [];
+  const re = /(`[^`]+`|\*\*[^*]+\*\*)/g;
+  let last = 0;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text))) {
+    if (m.index > last) out.push(text.slice(last, m.index));
+    const tok = m[0];
+    out.push(tok.startsWith("`") ? <code key={m.index}>{tok.slice(1, -1)}</code> : <b key={m.index}>{tok.slice(2, -2)}</b>);
+    last = m.index + tok.length;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
 }
