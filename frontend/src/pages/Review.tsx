@@ -501,7 +501,7 @@ function ReviewForm({ id, mode, profile, artifacts, verdicts }: { id: string; mo
         <input placeholder="reviewer name or id" value={reviewer} onChange={(e) => setReviewer(e.target.value)} />
       </div>
       <div className="table-wrap">
-        <table>
+        <table className="stack-mobile decision-table">
           <thead>
             <tr>
               <th>Artifact</th>

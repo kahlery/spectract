@@ -299,7 +299,7 @@ export function Scatter({
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => t * max);
   return (
     <div className="chart">
-      <svg width={W} height={H} role="img" aria-label={`${yLabel} against ${xLabel}`}>
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ maxWidth: W, height: "auto", display: "block" }} role="img" aria-label={`${yLabel} against ${xLabel}`}>
         {/* the ideal corner: few misses and few false alarms */}
         <rect x={sx(0)} y={sy(max * 0.25)} width={sx(max * 0.25) - sx(0)} height={sy(0) - sy(max * 0.25)} rx={14} fill="#eaf3e5" />
         <text x={sx(0) + 8} y={sy(max * 0.25) + 16} style={{ fontSize: 11, fill: "#2c8500" }}>

@@ -455,3 +455,38 @@ button.danger.primary:disabled, button.danger.primary:disabled:hover { backgroun
 .colchart-label { font-size: 12px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 /* the two overview cards on the merge request page share one height */
 .grid-2.equal { align-items: stretch; }
+
+/* ------------------------------------------------------------ phones */
+@media (max-width: 640px) {
+  .page { padding: 20px 16px 40px; }
+  .column { padding-inline: 16px; }
+  h1 { font-size: 20px; }
+  .card { padding: 16px; }
+  .card.flush { padding: 4px 8px; }
+  .stack > * + * { margin-top: 12px; }
+  .kpis { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .kpi .value { font-size: 22px; }
+  .grid-2, .grid-3 { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .segmented button { padding-inline: 10px; }
+  .notice .column { font-size: 12px; padding-block: 8px; }
+  .popover { position: fixed; left: 12px; right: 12px; top: 56px; width: auto; }
+  .dialog { padding: 18px; }
+
+  /* tables that become one card per row */
+  table.stack-mobile, table.stack-mobile tbody { display: block; }
+  table.stack-mobile thead { display: none; }
+  table.stack-mobile tr { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 12px 4px; border-bottom: 1px solid var(--ix-weak-bdr); }
+  table.stack-mobile tr:last-child { border-bottom: 0; }
+  table.stack-mobile td { display: block; padding: 0; border: 0; vertical-align: middle; }
+  table.stack-mobile td:first-child { flex-basis: 100%; }
+  table.stack-mobile tr.click:hover td { background: transparent; }
+  table.stack-mobile tr.click:active { background: var(--ix-ghost-hover); }
+  table.nowrap.stack-mobile td:not(:first-child) { white-space: normal; }
+
+  /* merge request list: title, then date, decisions, counts, status on one wrapping line */
+  .mr-table td:nth-child(2) { flex-basis: 100%; font-size: 12px; }
+
+  /* review decisions: artifact name, then the decision and the note side by side */
+  .decision-table td:last-child { flex: 1 1 160px; }
+  .decision-table td:last-child input { width: 100%; }
+}

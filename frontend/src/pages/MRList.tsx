@@ -303,7 +303,7 @@ export default function MRList() {
           </div>
 
           <div className="card flush table-wrap">
-            <table>
+            <table className="stack-mobile mr-table">
               <thead>
                 <tr>
                   <th>Merge request</th>
