@@ -62,14 +62,14 @@ jobs:
       - name: Upload and restart
         env:
           REMOTE_DIR: /opt/spectract
-          SPECTRACT_PROXY: external          # devflare's Caddy owns ports 80/443 on this server
-          SPECTRACT_BIND: 172.18.0.1:8095    # Docker bridge only; Caddy forwards spectract.devflare.dev here
+          SPECTRACT_PROXY: external          # the host Caddy (/etc/caddy/Caddyfile) owns ports 80/443 on this server
+          SPECTRACT_BIND: 127.0.0.1:8096     # loopback only; the host Caddy forwards spectract.devflare.dev here
         run: ./deploy/push.sh "${{ secrets.DEPLOY_HOST }}" spectract.devflare.dev
 
       - name: Health check
         run: |
           for i in $(seq 1 30); do
-            if ssh "${{ secrets.DEPLOY_HOST }}" 'curl -sf 172.18.0.1:8095/api/health' ; then echo; exit 0; fi
+            if ssh "${{ secrets.DEPLOY_HOST }}" 'curl -sf 127.0.0.1:8096/api/health' ; then echo; exit 0; fi
             sleep 4
           done
           echo "Spectract did not become healthy" >&2

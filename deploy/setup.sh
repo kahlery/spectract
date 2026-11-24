@@ -3,7 +3,7 @@
 #   ./deploy/setup.sh spectract.example.com   -> HTTPS on that domain (its DNS A record must point to this server)
 #   ./deploy/setup.sh                         -> HTTP on the server's IP, for a first test
 # Behind a reverse proxy that already owns ports 80/443 (no Caddy of our own):
-#   SPECTRACT_PROXY=external SPECTRACT_BIND=172.18.0.1:8095 ./deploy/setup.sh spectract.example.com
+#   SPECTRACT_PROXY=external SPECTRACT_BIND=127.0.0.1:8096 ./deploy/setup.sh spectract.example.com
 # First run generates deploy/.env with the access token and secrets; later runs keep it and just update.
 set -euo pipefail
 cd "$(dirname "$0")"
