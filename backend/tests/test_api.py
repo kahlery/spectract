@@ -332,7 +332,7 @@ def test_answer_key_propose_confirm_and_live_evaluation(monkeypatch, tmp_path):
     from spectract.labeling import propose_answer_key
     from spectract.pipeline import analyze
 
-    demo = sorted(cfg.dataset_dir.glob("T1-loyalty-discount__business_rule"))[0]
+    demo = Path(__file__).resolve().parents[2] / "dataset" / "generated" / "T1-loyalty-discount__business_rule"
 
     class FakeLLM:
         name, check_model = "fake", "fake-model"
