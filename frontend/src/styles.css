@@ -490,3 +490,11 @@ button.danger.primary:disabled, button.danger.primary:disabled:hover { backgroun
   .decision-table td:last-child { flex: 1 1 160px; }
   .decision-table td:last-child input { width: 100%; }
 }
+
+/* Strictness column: judge count per profile (S / B / L), current profile outlined, ✓ = ready to merge */
+.profile-outcome { display: inline-flex; gap: 4px; white-space: nowrap; }
+.po { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums;
+  padding: 1px 7px; border-radius: var(--radius-sm); border: 1px solid transparent; background: var(--judge-bg); color: var(--ix-critical); }
+.po.ready { background: var(--trust-bg); color: var(--ix-success); }
+.po.current { border-color: currentColor; }
+.po-name { font-weight: 400; color: var(--ink-2); }

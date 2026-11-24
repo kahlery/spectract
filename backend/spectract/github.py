@@ -236,11 +236,14 @@ def sync_repo(repo_id: int, enqueue) -> dict:
                 row.status, row.report_json, row.error = "queued", None, None
                 db.commit()
             enqueue(mr_id, owner_id)
+        opened = {bundle_id(full_name, pr["number"], owner_id): _parse_time(pr.get("created_at")) for pr in pulls}
         with session() as db:
             for row in db.query(MergeRequestRow).filter(MergeRequestRow.repo == full_name,
                                                         MergeRequestRow.owner_id == owner_id).all():
                 if row.id not in open_ids and row.pr_state == "open":
                     row.pr_state = "closed"
+                if row.pr_created_at is None and opened.get(row.id) is not None:
+                    row.pr_created_at = opened[row.id]
             repo = db.get(RepoRow, repo_id)
             repo.last_synced, repo.last_error = _now(), "; ".join(errors)[:2000] or None
             repo.skipped_forks = skipped
@@ -253,3 +256,13 @@ def sync_repo(repo_id: int, enqueue) -> dict:
         raise
     return {"open": len(pulls), "added": added, "updated": updated, "skipped_forks": skipped,
             "remaining": max(0, len(todo) - MAX_PRS_PER_SYNC), "errors": errors}
+
+
+def _parse_time(value: str | None) -> datetime | None:
+    """GitHub timestamps look like 2026-11-20T09:12:44Z."""
+    if not value:
+        return None
+    try:
+        return datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None

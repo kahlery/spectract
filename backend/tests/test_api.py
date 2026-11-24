@@ -263,3 +263,11 @@ def test_openai_compatible_providers(monkeypatch):
     schema = {"type": "object", "properties": {"ok": {"type": "boolean"}}, "required": ["ok"]}
     assert c._complete_json("Reply with ok=true.", "check", schema, "gpt-5") == {"ok": True}
     assert "temperature" in seen[0] and "temperature" not in seen[1]
+
+
+def test_pr_opened_date_is_parsed():
+    from spectract.github import _parse_time
+
+    t = _parse_time("2026-11-20T09:12:44Z")
+    assert t is not None and t.year == 2026 and t.hour == 9 and t.utcoffset().total_seconds() == 0
+    assert _parse_time(None) is None and _parse_time("not a date") is None

@@ -67,6 +67,7 @@ class MergeRequestRow(Base):
     pr_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     head_sha: Mapped[str | None] = mapped_column(String(64), nullable=True)
     pr_state: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    pr_created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)  # opened on GitHub
     owner_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)  # None = shared demo
 
 

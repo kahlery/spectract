@@ -328,7 +328,7 @@ def _duration(report_json: str | None) -> float | None:
 
 def _source(r: MergeRequestRow) -> dict:
     return {"source": r.source or "local", "repo": r.repo, "pr_number": r.pr_number, "pr_url": r.pr_url,
-            "pr_state": r.pr_state, "head_sha": r.head_sha}
+            "pr_state": r.pr_state, "head_sha": r.head_sha, "pr_created_at": r.pr_created_at}
 
 
 @app.get("/api/mrs/{mr_id}")

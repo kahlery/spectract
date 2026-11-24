@@ -86,6 +86,7 @@ export interface PRSource {
   pr_url: string | null;
   pr_state: string | null;
   head_sha: string | null;
+  pr_created_at?: string | null;
 }
 
 export interface MRSummary extends PRSource {

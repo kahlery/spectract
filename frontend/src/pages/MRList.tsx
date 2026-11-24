@@ -310,6 +310,7 @@ export default function MRList() {
                   <th>Received</th>
                   <th>Decision per artifact</th>
                   <th>Judge / trust</th>
+                  <th title="Analysis is the same for every profile; this is where each profile sends the artifacts">Strictness</th>
                   <th>Findings</th>
                   <th>Status</th>
                 </tr>
@@ -317,7 +318,7 @@ export default function MRList() {
               <tbody>
                 {visible.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="muted">
+                    <td colSpan={7} className="muted">
                       Nothing matches this filter.
                     </td>
                   </tr>
@@ -343,7 +344,12 @@ export default function MRList() {
                         </div>
                       </td>
                       <td style={{ verticalAlign: "middle", whiteSpace: "nowrap" }} className="small soft">
-                        {formatDate(m.created_at)}
+                        <div title="When Spectract received this merge request">{formatDate(m.created_at)}</div>
+                        {m.source === "github" && (
+                          <div className="muted" title="When the pull request was opened on GitHub">
+                            PR opened {m.pr_created_at ? formatDate(m.pr_created_at) : "—"}
+                          </div>
+                        )}
                       </td>
                       <td style={{ verticalAlign: "middle" }}>
                         <VerdictStrip verdicts={c?.verdicts} />
@@ -357,6 +363,9 @@ export default function MRList() {
                         ) : (
                           <span className="muted">—</span>
                         )}
+                      </td>
+                      <td style={{ verticalAlign: "middle" }}>
+                        <ProfileOutcome m={m} current={profile} />
                       </td>
                       <td style={{ verticalAlign: "middle" }} className="small">
                         {m.status === "done" ? (
@@ -398,5 +407,28 @@ export default function MRList() {
         </>
       )}
     </main>
+  );
+}
+
+/** For an analysed merge request: how many artifacts each strictness profile sends to Judge (current one highlighted). */
+function ProfileOutcome({ m, current }: { m: MRSummary; current: string }) {
+  const rows = PROFILES.map((p) => ({ p, c: countsFor(m, p) })).filter((x) => x.c);
+  if (!rows.length) return <span className="muted">—</span>;
+  return (
+    <span className="profile-outcome">
+      {rows.map(({ p, c }) => {
+        const ready = c!.judge === 0;
+        return (
+          <span
+            key={p}
+            className={`po${p === current ? " current" : ""}${ready ? " ready" : ""}`}
+            title={`${p[0].toUpperCase() + p.slice(1)}: ${ready ? "nothing to judge, ready to merge" : `${c!.judge} artifact(s) to judge`}`}
+          >
+            <span className="po-name">{p[0].toUpperCase()}</span>
+            {ready ? "✓" : c!.judge}
+          </span>
+        );
+      })}
+    </span>
   );
 }
