@@ -25,6 +25,7 @@ export default function Settings() {
       </div>
       <LLMCard settings={settings} onSaved={reload} />
       <GitHubCard settings={settings} onSaved={reload} />
+      <ResetCard onDone={reload} />
     </main>
   );
 }
@@ -320,5 +321,81 @@ function CrossIcon() {
       <circle cx="8" cy="8" r="8" fill="currentColor" />
       <path d="M5.5 5.5l5 5M10.5 5.5l-5 5" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" />
     </svg>
+  );
+}
+
+/** Delete everything in this workspace and start fresh. Confirmed by typing RESET (no browser dialogs). */
+function ResetCard({ onDone }: { onDone: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [confirm, setConfirm] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  const ready = confirm.trim().toUpperCase() === "RESET";
+
+  const reset = async () => {
+    setBusy(true);
+    setResult(null);
+    try {
+      const r = await api.resetWorkspace(confirm);
+      setResult({
+        kind: "ok",
+        text: `Workspace reset: ${r.merge_requests} merge request(s), ${r.repositories} repositor${r.repositories === 1 ? "y" : "ies"} and ${r.reviews} review(s) deleted, keys removed.`,
+      });
+      setConfirm("");
+      setOpen(false);
+      onDone();
+    } catch (e) {
+      setResult({ kind: "error", text: String(e).replace(/^Error: \d+: /, "") });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="card stack danger-card">
+      <div className="row">
+        <h2>Start over</h2>
+      </div>
+      <p className="soft">
+        Deletes everything in your workspace: connected repositories, their pull requests and analyses, your reviews, your LLM key
+        and your GitHub token. Your account stays, and so does the shared demo test set. This cannot be undone.
+      </p>
+      {!open ? (
+        <div className="row">
+          <button className="danger" onClick={() => { setOpen(true); setResult(null); }}>
+            Delete all my data…
+          </button>
+          {result && (
+            <span className={`status-chip ${result.kind}`} role="status">
+              {result.kind === "ok" ? <CheckIcon /> : <CrossIcon />}
+              {result.text}
+            </span>
+          )}
+        </div>
+      ) : (
+        <div className="stack-sm">
+          <div className="small muted">Type RESET to confirm</div>
+          <div className="row">
+            <input
+              autoFocus
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter" && ready && !busy) reset(); }}
+              placeholder="RESET"
+              style={{ width: 200 }}
+            />
+            <button className="danger primary" disabled={!ready || busy} onClick={reset}>
+              {busy ? "Deleting…" : "Delete everything"}
+            </button>
+            <button onClick={() => { setOpen(false); setConfirm(""); }} disabled={busy}>
+              Cancel
+            </button>
+          </div>
+          {result?.kind === "error" && (
+            <span className="status-chip error" role="status"><CrossIcon />{result.text}</span>
+          )}
+        </div>
+      )}
+    </section>
   );
 }

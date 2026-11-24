@@ -53,6 +53,8 @@ export const api = {
     req<Settings["llm"]>("/api/settings/llm", { method: "PUT", body: JSON.stringify(body) }),
   testLLM: (body: { provider?: string; api_key?: string; check_model?: string }) =>
     req<{ ok: boolean; error?: string; model?: string }>("/api/settings/llm/test", { method: "POST", body: JSON.stringify(body) }),
+  resetWorkspace: (confirm: string) =>
+    req<{ merge_requests: number; repositories: number; reviews: number }>("/api/account/reset", { method: "POST", body: JSON.stringify({ confirm }) }),
   saveGitHub: (token: string | null) => req<Settings["github"]>("/api/settings/github", { method: "PUT", body: JSON.stringify({ token }) }),
   repos: () => req<Repo[]>("/api/repos"),
   suggestRepos: (q: string) =>

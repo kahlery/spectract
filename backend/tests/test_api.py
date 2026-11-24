@@ -197,3 +197,39 @@ def test_repository_suggestions(monkeypatch):
                             "connected": False, "source": "yours"}
         assert "github/spec-kit" in [i["full_name"] for i in items]  # search fills up the list
         assert a.get("/api/github/suggest?q=").json()["items"][1]["full_name"] == "acme/website"
+
+
+def test_reset_workspace_deletes_only_my_data():
+    from spectract import auth, workspace
+    from spectract.config import settings as cfg
+
+    auth._attempts.clear()  # earlier tests used up the sign-up rate limit of the test client
+    with TestClient(app) as a, TestClient(app) as b:
+        _signup(a, "reset-me@example.org")
+        _signup(b, "keep-me@example.org")
+        me_id = a.get("/api/auth/me").json()["id"]
+        other_id = b.get("/api/auth/me").json()["id"]
+        a.put("/api/settings/llm", json={"enabled": True, "provider": "openrouter", "api_key": "sk-or-v1-reset-test-1234"})
+        workspace.save_github_token(me_id, "ghp_reset_token_123456")
+        bundle = cfg.data_dir / "bundles" / f"reset-test-{me_id}"
+        bundle.mkdir(parents=True)
+        (bundle / "mr.yaml").write_text("id: x\n")
+        with session() as db:
+            db.add(RepoRow(full_name="acme/mine", owner_id=me_id))
+            db.add(RepoRow(full_name="acme/theirs", owner_id=other_id))
+            db.add(MergeRequestRow(id=f"gh-mine-{me_id}", title="mine", bundle_path=str(bundle), owner_id=me_id, source="github"))
+            db.add(MergeRequestRow(id=f"gh-theirs-{other_id}", title="theirs", bundle_path="/nowhere", owner_id=other_id))
+            db.commit()
+
+        assert a.post("/api/account/reset", json={"confirm": "please"}).status_code == 400
+        r = a.post("/api/account/reset", json={"confirm": "RESET"})
+        assert r.status_code == 200 and r.json()["merge_requests"] == 1 and r.json()["repositories"] == 1
+
+        s = a.get("/api/settings").json()
+        assert not s["llm"]["has_key"] and not s["github"]["has_token"]
+        assert a.get("/api/repos").json() == []
+        assert not bundle.exists()
+        assert a.get("/api/auth/me").status_code == 200  # the account stays
+        with session() as db:  # the other user's data is untouched
+            assert db.get(MergeRequestRow, f"gh-theirs-{other_id}") is not None
+            assert db.query(RepoRow).filter(RepoRow.owner_id == other_id).count() == 1

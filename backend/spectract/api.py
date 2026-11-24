@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import shutil
 import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -19,7 +20,8 @@ from . import __version__
 from .bundle import load_bundle
 from .config import settings
 from . import auth, google_auth, jobs, workspace
-from .db import MergeRequestRow, RepoRow, ReviewRow, UserRow, init_db, search_embeddings, session
+from .db import (EmbeddingRow, MergeRequestRow, RepoRow, ReviewRow, SettingRow, UserRow, init_db, search_embeddings,
+                 session)
 from .decision import decide, load_profiles
 from .linking import embedder
 from .llm.base import build_client
@@ -648,6 +650,44 @@ def delete_repo(repo_id: int, request: Request) -> dict:
         db.delete(row)
         db.commit()
     return {"deleted": repo_id}
+
+
+class ResetIn(BaseModel):
+    confirm: str
+
+
+@app.post("/api/account/reset")
+def reset_workspace(body: ResetIn, request: Request) -> dict:
+    """Delete everything in the caller's workspace and start fresh: connected repositories, their pull requests
+    and stored bundles, the caller's reviews, LLM and GitHub settings (keys included). The account itself and the
+    shared demo test set stay."""
+    if body.confirm.strip().upper() != "RESET":
+        raise HTTPException(400, 'Type RESET to confirm.')
+    user = me(request)
+    bundles_root = (settings.data_dir / "bundles").resolve()
+    with session() as db:
+        mrs = db.query(MergeRequestRow).filter(MergeRequestRow.owner_id == user.id).all()
+        mr_ids = [m.id for m in mrs]
+        paths = [Path(m.bundle_path) for m in mrs]
+        if mr_ids:
+            db.query(EmbeddingRow).filter(EmbeddingRow.mr_id.in_(mr_ids)).delete(synchronize_session=False)
+            db.query(ReviewRow).filter(ReviewRow.mr_id.in_(mr_ids)).delete(synchronize_session=False)
+        reviews = db.query(ReviewRow).filter(ReviewRow.user_id == user.id).delete(synchronize_session=False)
+        repos = db.query(RepoRow).filter(RepoRow.owner_id == user.id).delete(synchronize_session=False)
+        db.query(MergeRequestRow).filter(MergeRequestRow.owner_id == user.id).delete(synchronize_session=False)
+        for key in (f"llm:{user.id}", f"github:{user.id}"):
+            row = db.get(SettingRow, key)
+            if row is not None:
+                db.delete(row)
+        db.commit()
+    for path in paths:  # only bundles this server downloaded, never the shared demo set
+        try:
+            resolved = path.resolve()
+            if resolved.is_relative_to(bundles_root) and resolved != bundles_root:
+                shutil.rmtree(resolved, ignore_errors=True)
+        except OSError:
+            pass
+    return {"merge_requests": len(mr_ids), "repositories": repos, "reviews": reviews}
 
 
 def _start_sync(repo_id: int) -> None:

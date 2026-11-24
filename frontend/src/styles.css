@@ -427,3 +427,11 @@ a.nav-toggle:hover { text-decoration: none; }
 .status-chip svg { flex: none; }
 .status-chip.ok { color: var(--ix-success); background: var(--trust-bg); border-color: var(--ix-success); }
 .status-chip.error { color: var(--ix-alarm-text); background: rgba(215, 35, 50, 0.08); border-color: var(--ix-alarm); font-weight: 400; }
+
+/* "Start over": iX alarm colours for the destructive action */
+.danger-card { border-color: rgba(215, 35, 50, 0.35); }
+button.danger { color: var(--ix-alarm-text); border-color: var(--ix-alarm); }
+button.danger:hover { color: var(--ix-alarm-text); background: rgba(215, 35, 50, 0.08); }
+button.danger.primary { background: var(--ix-alarm); border-color: var(--ix-alarm); color: #fff; }
+button.danger.primary:hover { background: #b41d2a; border-color: #b41d2a; color: #fff; }
+button.danger.primary:disabled, button.danger.primary:disabled:hover { background: var(--ix-alarm); }
