@@ -2,7 +2,17 @@ import { useEffect, useMemo, useState } from "react";
 import { api } from "../api";
 import type { MRSummary } from "../types";
 import { ARTIFACT_LABEL } from "../components/common";
-import { BarList, C, Skeleton, StackedBar, StatTile, VerdictStrip } from "../components/charts";
+
+const SHORT_LABEL: Record<string, string> = {
+  specification: "Spec",
+  plan: "Plan",
+  tasks: "Tasks",
+  code: "Code",
+  tests: "Tests",
+  test_results: "Results",
+  documentation: "Docs",
+};
+import { C, ColumnChart, Skeleton, StackedBar, StatTile, VerdictStrip } from "../components/charts";
 import { useProject } from "../project";
 import { useUser } from "../auth";
 
@@ -17,8 +27,29 @@ function countsFor(m: MRSummary, profile: string): Counts | null {
   return c && c.verdicts ? c : null;
 }
 
-export function StatusChip({ status, error }: { status: string; error?: string | null }) {
-  if (status === "done") return <span className="chip ok">analysed</span>;
+/** "24 Nov 2026, 14:05" in the viewer's locale and time zone. */
+export function formatDate(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const d = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(iso) ? iso : `${iso}Z`);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
+/** 8.4 s, 1 min 12 s */
+export function formatDuration(seconds: number | null | undefined): string {
+  if (seconds == null) return "";
+  if (seconds < 60) return `${seconds < 10 ? seconds.toFixed(1) : Math.round(seconds)} s`;
+  const m = Math.floor(seconds / 60);
+  return `${m} min ${Math.round(seconds - m * 60)} s`;
+}
+
+export function StatusChip({ status, error, duration }: { status: string; error?: string | null; duration?: number | null }) {
+  if (status === "done")
+    return (
+      <span className="chip ok" title={duration != null ? `Analysis took ${formatDuration(duration)}` : undefined}>
+        analysed{duration != null ? ` · ${formatDuration(duration)}` : ""}
+      </span>
+    );
   if (status === "needs_llm")
     return (
       <span className="chip warn" title={error ?? ""}>
@@ -112,6 +143,7 @@ export default function MRList() {
     const trust = done.reduce((a, x) => a + x.c!.trust, 0);
     const byArtifact = ARTIFACTS.map((a) => ({
       label: ARTIFACT_LABEL[a],
+      short: SHORT_LABEL[a] ?? ARTIFACT_LABEL[a],
       value: done.filter((x) => x.c!.verdicts[a] === "JUDGE").length,
       color: C.judge,
       sub: `of ${done.length} merge requests`,
@@ -226,7 +258,7 @@ export default function MRList() {
             <StatTile label="Ready to merge" value={stats.allTrusted} sub="merge requests with nothing to judge" />
           </div>
 
-          <div className="grid-2">
+          <div className="grid-2 equal">
             <section className="card">
               <div className="section-title">
                 <h2>Judge or trust</h2>
@@ -248,7 +280,7 @@ export default function MRList() {
                 <h2>Where judgment is needed</h2>
                 <p>merge requests in which each artifact goes to Judge</p>
               </div>
-              <BarList items={stats.byArtifact} max={Math.max(1, stats.analysed)} />
+              <ColumnChart items={stats.byArtifact} max={Math.max(1, stats.analysed)} />
             </section>
           </div>
 
@@ -275,6 +307,7 @@ export default function MRList() {
               <thead>
                 <tr>
                   <th>Merge request</th>
+                  <th>Received</th>
                   <th>Decision per artifact</th>
                   <th>Judge / trust</th>
                   <th>Findings</th>
@@ -284,7 +317,7 @@ export default function MRList() {
               <tbody>
                 {visible.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="muted">
+                    <td colSpan={6} className="muted">
                       Nothing matches this filter.
                     </td>
                   </tr>
@@ -308,6 +341,9 @@ export default function MRList() {
                             m.id
                           )}
                         </div>
+                      </td>
+                      <td style={{ verticalAlign: "middle", whiteSpace: "nowrap" }} className="small soft">
+                        {formatDate(m.created_at)}
                       </td>
                       <td style={{ verticalAlign: "middle" }}>
                         <VerdictStrip verdicts={c?.verdicts} />
@@ -334,7 +370,7 @@ export default function MRList() {
                         )}
                       </td>
                       <td style={{ verticalAlign: "middle" }}>
-                        <StatusChip status={m.status} error={m.error} />
+                        <StatusChip status={m.status} error={m.error} duration={m.duration} />
                       </td>
                     </tr>
                   );

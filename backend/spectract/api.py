@@ -307,10 +307,23 @@ def list_mrs(request: Request, project: str | None = None) -> list[dict]:
         reviews = {}
         for r in db.query(ReviewRow).filter(ReviewRow.user_id == user.id).all():
             reviews[r.mr_id] = reviews.get(r.mr_id, 0) + 1
-        rows.sort(key=lambda r: (r.source != "github", -(r.created_at.timestamp() if r.created_at else 0), r.id))
+        # first come, first shown: oldest merge request at the top
+        rows.sort(key=lambda r: (r.created_at.timestamp() if r.created_at else 0, r.id))
         return [{"id": r.id, "title": r.title, "status": r.status, "error": r.error,
-                 "analyzed_at": r.analyzed_at, "counts": _counts(r.report_json), "reviews": reviews.get(r.id, 0),
+                 "created_at": r.created_at, "analyzed_at": r.analyzed_at, "duration": _duration(r.report_json),
+                 "counts": _counts(r.report_json), "reviews": reviews.get(r.id, 0),
                  **_source(r)} for r in rows]
+
+
+def _duration(report_json: str | None) -> float | None:
+    """How long the last analysis took, in seconds (sum of the pipeline step timings)."""
+    if not report_json:
+        return None
+    try:
+        timings = json.loads(report_json).get("timings") or {}
+        return round(sum(float(v) for v in timings.values()), 1) if timings else None
+    except (ValueError, TypeError, AttributeError):
+        return None
 
 
 def _source(r: MergeRequestRow) -> dict:

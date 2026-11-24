@@ -93,7 +93,9 @@ export interface MRSummary extends PRSource {
   title: string;
   status: string;
   error: string | null;
+  created_at: string | null;
   analyzed_at: string | null;
+  duration: number | null;
   counts: Record<string, { judge: number; trust: number }>;
   reviews: number;
 }

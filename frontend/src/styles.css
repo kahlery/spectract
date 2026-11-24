@@ -76,7 +76,7 @@
 }
 
 * { box-sizing: border-box; }
-html, body { background: var(--page); }
+html, body { background: var(--page); overscroll-behavior-y: none; }
 body {
   margin: 0;
   color: var(--ink);
@@ -318,8 +318,8 @@ pre.code { background: var(--code-bg); border: 1px solid var(--ix-weak-bdr); bor
 .heat-cell { height: 30px; border-radius: 2px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; cursor: default; }
 .skeleton { border-radius: var(--radius); background: linear-gradient(90deg, var(--ix-color-3) 25%, var(--ix-color-2) 50%, var(--ix-color-3) 75%); background-size: 200% 100%; animation: shimmer 1.4s infinite; }
 @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
-.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: var(--gap); align-items: start; }
-.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--gap); align-items: start; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: var(--gap); align-items: stretch; }
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--gap); align-items: stretch; }
 .section-title { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
 .section-title p { color: var(--ink-3); font-size: 12px; }
 .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 400; padding: var(--pad-y-sm) var(--pad-x-sm); border-radius: var(--pill); background: var(--ix-color-1); border: 1px solid var(--ix-soft-bdr); color: var(--ink-2); white-space: nowrap; }
@@ -445,3 +445,13 @@ button.danger.primary:disabled, button.danger.primary:disabled:hover { backgroun
 .mr-description-body code { background: var(--ix-color-2); border-radius: 2px; padding: 0 4px; font-size: 12.5px; }
 .mr-description-body.clipped { -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent); mask-image: linear-gradient(to bottom, #000 70%, transparent); }
 .mr-description .linklike { align-self: flex-start; }
+
+/* compact column chart (e.g. "Where judgment is needed") */
+.colchart { display: grid; gap: 10px; align-items: end; }
+.colchart-col { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; cursor: default; }
+.colchart-value { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.colchart-track { width: 100%; max-width: 44px; background: var(--ix-color-3); border-radius: var(--radius-sm); display: flex; align-items: flex-end; overflow: hidden; }
+.colchart-fill { display: block; width: 100%; border-radius: var(--radius-sm) var(--radius-sm) 0 0; }
+.colchart-label { font-size: 12px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+/* the two overview cards on the merge request page share one height */
+.grid-2.equal { align-items: stretch; }

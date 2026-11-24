@@ -202,6 +202,35 @@ export function BarList({
   );
 }
 
+// --------------------------------------------------------------------- column chart
+/** Compact vertical columns: value on top, short label below. Fixed height, so it lines up with a short card. */
+export function ColumnChart({
+  items,
+  max,
+  height = 72,
+}: {
+  items: { label: string; short?: string; value: number; color?: string; sub?: string }[];
+  max?: number;
+  height?: number;
+}) {
+  const { bind, node } = useTooltip();
+  const m = max ?? Math.max(1, ...items.map((i) => i.value));
+  return (
+    <div className="colchart" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
+      {items.map((i) => (
+        <div key={i.label} className="colchart-col" {...bind(`${i.label}: ${i.value}${i.sub ? ` · ${i.sub}` : ""}`)}>
+          <span className="colchart-value">{i.value}</span>
+          <span className="colchart-track" style={{ height }}>
+            <span className="colchart-fill" style={{ height: `${(i.value / m) * 100}%`, background: i.color ?? C.series[0] }} />
+          </span>
+          <span className="colchart-label" title={i.label}>{i.short ?? i.label}</span>
+        </div>
+      ))}
+      {node}
+    </div>
+  );
+}
+
 // --------------------------------------------------------------------- heatmap
 export function Heatmap({
   rows,
