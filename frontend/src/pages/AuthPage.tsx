@@ -49,7 +49,7 @@ export default function AuthPage({ onSignedIn }: { onSignedIn: (u: User) => void
   };
 
   return (
-    <main className="landing">
+    <main className="landing auth-landing">
       <div className="auth-card">
         <img src="/icon.svg" alt="" width={48} height={48} />
         <div>
@@ -106,7 +106,7 @@ export default function AuthPage({ onSignedIn }: { onSignedIn: (u: User) => void
             className="primary"
             type="submit"
             disabled={busy || (mode === "signup" && inviteRequired && !invite.trim())}
-            style={{ justifyContent: "center", marginTop: 6, width: "100%" }}
+            style={{ justifyContent: "center", marginTop: 20, width: "100%" }}
           >
             {busy ? "One moment…" : mode === "login" ? "Sign in" : "Create account"}
           </button>

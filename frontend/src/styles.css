@@ -402,3 +402,7 @@ a.nav-toggle:hover { text-decoration: none; }
 .suggest-tag { margin-left: 8px; font-size: 11px; color: var(--ink-2); background: var(--ix-color-2); border: 1px solid var(--ix-weak-bdr); border-radius: var(--pill); padding: 0 7px; }
 .suggest-sub { font-size: 12px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .suggest-empty { font-size: 12px; color: var(--ink-3); padding: 10px 12px; }
+
+/* sign-in / sign-up: the card sits in the middle of the viewport */
+.auth-landing { display: flex; align-items: center; justify-content: center; padding-block: 32px; }
+.auth-landing .auth-card { width: 100%; }
