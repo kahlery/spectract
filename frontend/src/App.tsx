@@ -90,7 +90,10 @@ export default function App() {
         <div className="column">
           <a href="#/mrs" className="brand">
             <img src="/icon.svg" alt="" width={22} height={22} />
-            <span>spectract</span>
+            <span className="brand-text">
+              <span className="brand-name">spectract</span>
+              <span className="brand-sub">for Siemens AG</span>
+            </span>
           </a>
           <nav className="nav">
             <a href="#/mrs" className={section === "mrs" ? "active" : ""}>

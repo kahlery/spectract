@@ -406,3 +406,15 @@ a.nav-toggle:hover { text-decoration: none; }
 /* sign-in / sign-up: the card sits in the middle of the viewport */
 .auth-landing { display: flex; align-items: center; justify-content: center; padding-block: 32px; }
 .auth-landing .auth-card { width: 100%; }
+.brand-text { display: inline-flex; flex-direction: column; line-height: 1.1; }
+.brand-name { font-weight: 700; font-size: 16px; }
+.brand-sub { font-weight: 400; font-size: 10px; color: var(--ink-3); letter-spacing: 0.02em; margin-top: 1px; }
+/* password input with a show/hide toggle inside it */
+.password-field { position: relative; display: block; }
+.password-field input { width: 100%; padding-right: 44px; }
+.password-toggle {
+  position: absolute; right: 1px; top: 1px; bottom: 1px; width: 40px; min-height: 0; padding: 0; justify-content: center;
+  background: transparent; border: 0; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; color: var(--ink-2);
+}
+.password-toggle:hover { background: var(--ix-ghost-hover); color: var(--ink); }
+.password-toggle[aria-pressed="true"] { color: var(--ix-primary); }
