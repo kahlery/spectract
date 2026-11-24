@@ -202,3 +202,38 @@ def to_markdown(r: dict) -> str:
         out.append(f"| {row['bundle']} | {', '.join(row['defective']) or '—'} | " + " | ".join(cells) + " |")
     out += ["", "✔ = all defective artifacts judged (or, for a correct MR, nothing judged); nJ = number of artifacts sent to Judge."]
     return "\n".join(out)
+
+
+def live_evaluation(items: list[dict]) -> dict:
+    """Score stored analyses against human-confirmed answer keys (real pull requests, no re-run).
+
+    items: {"id", "title", "report_json", "bundle_path", "truth": {defective, defect_type, description}}
+    """
+    from .models import CheckReport
+    from .recommend import recommend
+
+    profiles = list(load_profiles())
+    rows = []
+    for it in items:
+        report = CheckReport.model_validate_json(it["report_json"])
+        methods: dict[str, dict[str, str]] = {}
+        for p in profiles:
+            methods[p] = {v.artifact.value: v.decision for v in decide(report, p).verdicts}
+        try:  # the baseline needs the agent's own test report; GitHub pull requests usually have none
+            if (load_bundle(it["bundle_path"]).meta.get("agent_report") or {}):
+                methods["trust_if_tests_pass"] = _trust_if_tests_pass(Path(it["bundle_path"]))
+        except Exception:  # noqa: BLE001 - bundle gone: score without the baseline
+            pass
+        findings_per_artifact: dict[str, int] = defaultdict(int)
+        for f in report.findings:
+            findings_per_artifact[f.artifact.value] += 1
+        truth = it["truth"]
+        rows.append({"bundle": it["id"], "title": it.get("title", ""), "task": it["id"], "variant": "real",
+                     "defect_type": truth["defect_type"], "defective": truth["defective"],
+                     "description": truth.get("description", ""), "methods": methods,
+                     "findings_per_artifact": dict(findings_per_artifact), "llm": report.llm_provider})
+    method_names = profiles + (["trust_if_tests_pass"] if any("trust_if_tests_pass" in r["methods"] for r in rows) else [])
+    scores = {m: _score(rows, m) for m in method_names}
+    return {"bundles": len(rows), "profiles": profiles, "scores": scores, "rows": rows,
+            "defective_merge_requests": sum(1 for r in rows if r["defective"]),
+            "recommendation": recommend(scores, profiles)}

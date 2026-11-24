@@ -107,6 +107,7 @@ export interface MRDetail extends PRSource {
   status: string;
   error: string | null;
   analysis: Analysis | null;
+  answer_key?: AnswerKey | null;
 }
 
 export interface Settings {
@@ -170,7 +171,50 @@ export interface Score {
   kpi4_detection_rate: number | null;
 }
 
+export interface KpiTarget {
+  kpi: string;
+  label: string;
+  profile: string | null;
+  kickoff: string;
+  suggested: string;
+  value: string;
+  met: boolean | null;
+  why: string;
+}
+
+export interface Recommendation {
+  profile: string | null;
+  reason: string;
+  miss_cost?: number;
+  costs: Record<string, number>;
+  targets: KpiTarget[];
+}
+
+export interface AnswerKey {
+  defective: string[];
+  defect_type: string;
+  description: string;
+  status: "proposed" | "confirmed" | "test_set";
+  editable: boolean;
+  evidence?: { artifact: string; quote: string; reason: string }[];
+  dropped_without_quote?: number;
+  model?: string | null;
+  confirmed_by?: string;
+}
+
+export interface LiveEval {
+  bundles: number;
+  defective_merge_requests: number;
+  profiles: string[];
+  scores: Record<string, Score>;
+  rows: { bundle: string; title: string; defect_type: string; defective: string[]; description: string; methods: Record<string, Record<string, Decision>> }[];
+  recommendation: Recommendation;
+  proposed_waiting: number;
+  unlabelled: number;
+}
+
 export interface EvalResult {
+  recommendation?: Recommendation;
   generated_at: string;
   bundles: number;
   llm: string;

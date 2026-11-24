@@ -503,3 +503,11 @@ button.danger.primary:disabled, button.danger.primary:disabled:hover { backgroun
 .queue-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: var(--ix-color-1); border: 1px solid var(--ix-weak-bdr); border-radius: var(--radius); padding: 8px 12px; }
 .queue-bar .chip.ok .dot, .queue-bar .chip .dot { color: inherit; }
 @media (max-width: 640px) { .queue-bar .spacer { flex-basis: 100%; height: 0; } }
+
+/* answer key card on the review page */
+.answer-key h3 { font-size: 14px; }
+.ak-artifacts { display: flex; flex-wrap: wrap; gap: 6px; }
+.ak-artifact { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--ix-std-bdr); border-radius: var(--radius-sm); font-size: 13px; cursor: pointer; background: var(--ix-color-1); }
+.ak-artifact.on { border-color: var(--ix-critical); background: var(--judge-bg); color: var(--ix-critical); font-weight: 700; }
+.rec-profile { color: var(--ix-primary); }
+.rec-table td { vertical-align: middle; }

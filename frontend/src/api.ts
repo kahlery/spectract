@@ -1,4 +1,4 @@
-import type { Artifacts, EvalResult, MRDetail, MRSummary, Profile, Project, Repo, Settings } from "./types";
+import type { AnswerKey, Artifacts, EvalResult, LiveEval, MRDetail, MRSummary, Profile, Project, Repo, Settings } from "./types";
 
 export class AuthError extends Error {}
 
@@ -85,6 +85,11 @@ export const api = {
   review: (id: string, body: unknown) =>
     req<{ id: number }>(`/api/mrs/${encodeURIComponent(id)}/reviews`, { method: "POST", body: JSON.stringify(body) }),
   evaluation: () => req<EvalResult>("/api/eval"),
+  liveEvaluation: (project?: string) => req<LiveEval>(`/api/eval/live${project ? `?project=${encodeURIComponent(project)}` : ""}`),
+  proposeAnswerKey: (id: string) => req<AnswerKey>(`/api/mrs/${encodeURIComponent(id)}/answer-key/propose`, { method: "POST" }),
+  confirmAnswerKey: (id: string, key: { defective: string[]; defect_type: string; description: string }) =>
+    req<AnswerKey>(`/api/mrs/${encodeURIComponent(id)}/answer-key`, { method: "PUT", body: JSON.stringify(key) }),
+  clearAnswerKey: (id: string) => req<{ answer_key: null }>(`/api/mrs/${encodeURIComponent(id)}/answer-key`, { method: "DELETE" }),
   reviewSummary: () =>
     req<{
       total: number;

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
-import type { Analysis, Artifacts, MRDetail, Profile, Verdict } from "../types";
+import type { Analysis, AnswerKey, Artifacts, MRDetail, Profile, Verdict } from "../types";
 import Overview from "../components/Overview";
 import { useUser } from "../auth";
 import { Skeleton, VerdictStrip } from "../components/charts";
@@ -121,6 +121,7 @@ export default function Review({ id }: { id: string }) {
       </div>
 
       {artifacts && <MRDescription text={artifacts.texts.mr ?? ""} title={detail.title} />}
+      <AnswerKeyCard id={id} answerKey={detail.answer_key ?? null} analysed={detail.status === "done"} onChange={() => setTick((t) => t + 1)} />
 
       {detail.status !== "done" && (
         <div className="card muted">
@@ -649,4 +650,180 @@ function inline(text: string): (string | JSX.Element)[] {
   }
   if (last < text.length) out.push(text.slice(last));
   return out;
+}
+
+const DECIDED = ["specification", "plan", "tasks", "code", "tests", "test_results", "documentation"];
+const DEFECT_TYPES: Record<string, string> = {
+  none: "No defect",
+  business_rule: "Misread business rule",
+  ambiguous_spec: "Ambiguous specification",
+  weak_test: "Weak tests",
+  anti_pattern: "AI anti-pattern",
+  regression: "Broken earlier requirement",
+  code_bug: "Code bug",
+  doc_error: "Documentation error",
+  scope_creep: "Scope creep",
+  false_report: "False test report",
+  other: "Other",
+};
+
+/**
+ * The answer key the evaluation scores Spectract against. The user's LLM proposes it (every defect quoted from
+ * the artifacts); only a human-confirmed key counts, so AI never grades AI on its own.
+ */
+function AnswerKeyCard({ id, answerKey, analysed, onChange }: { id: string; answerKey: AnswerKey | null; analysed: boolean; onChange: () => void }) {
+  const [editing, setEditing] = useState(false);
+  const [defective, setDefective] = useState<string[]>(answerKey?.defective ?? []);
+  const [type, setType] = useState(answerKey?.defect_type ?? "none");
+  const [desc, setDesc] = useState(answerKey?.description ?? "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    setDefective(answerKey?.defective ?? []);
+    setType(answerKey?.defect_type ?? "none");
+    setDesc(answerKey?.description ?? "");
+  }, [answerKey]);
+
+  const run = async (fn: () => Promise<unknown>) => {
+    setBusy(true);
+    setError("");
+    try {
+      await fn();
+      setEditing(false);
+      onChange();
+    } catch (e) {
+      setError(String(e).replace(/^Error: \d+: /, ""));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const toggle = (a: string) => setDefective((d) => (d.includes(a) ? d.filter((x) => x !== a) : [...d, a]));
+  const confirm = () => run(() => api.confirmAnswerKey(id, { defective, defect_type: defective.length ? (type === "none" ? "other" : type) : "none", description: desc }));
+
+  if (answerKey?.status === "test_set")
+    return (
+      <section className="card answer-key">
+        <div className="row">
+          <h3>Answer key</h3>
+          <span className="chip">from the planted test set</span>
+        </div>
+        <AnswerSummary k={answerKey} />
+      </section>
+    );
+
+  const showForm = editing || answerKey?.status === "proposed";
+  return (
+    <section className="card answer-key stack-sm">
+      <div className="row">
+        <h3>Answer key</h3>
+        {answerKey?.status === "confirmed" && <span className="chip ok">confirmed{answerKey.confirmed_by ? ` by ${answerKey.confirmed_by}` : ""}</span>}
+        {answerKey?.status === "proposed" && <span className="chip warn">proposed by {answerKey.model ?? "your LLM"} · check and confirm</span>}
+        <span className="spacer" />
+        {!answerKey && !editing && (
+          <>
+            <button onClick={() => setEditing(true)} disabled={busy}>
+              Label manually
+            </button>
+            <button className="primary" disabled={busy || !analysed} onClick={() => run(() => api.proposeAnswerKey(id))} title={analysed ? "" : "Analyse this merge request first"}>
+              {busy ? "Asking your LLM…" : "Propose with LLM"}
+            </button>
+          </>
+        )}
+        {answerKey?.status === "confirmed" && !editing && (
+          <button onClick={() => setEditing(true)} disabled={busy}>
+            Edit
+          </button>
+        )}
+      </div>
+      {!answerKey && !editing && (
+        <p className="soft small">
+          Which artifacts of this pull request are really defective? Your LLM drafts the answer, quoting each defect; you confirm or correct it.
+          Confirmed pull requests count in the Evaluation and set the recommended profile and KPI targets.
+        </p>
+      )}
+      {answerKey?.status === "confirmed" && !editing && <AnswerSummary k={answerKey} />}
+      {showForm && (
+        <>
+          <div className="small muted">Defective artifacts (none checked = this pull request is correct)</div>
+          <div className="ak-artifacts">
+            {DECIDED.map((a) => (
+              <label key={a} className={`ak-artifact${defective.includes(a) ? " on" : ""}`}>
+                <input type="checkbox" checked={defective.includes(a)} onChange={() => toggle(a)} />
+                {ARTIFACT_LABEL[a]}
+              </label>
+            ))}
+          </div>
+          <div className="row">
+            <select value={defective.length ? type : "none"} onChange={(e) => setType(e.target.value)} disabled={!defective.length} aria-label="Defect type">
+              {Object.entries(DEFECT_TYPES)
+                .filter(([k]) => (defective.length ? k !== "none" : k === "none"))
+                .map(([k, label]) => (
+                  <option key={k} value={k}>
+                    {label}
+                  </option>
+                ))}
+            </select>
+            <input style={{ flex: 1, minWidth: 220 }} value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="What is wrong, in one sentence" />
+          </div>
+          {(answerKey?.evidence?.length ?? 0) > 0 && (
+            <div className="stack-sm">
+              <div className="small muted">Evidence quoted by the LLM</div>
+              {answerKey!.evidence!.map((e, i) => (
+                <div key={i} className="finding">
+                  <b>{ARTIFACT_LABEL[e.artifact] ?? e.artifact}</b> · <span className="soft">{e.reason}</span>
+                  <div className="quote">{e.quote}</div>
+                </div>
+              ))}
+              {(answerKey?.dropped_without_quote ?? 0) > 0 && (
+                <div className="muted small">{answerKey!.dropped_without_quote} proposed defect(s) dropped: their quote was not found in the pull request.</div>
+              )}
+            </div>
+          )}
+          <div className="row">
+            <button className="primary" onClick={confirm} disabled={busy}>
+              Confirm answer key
+            </button>
+            {answerKey?.status === "proposed" && (
+              <button onClick={() => run(() => api.proposeAnswerKey(id))} disabled={busy}>
+                Propose again
+              </button>
+            )}
+            {editing && (
+              <button onClick={() => setEditing(false)} disabled={busy}>
+                Cancel
+              </button>
+            )}
+            {answerKey && (
+              <button className="linklike small" onClick={() => run(() => api.clearAnswerKey(id))} disabled={busy}>
+                Discard
+              </button>
+            )}
+          </div>
+        </>
+      )}
+      {error && <span className="status-chip error">{error}</span>}
+    </section>
+  );
+}
+
+function AnswerSummary({ k }: { k: AnswerKey }) {
+  return (
+    <div className="stack-sm">
+      <div>
+        {k.defective.length === 0 ? (
+          <span className="badge trust">No defect</span>
+        ) : (
+          <span className="row" style={{ gap: 6 }}>
+            <span className="badge judge">{DEFECT_TYPES[k.defect_type] ?? k.defect_type}</span>
+            {k.defective.map((a) => (
+              <span key={a} className="kind">
+                {ARTIFACT_LABEL[a] ?? a}
+              </span>
+            ))}
+          </span>
+        )}
+      </div>
+      {k.description && <p className="soft small">{k.description}</p>}
+    </div>
+  );
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
-import type { EvalResult, Profile } from "../types";
+import type { EvalResult, LiveEval, Profile, Recommendation } from "../types";
 import { ARTIFACT_LABEL } from "../components/common";
 import { BarList, C, Heatmap, Legend, Scatter, Skeleton, StackedBar, StatTile, VerdictStrip, useTooltip } from "../components/charts";
 import { useProject } from "../project";
@@ -117,8 +117,8 @@ function ProjectInsights({ project }: { project: Project }) {
         <div>
           <h1>{project.name}</h1>
           <p className="muted title-sub">
-            Project insights across {done.length} analysed pull request{done.length === 1 ? "" : "s"}. A real repository has no answer key, so this
-            shows where judgment is needed rather than accuracy; the accuracy evaluation lives under the Demo project.
+            Project insights across {done.length} analysed pull request{done.length === 1 ? "" : "s"}. Accuracy is measured on the pull requests
+            whose answer key you confirmed: open a pull request, let your LLM propose the answer key, then confirm or correct it.
           </p>
         </div>
         <div className="spacer" />
@@ -130,6 +130,8 @@ function ProjectInsights({ project }: { project: Project }) {
           ))}
         </div>
       </div>
+
+      <LiveEvaluation project={project.id} />
 
       {done.length === 0 ? (
         <div className="card soft">No analysed pull requests yet. They appear here as soon as the first one is analysed.</div>
@@ -257,6 +259,8 @@ function DemoEvaluation() {
           known by construction. Checks: {data.llm === "none" ? "deterministic only" : data.llm}. Run {data.generated_at}.
         </p>
       </div>
+
+      {data.recommendation && <RecommendationCard rec={data.recommendation} />}
 
       <div className="kpis">
         <StatTile
@@ -501,5 +505,138 @@ function ReviewStudy({ reviews }: { reviews: ReviewSummary | null }) {
         </div>
       )}
     </section>
+  );
+}
+
+const pct = (x: number) => `${Math.round(x * 100)} %`;
+
+/** Recommended profile and KPI targets, derived from the scores (never typed in by hand). */
+function RecommendationCard({ rec, note }: { rec: Recommendation; note?: string }) {
+  if (!rec.profile) return null;
+  return (
+    <section className="card stack recommendation">
+      <div className="section-title" style={{ marginBottom: 0 }}>
+        <h2>
+          Recommended profile: <span className="rec-profile">{METHOD_LABEL[rec.profile] ?? rec.profile}</span>
+        </h2>
+        <p>{rec.reason}</p>
+      </div>
+      <div className="table-wrap">
+        <table className="stack-mobile rec-table">
+          <thead>
+            <tr>
+              <th>KPI</th>
+              <th>Kick-off target</th>
+              <th>Suggested target</th>
+              <th>Result</th>
+              <th>Why this target</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rec.targets.map((t) => (
+              <tr key={t.kpi}>
+                <td>
+                  <b>{t.kpi.toUpperCase().replace("KPI", "KPI ")}</b> · {t.label}
+                </td>
+                <td className="soft small">{t.kickoff}</td>
+                <td>
+                  <b>{t.suggested}</b>
+                </td>
+                <td>
+                  {t.met === null ? (
+                    <span className="muted small">{t.value}</span>
+                  ) : (
+                    <span className={`status-chip ${t.met ? "ok" : "error"}`}>
+                      {t.met ? "met" : "not met"} · {t.value}
+                    </span>
+                  )}
+                </td>
+                <td className="soft small">{t.why}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="muted small">
+        {note ?? "Targets are derived from these results: the recommended profile’s result minus a margin for unseen code, rounded to 5 %."}
+      </p>
+    </section>
+  );
+}
+
+/** Accuracy on the user's own pull requests with a human-confirmed answer key. */
+function LiveEvaluation({ project }: { project: string }) {
+  const [live, setLive] = useState<LiveEval | null>(null);
+  useEffect(() => {
+    setLive(null);
+    api.liveEvaluation(project).then(setLive).catch(() => setLive(null));
+  }, [project]);
+  if (!live) return null;
+  if (live.bundles === 0)
+    return (
+      <section className="card stack">
+        <h2>Accuracy on your pull requests</h2>
+        <p className="soft">
+          No confirmed answer keys yet. Open an analysed pull request, choose <b>Propose with LLM</b> under <i>Answer key</i>, then confirm or correct
+          it. Confirmed pull requests are scored here, and the recommended profile and KPI targets follow from them.
+        </p>
+        <div className="row">
+          <span className="chip">{live.unlabelled} analysed, not labelled</span>
+          {live.proposed_waiting > 0 && <span className="chip warn">{live.proposed_waiting} proposal(s) waiting for you</span>}
+        </div>
+      </section>
+    );
+  const methods = Object.keys(live.scores);
+  return (
+    <>
+      <section className="card stack">
+        <div className="section-title" style={{ marginBottom: 0 }}>
+          <h2>Accuracy on your pull requests</h2>
+          <p>
+            {live.bundles} pull request{live.bundles === 1 ? "" : "s"} with a confirmed answer key, {live.defective_merge_requests} of them defective
+            {live.proposed_waiting > 0 ? ` · ${live.proposed_waiting} proposal(s) still to confirm` : ""}
+          </p>
+        </div>
+        <div className="table-wrap">
+          <table className="stack-mobile">
+            <thead>
+              <tr>
+                <th>Method</th>
+                <th>Missed defects</th>
+                <th>False alarms</th>
+                <th>Artifacts trusted</th>
+              </tr>
+            </thead>
+            <tbody>
+              {methods.map((m) => {
+                const s = live.scores[m];
+                return (
+                  <tr key={m}>
+                    <td>
+                      <b>{METHOD_LABEL[m] ?? m}</b>
+                    </td>
+                    <td>
+                      {s.missed_defects} / {s.defective_artifacts} ({pct(s.miss_rate)})
+                    </td>
+                    <td>
+                      {s.false_alarms} / {s.clean_artifacts} ({pct(s.false_alarm_rate)})
+                    </td>
+                    <td>{pct(s.trust_rate)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <RecommendationCard
+        rec={live.recommendation}
+        note={
+          live.bundles < 10
+            ? `Only ${live.bundles} labelled pull request(s): treat these targets as a first estimate and label more for a stable recommendation.`
+            : undefined
+        }
+      />
+    </>
   );
 }

@@ -68,6 +68,9 @@ class MergeRequestRow(Base):
     head_sha: Mapped[str | None] = mapped_column(String(64), nullable=True)
     pr_state: Mapped[str | None] = mapped_column(String(20), nullable=True)
     pr_created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)  # opened on GitHub
+    # answer key for the evaluation: proposed by an LLM, confirmed by a human (only confirmed keys are scored)
+    truth_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    truth_status: Mapped[str | None] = mapped_column(String(20), nullable=True)  # proposed | confirmed
     owner_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)  # None = shared demo
 
 

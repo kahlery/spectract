@@ -340,7 +340,84 @@ def get_mr(mr_id: str, request: Request, profile: str = "balanced") -> dict:
     if row.report_json:
         analysis = decide(CheckReport.model_validate_json(row.report_json), profile).model_dump(mode="json")
     return {"id": row.id, "title": row.title, "status": row.status, "error": row.error, "analysis": analysis,
-            **_source(row)}
+            "answer_key": _answer_key(row), **_source(row)}
+
+
+def _answer_key(row: MergeRequestRow) -> dict | None:
+    """The merge request's answer key: from the planted test set (read-only) or proposed/confirmed in the UI."""
+    if row.truth_json:
+        return {**json.loads(row.truth_json), "status": row.truth_status, "editable": row.owner_id is not None}
+    truth_file = Path(row.bundle_path) / "ground_truth.yaml"
+    if row.owner_id is None and truth_file.exists():
+        import yaml
+
+        t = yaml.safe_load(truth_file.read_text()) or {}
+        return {"defective": t.get("defective", []), "defect_type": t.get("defect_type", "none"),
+                "description": t.get("description", ""), "status": "test_set", "editable": False}
+    return None
+
+
+def _own_mr(db, mr_id: str, user: UserRow) -> MergeRequestRow:
+    row = db.get(MergeRequestRow, mr_id)
+    if row is None or row.owner_id != user.id:
+        raise HTTPException(404, "merge request not found in your workspace")
+    return row
+
+
+@app.post("/api/mrs/{mr_id}/answer-key/propose")
+def propose_answer_key(mr_id: str, request: Request) -> dict:
+    """Ask the user's LLM to draft the answer key. It stays a proposal until a human confirms it."""
+    from .labeling import propose_answer_key as propose
+    from .llm.base import get_llm_for_user
+
+    user = me(request)
+    with session() as db:
+        row = _own_mr(db, mr_id, user)
+        path = row.bundle_path
+    llm = get_llm_for_user(user.id)
+    if llm is None:
+        raise HTTPException(400, "Add your LLM key in Settings first.")
+    try:
+        key = propose(load_bundle(path), llm)
+    except Exception as exc:  # noqa: BLE001 - shown to the user
+        raise HTTPException(502, f"The LLM could not propose an answer key: {str(exc)[:300]}") from exc
+    with session() as db:
+        row = _own_mr(db, mr_id, user)
+        row.truth_json, row.truth_status = json.dumps(key), "proposed"
+        db.commit()
+        return _answer_key(row)
+
+
+class AnswerKeyIn(BaseModel):
+    defective: list[str]
+    defect_type: str
+    description: str = ""
+
+
+@app.put("/api/mrs/{mr_id}/answer-key")
+def confirm_answer_key(mr_id: str, body: AnswerKeyIn, request: Request) -> dict:
+    """A human confirms (or edits and confirms) the answer key; only confirmed keys count in the evaluation."""
+    from .labeling import clean_answer_key
+
+    user = me(request)
+    with session() as db:
+        row = _own_mr(db, mr_id, user)
+        previous = json.loads(row.truth_json) if row.truth_json else {}
+        key = {**clean_answer_key(body.model_dump()), "evidence": previous.get("evidence", []),
+               "proposed_by": previous.get("model"), "confirmed_by": user.email}
+        row.truth_json, row.truth_status = json.dumps(key), "confirmed"
+        db.commit()
+        return _answer_key(row)
+
+
+@app.delete("/api/mrs/{mr_id}/answer-key")
+def clear_answer_key(mr_id: str, request: Request) -> dict:
+    user = me(request)
+    with session() as db:
+        row = _own_mr(db, mr_id, user)
+        row.truth_json, row.truth_status = None, None
+        db.commit()
+    return {"answer_key": None}
 
 
 @app.get("/api/mrs/{mr_id}/artifacts")
@@ -792,7 +869,29 @@ def get_eval() -> dict:
         raise HTTPException(404, "no evaluation yet; run `spectract evaluate`")
     data = json.loads(path.read_text())
     data.pop("markdown", None)
+    from .recommend import recommend
+
+    data["recommendation"] = recommend(data.get("scores", {}), data.get("profiles", []))
     return data
+
+
+@app.get("/api/eval/live")
+def get_live_eval(request: Request, project: str | None = None) -> dict:
+    """Evaluation on the user's own analysed pull requests that have a human-confirmed answer key."""
+    from .evaluation import live_evaluation
+
+    user = me(request)
+    with session() as db:
+        rows = _scoped(db.query(MergeRequestRow), user, project).filter(
+            MergeRequestRow.truth_status == "confirmed", MergeRequestRow.report_json.isnot(None)).all()
+        items = [{"id": r.id, "title": r.title, "report_json": r.report_json, "bundle_path": r.bundle_path,
+                  "truth": json.loads(r.truth_json)} for r in rows]
+        pending = _scoped(db.query(MergeRequestRow), user, project).filter(
+            MergeRequestRow.truth_status == "proposed").count()
+        unlabelled = _scoped(db.query(MergeRequestRow), user, project).filter(
+            MergeRequestRow.status == "done", MergeRequestRow.truth_status.is_(None),
+            MergeRequestRow.owner_id == user.id).count()
+    return {**live_evaluation(items), "proposed_waiting": pending, "unlabelled": unlabelled}
 
 
 # --------------------------------------------------------------------------- the UI (single-service deploy)

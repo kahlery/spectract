@@ -306,3 +306,72 @@ def test_saving_a_key_requeues_shared_demo_and_queue_controls(monkeypatch):
         with session() as db:
             db.query(MergeRequestRow).filter(MergeRequestRow.id.in_(["demo-waiting-1", f"mine-waiting-{uid}"])).delete()
             db.commit()
+
+
+def test_recommendation_from_planted_scores():
+    from spectract.recommend import recommend
+
+    def sc(missed, fa, defective=31, clean=165, k4=1.0):
+        return {"missed_defects": missed, "false_alarms": fa, "defective_artifacts": defective, "clean_artifacts": clean,
+                "miss_rate": missed / defective, "trust_rate": (missed + clean - fa) / (defective + clean),
+                "kpi4_detection_rate": k4}
+
+    scores = {"strict": sc(0, 82), "balanced": sc(1, 8), "lean": sc(2, 4), "trust_if_tests_pass": sc(31, 0, k4=0.0)}
+    r = recommend(scores, ["strict", "balanced", "lean"])
+    assert r["profile"] == "balanced" and r["costs"] == {"strict": 82, "balanced": 18, "lean": 24}
+    t = {x["kpi"]: x for x in r["targets"]}
+    assert t["kpi1"]["suggested"].startswith("≤ 10 %") and t["kpi1"]["met"]
+    assert t["kpi2"]["suggested"] == "≥ 60 %" and t["kpi2"]["met"]
+    assert t["kpi4"]["suggested"] == "≥ 90 %"
+
+
+def test_answer_key_propose_confirm_and_live_evaluation(monkeypatch, tmp_path):
+    from spectract import auth
+    from spectract.bundle import load_bundle
+    from spectract.config import settings as cfg
+    from spectract.labeling import propose_answer_key
+    from spectract.pipeline import analyze
+
+    demo = sorted(cfg.dataset_dir.glob("T1-loyalty-discount__business_rule"))[0]
+
+    class FakeLLM:
+        name, check_model = "fake", "fake-model"
+
+        def structured(self, system, user, schema, model=None, purpose=""):
+            return {"defect_type": "business_rule", "description": "Silver discount misread.",
+                    "defects": [{"artifact": "code", "quote": "def loyalty_discount", "reason": "wrong rate"},
+                                {"artifact": "tests", "quote": "this text is not in the merge request", "reason": "x"}]}
+
+    key = propose_answer_key(load_bundle(demo), FakeLLM())
+    assert key["defective"] == ["code"] and key["dropped_without_quote"] == 1  # unquotable defect dropped
+
+    import shutil
+    bundle = cfg.data_dir / "bundles" / "answer-key-test"
+    if bundle.exists():
+        shutil.rmtree(bundle)
+    shutil.copytree(demo, bundle)
+    auth._attempts.clear()
+    with TestClient(app) as a:
+        _signup(a, "labeller@example.org")
+        uid = a.get("/api/auth/me").json()["id"]
+        report = analyze(bundle, llm=None, use_cache=False)
+        with session() as db:
+            db.add(MergeRequestRow(id=f"gh-label-{uid}", title="label me", bundle_path=str(bundle), owner_id=uid,
+                                   source="github", status="done", report_json=report.model_dump_json()))
+            db.commit()
+        from spectract.llm import base as llm_base
+        monkeypatch.setattr(llm_base, "get_llm_for_user", lambda user_id: FakeLLM())
+        proposed = a.post(f"/api/mrs/gh-label-{uid}/answer-key/propose").json()
+        assert proposed["status"] == "proposed" and proposed["defective"] == ["code"]
+        assert a.get("/api/eval/live").json()["bundles"] == 0  # a proposal alone does not count
+
+        confirmed = a.put(f"/api/mrs/gh-label-{uid}/answer-key",
+                          json={"defective": ["code", "tests"], "defect_type": "business_rule", "description": "ok"}).json()
+        assert confirmed["status"] == "confirmed" and confirmed["defective"] == ["code", "tests"]
+        live = a.get("/api/eval/live").json()
+        assert live["bundles"] == 1 and live["recommendation"]["profile"] in ("strict", "balanced", "lean")
+        assert set(live["scores"]) >= {"strict", "balanced", "lean"}
+        assert a.get(f"/api/mrs/T1-loyalty-discount__business_rule").json().get("answer_key", {}).get("status") in (None, "test_set")
+        with session() as db:
+            db.query(MergeRequestRow).filter(MergeRequestRow.id == f"gh-label-{uid}").delete()
+            db.commit()
