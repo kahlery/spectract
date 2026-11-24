@@ -113,7 +113,7 @@ export default function App() {
           <a
             href="#/settings"
             className={`nav-toggle ${llm?.has_key ? "on" : "missing"}`}
-            title={llm?.has_key ? `Merge requests are read by ${llm.check_model} (${llm.providers[llm.provider]?.label})` : "Add your OpenRouter or Claude key"}
+            title={llm?.has_key ? `Merge requests are read by ${llm.check_model} (${llm.providers[llm.provider]?.label})` : "Add your LLM key"}
             aria-label={llmLabel}
           >
             <span className="dot" />
@@ -127,7 +127,7 @@ export default function App() {
       {llm && !llm.has_key && (
         <div className="notice">
           <div className="column">
-            <span>Spectract reads every merge request with your own LLM. Add an OpenRouter or Claude key to start analysing.</span>
+            <span>Spectract reads every merge request with your own LLM. Add a key from OpenRouter, Claude, OpenAI, Gemini or another provider to start analysing.</span>
             <a href="#/settings">Add key</a>
           </div>
         </div>

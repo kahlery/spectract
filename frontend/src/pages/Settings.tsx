@@ -40,7 +40,7 @@ function LLMCard({ settings, onSaved }: { settings: SettingsT; onSaved: () => vo
   const [statusKind, setStatusKind] = useState<"info" | "ok" | "error">("info");
   const [busy, setBusy] = useState(false);
 
-  const switchProvider = (p: "openrouter" | "anthropic") => {
+  const switchProvider = (p: string) => {
     setProvider(p);
     setCheckModel(llm.providers[p].check_model);
     setLinkModel(llm.providers[p].link_model);
@@ -92,17 +92,17 @@ function LLMCard({ settings, onSaved }: { settings: SettingsT; onSaved: () => vo
       </div>
       <p className="soft">
         Spectract reads the requirements, specification, code, tests and documentation of every merge request with your own model.
-        Bring an OpenRouter or Claude key; analyses start as soon as one is saved. The AI can only raise concerns, never approve.
+        Bring a key from OpenRouter, Claude, OpenAI, Gemini, Mistral, Groq, DeepSeek, xAI or Together AI; analyses start as soon as one is saved. The AI can only raise concerns, never approve.
       </p>
       <div className="stack-sm">
         <div className="small muted">Provider</div>
-        <div className="segmented">
-          {(["openrouter", "anthropic"] as const).map((p) => (
-            <button key={p} className={provider === p ? "on" : ""} onClick={() => switchProvider(p)}>
-              {llm.providers[p].label}
-            </button>
+        <select value={provider} onChange={(e) => switchProvider(e.target.value)} style={{ maxWidth: 320, width: "100%" }} aria-label="Provider">
+          {Object.entries(llm.providers).map(([p, info]) => (
+            <option key={p} value={p}>
+              {info.label}
+            </option>
           ))}
-        </div>
+        </select>
       </div>
       <div className="stack-sm">
         <div className="small muted">
@@ -112,15 +112,13 @@ function LLMCard({ settings, onSaved }: { settings: SettingsT; onSaved: () => vo
         <div className="row">
           <SecretInput
             stored={keyStoredForProvider}
-            placeholder={provider === "openrouter" ? "sk-or-v1-…" : "sk-ant-…"}
+            placeholder={llm.providers[provider]?.key_prefix ?? "API key"}
             value={key}
             onChange={setKey}
           />
         </div>
         <div className="small muted">
-          {provider === "openrouter"
-            ? "Create one at openrouter.ai/keys. Models ending in :free cost nothing but are rate limited (about 50 requests per day without credits)."
-            : "Create one in the Claude Console (platform.claude.com) under API keys."}
+          {llm.providers[provider]?.help ?? ""}
         </div>
       </div>
       <div className="row" style={{ alignItems: "flex-start" }}>

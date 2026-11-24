@@ -470,14 +470,14 @@ def export_reviews(request: Request) -> str:
 # --------------------------------------------------------------------------- settings (bring your own key)
 class LLMSettingsIn(BaseModel):
     enabled: bool
-    provider: Literal["openrouter", "anthropic"]
+    provider: str
     check_model: str | None = None
     link_model: str | None = None
     api_key: str | None = None  # None keeps the stored key, "" removes it
 
 
 class LLMTestIn(BaseModel):
-    provider: Literal["openrouter", "anthropic"] | None = None
+    provider: str | None = None
     api_key: str | None = None
     check_model: str | None = None
 
@@ -497,7 +497,10 @@ def put_llm_settings(body: LLMSettingsIn, request: Request) -> dict:
     uid = me(request).id
     if body.api_key is not None and not body.api_key.strip():
         raise HTTPException(400, "Spectract needs an LLM key; replace it instead of removing it")
-    workspace.save_llm_settings(uid, True, body.provider, body.check_model, body.link_model, body.api_key)
+    try:
+        workspace.save_llm_settings(uid, True, body.provider, body.check_model, body.link_model, body.api_key)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
     public = workspace.llm_settings_public(uid)
     if public["has_key"]:
         with session() as db:
@@ -513,6 +516,8 @@ def test_llm(body: LLMTestIn, request: Request) -> dict:
     """One tiny structured call with the given (or stored) key, so the user knows the key and model work."""
     stored = workspace.llm_config(me(request).id) or {}
     provider = body.provider or stored.get("provider") or "openrouter"
+    if provider not in workspace.LLM_PROVIDERS:
+        raise HTTPException(400, f"unknown provider {provider}")
     key = body.api_key or (stored.get("api_key") if stored.get("provider") == provider else None)
     if not key:
         raise HTTPException(400, "no API key given or stored for this provider")

@@ -8,9 +8,28 @@ from .db import SettingRow, session
 from .secrets_store import decrypt, encrypt, mask
 
 LLM_PROVIDERS = {
+    # order = order in the Settings picker; models are editable defaults
     "openrouter": {"label": "OpenRouter", "check_model": "baidu/ernie-5.5-flash-preview:free",
-                   "link_model": "baidu/ernie-5.5-flash-preview:free"},
-    "anthropic": {"label": "Claude Platform", "check_model": "claude-opus-5-5", "link_model": "claude-haiku-5-5"},
+                   "link_model": "baidu/ernie-5.5-flash-preview:free", "key_prefix": "sk-or-v1-…",
+                   "help": "Create one at openrouter.ai/keys. Models ending in :free cost nothing but are rate limited "
+                           "(about 50 requests per day without credits)."},
+    "anthropic": {"label": "Claude Platform", "check_model": "claude-opus-5-5", "link_model": "claude-haiku-5-5",
+                  "key_prefix": "sk-ant-…", "help": "Create one in the Claude Console (platform.claude.com) under API keys."},
+    "openai": {"label": "OpenAI", "check_model": "gpt-5", "link_model": "gpt-5-mini", "key_prefix": "sk-…",
+               "help": "Create one at platform.openai.com/api-keys."},
+    "gemini": {"label": "Google Gemini", "check_model": "gemini-2.5-pro", "link_model": "gemini-2.5-flash",
+               "key_prefix": "AIza…", "help": "Create one in Google AI Studio (aistudio.google.com/apikey); it has a free tier."},
+    "mistral": {"label": "Mistral", "check_model": "mistral-large-latest", "link_model": "mistral-small-latest",
+                "key_prefix": "your Mistral key", "help": "Create one at console.mistral.ai under API keys."},
+    "groq": {"label": "Groq", "check_model": "llama-3.3-70b-versatile", "link_model": "llama-3.1-8b-instant",
+             "key_prefix": "gsk_…", "help": "Create one at console.groq.com/keys; open models, fast, with a free tier."},
+    "deepseek": {"label": "DeepSeek", "check_model": "deepseek-chat", "link_model": "deepseek-chat", "key_prefix": "sk-…",
+                 "help": "Create one at platform.deepseek.com/api_keys."},
+    "xai": {"label": "xAI Grok", "check_model": "grok-4", "link_model": "grok-3-mini", "key_prefix": "xai-…",
+            "help": "Create one at console.x.ai."},
+    "together": {"label": "Together AI", "check_model": "meta-llama/Llama-3.3-70B-Instruct-Turbo",
+                 "link_model": "meta-llama/Llama-3.3-70B-Instruct-Turbo", "key_prefix": "your Together key",
+                 "help": "Create one at api.together.ai/settings/api-keys; many open models."},
 }
 
 

@@ -112,12 +112,12 @@ export interface Settings {
   llm: {
     configured: boolean;
     enabled: boolean;
-    provider: "openrouter" | "anthropic";
+    provider: string;
     check_model: string;
     link_model: string;
     has_key: boolean;
     key_hint: string | null;
-    providers: Record<string, { label: string; check_model: string; link_model: string }>;
+    providers: Record<string, { label: string; check_model: string; link_model: string; key_prefix?: string; help?: string }>;
   };
   github: { has_token: boolean; token_hint: string | null };
 }

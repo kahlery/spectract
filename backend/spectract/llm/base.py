@@ -135,10 +135,12 @@ def get_llm(provider: str | None = None) -> LLMClient | None:
 
 
 def build_client(provider: str, api_key: str | None, check_model: str, link_model: str) -> LLMClient:
-    if provider == "openrouter":
-        from .openrouter_client import OpenRouterClient
+    from .openrouter_client import ENDPOINTS, OpenAICompatibleClient, OpenRouterClient
 
+    if provider == "openrouter":
         return OpenRouterClient(api_key=api_key, check_model=check_model, link_model=link_model)
+    if provider in ENDPOINTS:
+        return OpenAICompatibleClient(provider, api_key or "", check_model, link_model)
     if provider == "anthropic":
         from .anthropic_client import AnthropicClient
 

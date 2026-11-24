@@ -233,3 +233,33 @@ def test_reset_workspace_deletes_only_my_data():
         with session() as db:  # the other user's data is untouched
             assert db.get(MergeRequestRow, f"gh-theirs-{other_id}") is not None
             assert db.query(RepoRow).filter(RepoRow.owner_id == other_id).count() == 1
+
+
+def test_openai_compatible_providers(monkeypatch):
+    """Every listed provider builds a client; a model that rejects temperature or JSON mode still answers."""
+    import httpx
+
+    from spectract.llm.base import build_client
+    from spectract.llm.openrouter_client import ENDPOINTS, OpenAICompatibleClient
+    from spectract.workspace import LLM_PROVIDERS
+
+    for provider, info in LLM_PROVIDERS.items():
+        client = build_client(provider, "test-key", info["check_model"], info["link_model"])
+        assert client.check_model == info["check_model"]
+        if provider != "anthropic":
+            assert client.url == ENDPOINTS[provider]
+
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = __import__("json").loads(request.content)
+        seen.append(sorted(body))
+        if "temperature" in body:
+            return httpx.Response(400, json={"error": {"message": "Unsupported value: 'temperature'"}})
+        return httpx.Response(200, json={"choices": [{"message": {"content": '{"ok": true}'}}]})
+
+    c = OpenAICompatibleClient("openai", "sk-test", "gpt-5", "gpt-5-mini")
+    c.http = httpx.Client(transport=httpx.MockTransport(handler), headers=c.http.headers)
+    schema = {"type": "object", "properties": {"ok": {"type": "boolean"}}, "required": ["ok"]}
+    assert c._complete_json("Reply with ok=true.", "check", schema, "gpt-5") == {"ok": True}
+    assert "temperature" in seen[0] and "temperature" not in seen[1]
