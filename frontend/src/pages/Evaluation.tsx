@@ -18,7 +18,7 @@ const METHOD_COLOR: Record<string, string> = {
   balanced: C.series[1],
   lean: C.series[2],
   trust_if_tests_pass: C.series[3],
-  single_ai: "#8e6cd1",
+  single_ai: "#aa32be",
 };
 const ARTIFACTS = ["specification", "plan", "tasks", "code", "tests", "test_results", "documentation"];
 
@@ -26,11 +26,11 @@ type ReviewSummary = Awaited<ReturnType<typeof api.reviewSummary>>;
 
 function rateColor(rate: number): { color: string; ink: string } {
   // one-hue sequential ramp (green) for "share detected"; 0 is a pale neutral
-  if (rate >= 0.999) return { color: "#0ca30c", ink: "#fff" };
-  if (rate >= 0.66) return { color: "#7ccf86", ink: "#0b3d16" };
-  if (rate >= 0.33) return { color: "#c3e8c7", ink: "#0b3d16" };
-  if (rate > 0) return { color: "#e6f4e7", ink: "#0b3d16" };
-  return { color: "#f3e3dc", ink: "#8a3a12" };
+  if (rate >= 0.999) return { color: "#2c8500", ink: "#fff" };
+  if (rate >= 0.66) return { color: "#8bbc73", ink: "#0f2e00" };
+  if (rate >= 0.33) return { color: "#cae0bf", ink: "#0f2e00" };
+  if (rate > 0) return { color: "#eaf3e5", ink: "#0f2e00" };
+  return { color: "#f5e6d9", ink: "#7a3b00" };
 }
 
 export default function Evaluation() {
@@ -353,8 +353,8 @@ function DemoEvaluation() {
             items={[
               { label: "defect caught (Judge)", color: C.trust },
               { label: "defect missed (Trust)", color: C.critical },
-              { label: "false alarm (clean → Judge)", color: "#f9dcb8" },
-              { label: "clean, trusted", color: "#ececec" },
+              { label: "false alarm (clean → Judge)", color: "#eed6bf" },
+              { label: "clean, trusted", color: "#e2e4e6" },
             ]}
           />
         </div>
@@ -434,13 +434,13 @@ function DecisionMatrix({ data, method }: { data: EvalResult; method: string }) 
               {ARTIFACTS.map((a) => {
                 const judged = v?.[a] === "JUDGE";
                 const defective = r.defective.includes(a);
-                const color = defective ? (judged ? C.trust : C.critical) : judged ? "#f9dcb8" : "#ececec";
+                const color = defective ? (judged ? C.trust : C.critical) : judged ? "#eed6bf" : "#e2e4e6";
                 const label = defective ? (judged ? "defect caught" : "defect missed") : judged ? "false alarm" : "clean, trusted";
                 return (
                   <span
                     key={a}
                     className="heat-cell"
-                    style={{ background: color, height: 22, color: defective ? "#fff" : "#8a3a12" }}
+                    style={{ background: color, height: 22, color: defective ? "#fff" : "#7a3b00" }}
                     {...bind(
                       <span>
                         {r.bundle} · {ARTIFACT_LABEL[a]}: <b>{label}</b>

@@ -33,8 +33,8 @@ export default function Overview({ analysis, profiles, onSelect }: { analysis: A
     const ev = r.evidence.filter((e) => e.artifact === artifact && e.question === question);
     const worst = fs.reduce((m, f) => Math.max(m, SEV_RANK[f.severity]), -1);
     const failedEv = ev.some((e) => !e.passed);
-    if (!fs.length && !ev.length) return { color: "#f1f1f1", text: "", tip: `${ARTIFACT_LABEL[artifact]} · ${QUESTION_LABEL[question]}: no check covers this` };
-    const color = worst === 3 ? "#f4b39a" : worst === 2 || failedEv ? "#f9dcb8" : worst >= 0 ? "#e8e1cf" : "#cdebd6";
+    if (!fs.length && !ev.length) return { color: "#eff0f1", text: "", tip: `${ARTIFACT_LABEL[artifact]} · ${QUESTION_LABEL[question]}: no check covers this` };
+    const color = worst === 3 ? "#f1b2b7" : worst === 2 || failedEv ? "#eed6bf" : worst >= 0 ? "#fff1cc" : "#d5e7cc";
     const text = fs.length ? String(fs.length) : "✓";
     const tip = (
       <span>
@@ -70,7 +70,7 @@ export default function Overview({ analysis, profiles, onSelect }: { analysis: A
   ];
   const steps = Object.entries(r.timings)
     .filter(([, s]) => s > 0.05)
-    .map(([k, s], i) => ({ label: STEP_LABEL[k] ?? k, value: Math.round(s * 10) / 10, color: [C.series[0], C.series[1], C.series[2], C.series[3], "#8e6cd1", "#5bb0c9"][i % 6] }));
+    .map(([k, s], i) => ({ label: STEP_LABEL[k] ?? k, value: Math.round(s * 10) / 10, color: [C.series[0], C.series[1], C.series[2], C.series[3], "#aa32be", "#61778c"][i % 6] }));
   const totalSeconds = Object.values(r.timings).reduce((a, b) => a + b, 0);
 
   return (
@@ -95,10 +95,10 @@ export default function Overview({ analysis, profiles, onSelect }: { analysis: A
             onRowClick={onSelect}
           />
           <div className="legend" style={{ marginTop: 12 }}>
-            <span><i style={{ background: "#f4b39a" }} />high finding</span>
-            <span><i style={{ background: "#f9dcb8" }} />medium or failed check</span>
-            <span><i style={{ background: "#e8e1cf" }} />low only</span>
-            <span><i style={{ background: "#cdebd6" }} />checked, clean</span>
+            <span><i style={{ background: "#f1b2b7" }} />high finding</span>
+            <span><i style={{ background: "#eed6bf" }} />medium or failed check</span>
+            <span><i style={{ background: "#fff1cc" }} />low only</span>
+            <span><i style={{ background: "#d5e7cc" }} />checked, clean</span>
           </div>
         </section>
 

@@ -7,14 +7,14 @@ import { useState, type ReactNode } from "react";
 import { ARTIFACT_LABEL } from "./common";
 
 export const C = {
-  series: ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"],
-  judge: "#ec835a",
-  trust: "#0ca30c",
-  critical: "#d03b3b",
-  warn: "#e0a100",
-  neutral: "#d9d9d9",
-  low: "#a3a3a3",
-  track: "#ececec",
+  series: ["#008a7c", "#0041d6", "#7c40ff", "#b74e2a"],
+  judge: "#bc5b01",
+  trust: "#2c8500",
+  critical: "#d72332",
+  warn: "#ffbb00",
+  neutral: "#c8cbcf",
+  low: "#92979b",
+  track: "#e2e4e6",
 };
 
 // --------------------------------------------------------------------- tooltip
@@ -272,8 +272,8 @@ export function Scatter({
     <div className="chart">
       <svg width={W} height={H} role="img" aria-label={`${yLabel} against ${xLabel}`}>
         {/* the ideal corner: few misses and few false alarms */}
-        <rect x={sx(0)} y={sy(max * 0.25)} width={sx(max * 0.25) - sx(0)} height={sy(0) - sy(max * 0.25)} rx={14} fill="#e9f6ee" />
-        <text x={sx(0) + 8} y={sy(max * 0.25) + 16} style={{ fontSize: 11, fill: "#12723a" }}>
+        <rect x={sx(0)} y={sy(max * 0.25)} width={sx(max * 0.25) - sx(0)} height={sy(0) - sy(max * 0.25)} rx={14} fill="#eaf3e5" />
+        <text x={sx(0) + 8} y={sy(max * 0.25) + 16} style={{ fontSize: 11, fill: "#2c8500" }}>
           better
         </text>
         {ticks.map((t) => (
@@ -286,17 +286,17 @@ export function Scatter({
             </text>
           </g>
         ))}
-        <text x={(sx(0) + sx(max)) / 2} y={H - 6} textAnchor="middle" style={{ fill: "#555" }}>
+        <text x={(sx(0) + sx(max)) / 2} y={H - 6} textAnchor="middle" style={{ fill: "rgba(0,10,20,.6)" }}>
           {xLabel}
         </text>
-        <text x={16} y={(sy(0) + sy(max)) / 2} textAnchor="middle" transform={`rotate(-90 16 ${(sy(0) + sy(max)) / 2})`} style={{ fill: "#555" }}>
+        <text x={16} y={(sy(0) + sy(max)) / 2} textAnchor="middle" transform={`rotate(-90 16 ${(sy(0) + sy(max)) / 2})`} style={{ fill: "rgba(0,10,20,.6)" }}>
           {yLabel}
         </text>
         {placeLabels(points.map((p) => ({ ...p, px: sx(p.x), py: sy(p.y) }))).map((p) => (
           <g key={p.label} {...bind(<span>{p.label}: {yLabel.toLowerCase()} <b>{Math.round(p.y * 100)}%</b>, {xLabel.toLowerCase()} <b>{Math.round(p.x * 100)}%</b></span>)}>
             <circle cx={p.px} cy={p.py} r={14} fill="transparent" />
-            <circle cx={p.px} cy={p.py} r={7} fill={p.color} stroke="#fafafa" strokeWidth={2} />
-            <text x={p.px + 13} y={p.ly + 4} style={{ fill: "#111", fontWeight: 500 }}>
+            <circle cx={p.px} cy={p.py} r={7} fill={p.color} stroke="#fff" strokeWidth={2} />
+            <text x={p.px + 13} y={p.ly + 4} style={{ fill: "rgba(0,10,20,.9)", fontWeight: 500 }}>
               {p.label}
             </text>
           </g>

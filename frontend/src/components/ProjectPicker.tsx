@@ -65,7 +65,7 @@ export default function ProjectPicker() {
   return (
     <div className="picker" ref={ref}>
       <button className={`nav-toggle picker-button ${open ? "open" : ""}`} onClick={() => setOpen(!open)} aria-expanded={open} title={project?.name}>
-        {project?.kind === "github" ? <GitHubMark /> : <span className="dot" style={{ color: "#8a8a8a" }} />}
+        {project?.kind === "github" ? <GitHubMark /> : <span className="dot" style={{ color: "#92979b" }} />}
         <span className="nav-toggle-label picker-name">{label}</span>
         <span aria-hidden="true" className="chev">
           ▾
