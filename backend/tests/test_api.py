@@ -271,3 +271,38 @@ def test_pr_opened_date_is_parsed():
     t = _parse_time("2026-11-20T09:12:44Z")
     assert t is not None and t.year == 2026 and t.hour == 9 and t.utcoffset().total_seconds() == 0
     assert _parse_time(None) is None and _parse_time("not a date") is None
+
+
+def test_saving_a_key_requeues_shared_demo_and_queue_controls(monkeypatch):
+    from spectract import auth, jobs
+
+    queued = []
+    monkeypatch.setattr(jobs, "enqueue", lambda mr_id, user_id=None: queued.append((mr_id, user_id)))
+    auth._attempts.clear()
+    with TestClient(app) as a:
+        _signup(a, "queue-user@example.org")
+        uid = a.get("/api/auth/me").json()["id"]
+        with session() as db:
+            db.add(MergeRequestRow(id="demo-waiting-1", title="demo", bundle_path="/x", owner_id=None, status="needs_llm"))
+            db.add(MergeRequestRow(id=f"mine-waiting-{uid}", title="mine", bundle_path="/x", owner_id=uid, status="needs_llm"))
+            db.commit()
+        a.put("/api/settings/llm", json={"enabled": True, "provider": "openrouter", "api_key": "sk-or-v1-queue-test-1"})
+        ids = {m for m, _ in queued}
+        assert "demo-waiting-1" in ids and f"mine-waiting-{uid}" in ids  # the shared demo set too
+
+        with session() as db:
+            db.get(MergeRequestRow, "demo-waiting-1").status = "queued"
+            db.commit()
+        assert a.post("/api/queue/pause", json={}).json()["paused"] is True
+        with session() as db:
+            assert db.get(MergeRequestRow, "demo-waiting-1").status == "paused"
+        queued.clear()
+        state = a.post("/api/queue/resume", json={}).json()
+        assert state["paused"] is False and ("demo-waiting-1", uid) in queued
+
+        queued.clear()
+        r = a.post("/api/mrs/reanalyze", json={}).json()
+        assert r["requeued"] >= 1 and all(u == uid for _, u in queued)
+        with session() as db:
+            db.query(MergeRequestRow).filter(MergeRequestRow.id.in_(["demo-waiting-1", f"mine-waiting-{uid}"])).delete()
+            db.commit()

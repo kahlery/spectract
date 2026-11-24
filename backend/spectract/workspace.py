@@ -116,3 +116,15 @@ def github_settings_public(user_id: int) -> dict[str, Any]:
 
 def save_github_token(user_id: int, token: str | None) -> None:
     _put(_k("github", user_id), {}, (token or "").strip() or None)
+
+
+# ------------------------------------------------------------------ analysis queue (pause / resume)
+def queue_paused(user_id: int | None) -> bool:
+    if user_id is None:
+        return False
+    row = _get(_k("queue", user_id))
+    return bool(row and (row.value or {}).get("paused"))
+
+
+def set_queue_paused(user_id: int, paused: bool) -> None:
+    _put(_k("queue", user_id), {"paused": paused})

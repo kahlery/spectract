@@ -503,9 +503,9 @@ def put_llm_settings(body: LLMSettingsIn, request: Request) -> dict:
         raise HTTPException(400, str(exc)) from exc
     public = workspace.llm_settings_public(uid)
     if public["has_key"]:
-        with session() as db:
-            waiting = [m.id for m in db.query(MergeRequestRow).filter(MergeRequestRow.status == "needs_llm",
-                                                                      MergeRequestRow.owner_id == uid)]
+        with session() as db:  # everything this user sees that was waiting for a key, the shared demo set included
+            waiting = [m.id for m in _scoped(db.query(MergeRequestRow), me(request), None)
+                       .filter(MergeRequestRow.status == "needs_llm")]
         for mr_id in waiting:
             jobs.enqueue(mr_id, uid)
     return public
@@ -668,6 +668,62 @@ def delete_repo(repo_id: int, request: Request) -> dict:
         db.delete(row)
         db.commit()
     return {"deleted": repo_id}
+
+
+# --------------------------------------------------------------------------- analysis queue controls
+class QueueScope(BaseModel):
+    project: str | None = None
+
+
+def _queue_state(user: UserRow, project: str | None) -> dict:
+    with session() as db:
+        rows = _scoped(db.query(MergeRequestRow), user, project).all()
+        counts: dict[str, int] = {}
+        for r in rows:
+            counts[r.status] = counts.get(r.status, 0) + 1
+    return {"paused": workspace.queue_paused(user.id), "queued": counts.get("queued", 0) + counts.get("imported", 0),
+            "analyzing": counts.get("analyzing", 0), "parked": counts.get("paused", 0),
+            "needs_llm": counts.get("needs_llm", 0), "done": counts.get("done", 0), "error": counts.get("error", 0)}
+
+
+@app.get("/api/queue")
+def queue_state(request: Request, project: str | None = None) -> dict:
+    return _queue_state(me(request), project)
+
+
+@app.post("/api/queue/pause")
+def queue_pause(body: QueueScope, request: Request) -> dict:
+    """Stop starting new analyses for this user. Running ones finish; waiting ones are parked as paused."""
+    user = me(request)
+    workspace.set_queue_paused(user.id, True)
+    with session() as db:
+        for r in _scoped(db.query(MergeRequestRow), user, None).filter(MergeRequestRow.status == "queued"):
+            r.status = "paused"
+        db.commit()
+    return _queue_state(user, body.project)
+
+
+@app.post("/api/queue/resume")
+def queue_resume(body: QueueScope, request: Request) -> dict:
+    user = me(request)
+    workspace.set_queue_paused(user.id, False)
+    with session() as db:
+        parked = [r.id for r in _scoped(db.query(MergeRequestRow), user, None).filter(MergeRequestRow.status == "paused")]
+    for mr_id in parked:
+        jobs.enqueue(mr_id, user.id)
+    return _queue_state(user, body.project)
+
+
+@app.post("/api/mrs/reanalyze")
+def reanalyze_all(body: QueueScope, request: Request) -> dict:
+    """Analyse every merge request in the current project again (those already waiting or running are left alone)."""
+    user = me(request)
+    with session() as db:
+        ids = [r.id for r in _scoped(db.query(MergeRequestRow), user, body.project)
+               .filter(MergeRequestRow.status.notin_(("queued", "analyzing")))]
+    for mr_id in ids:
+        jobs.enqueue(mr_id, user.id)
+    return {**_queue_state(user, body.project), "requeued": len(ids)}
 
 
 class ResetIn(BaseModel):

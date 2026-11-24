@@ -70,6 +70,11 @@ export const api = {
   projects: () => req<Project[]>("/api/projects"),
   importDataset: () => req<{ imported: number }>("/api/dataset/import", { method: "POST" }),
   importPath: (path: string) => req<{ id: string }>("/api/mrs/import", { method: "POST", body: JSON.stringify({ path }) }),
+  queue: (project?: string) => req<QueueState>(`/api/queue${project ? `?project=${encodeURIComponent(project)}` : ""}`),
+  pauseQueue: (project?: string) => req<QueueState>("/api/queue/pause", { method: "POST", body: JSON.stringify({ project }) }),
+  resumeQueue: (project?: string) => req<QueueState>("/api/queue/resume", { method: "POST", body: JSON.stringify({ project }) }),
+  reanalyzeAll: (project?: string) =>
+    req<QueueState & { requeued: number }>("/api/mrs/reanalyze", { method: "POST", body: JSON.stringify({ project }) }),
   analyze: (id: string) => req<{ status: string }>(`/api/mrs/${encodeURIComponent(id)}/analyze`, { method: "POST" }),
   get: (id: string, profile: string) => req<MRDetail>(`/api/mrs/${encodeURIComponent(id)}?profile=${profile}`),
   artifacts: (id: string) => req<Artifacts>(`/api/mrs/${encodeURIComponent(id)}/artifacts`),
@@ -86,3 +91,13 @@ export const api = {
       modes: Record<string, { reviews: number; median_seconds: number; mean_seconds: number; seconds: number[]; defects_caught: number; defective_artifacts: number; catch_rate: number | null; false_rejects: number }>;
     }>("/api/reviews/summary"),
 };
+
+export interface QueueState {
+  paused: boolean;
+  queued: number;
+  analyzing: number;
+  parked: number;
+  needs_llm: number;
+  done: number;
+  error: number;
+}

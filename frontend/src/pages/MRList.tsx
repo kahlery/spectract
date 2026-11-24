@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { api } from "../api";
+import { api, type QueueState } from "../api";
 import type { MRSummary } from "../types";
 import { ARTIFACT_LABEL } from "../components/common";
 
@@ -50,6 +50,7 @@ export function StatusChip({ status, error, duration }: { status: string; error?
         analysed{duration != null ? ` · ${formatDuration(duration)}` : ""}
       </span>
     );
+  if (status === "paused") return <span className="chip" title="Analysis is paused. Resume to continue.">paused</span>;
   if (status === "needs_llm")
     return (
       <span className="chip warn" title={error ?? ""}>
@@ -284,6 +285,8 @@ export default function MRList() {
             </section>
           </div>
 
+          <QueueBar project={project?.id} onChange={load} />
+
           <div className="row">
             <input placeholder="Search title, id or repository" value={query} onChange={(e) => setQuery(e.target.value)} style={{ flex: 1, minWidth: 220 }} />
             <div className="segmented">
@@ -430,5 +433,68 @@ function ProfileOutcome({ m, current }: { m: MRSummary; current: string }) {
         );
       })}
     </span>
+  );
+}
+
+/** Analysis queue for this workspace: what is waiting or running, plus Re-analyse all, Pause and Resume. */
+function QueueBar({ project, onChange }: { project?: string; onChange: () => void }) {
+  const [q, setQ] = useState<QueueState | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const refresh = () => api.queue(project).then(setQ).catch(() => undefined);
+  useEffect(() => {
+    refresh();
+    const t = setInterval(refresh, 4000);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [project]);
+
+  const act = async (fn: () => Promise<QueueState & { requeued?: number }>, done: (r: QueueState & { requeued?: number }) => string) => {
+    setBusy(true);
+    try {
+      const r = await fn();
+      setQ(r);
+      setMsg(done(r));
+      onChange();
+    } catch (e) {
+      setMsg(String(e).replace(/^Error: \d+: /, ""));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!q) return null;
+  const working = q.queued + q.analyzing;
+  return (
+    <div className="queue-bar">
+      <span className={`chip${q.paused ? "" : working ? " live" : " ok"}`}>
+        <span className="dot" />
+        {q.paused
+          ? `Paused · ${q.parked + q.queued} waiting`
+          : working
+            ? `${q.analyzing} analysing · ${q.queued} queued`
+            : "Idle"}
+      </span>
+      {q.needs_llm > 0 && <span className="chip warn">{q.needs_llm} need an LLM key</span>}
+      {q.error > 0 && <span className="chip error">{q.error} failed</span>}
+      <span className="spacer" />
+      {msg && <span className="small soft">{msg}</span>}
+      <button
+        disabled={busy}
+        onClick={() => act(() => api.reanalyzeAll(project), (r) => `${r.requeued ?? 0} merge request(s) queued for a new analysis.`)}
+        title="Analyse every merge request in this project again"
+      >
+        Re-analyse all
+      </button>
+      {q.paused ? (
+        <button className="primary" disabled={busy} onClick={() => act(() => api.resumeQueue(project), () => "Resumed.")}>
+          Resume
+        </button>
+      ) : (
+        <button disabled={busy} onClick={() => act(() => api.pauseQueue(project), () => "Paused: running analyses finish, nothing new starts.")}>
+          Pause
+        </button>
+      )}
+    </div>
   );
 }

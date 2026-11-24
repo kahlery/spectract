@@ -498,3 +498,8 @@ button.danger.primary:disabled, button.danger.primary:disabled:hover { backgroun
 .po.ready { background: var(--trust-bg); color: var(--ix-success); }
 .po.current { border-color: currentColor; }
 .po-name { font-weight: 400; color: var(--ink-2); }
+
+/* analysis queue bar above the merge request table */
+.queue-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: var(--ix-color-1); border: 1px solid var(--ix-weak-bdr); border-radius: var(--radius); padding: 8px 12px; }
+.queue-bar .chip.ok .dot, .queue-bar .chip .dot { color: inherit; }
+@media (max-width: 640px) { .queue-bar .spacer { flex-basis: 100%; height: 0; } }

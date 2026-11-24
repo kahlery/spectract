@@ -39,20 +39,27 @@ def run_analysis(mr_id: str, user_id: int | None = None) -> None:
     from .llm.base import get_llm_for_user
     from .pipeline import analyze
 
+    from .workspace import queue_paused
+
     with session() as db:
         row = db.get(MergeRequestRow, mr_id)
         if row is None:
             return
+        llm_user = user_id if user_id is not None else row.owner_id
+        if queue_paused(llm_user):
+            # the user paused analysis: park it; Resume puts it back in the queue
+            row.status, row.error = "paused", None
+            db.commit()
+            return
         row.status, row.error = "analyzing", None
         db.commit()
         path = row.bundle_path
-        llm_user = user_id if user_id is not None else row.owner_id
     llm = get_llm_for_user(llm_user)
     if llm is None:
         # Spectract is an LLM product: without the user's own key there is no analysis.
         with session() as db:
             row = db.get(MergeRequestRow, mr_id)
-            row.status, row.error = "needs_llm", "Add your OpenRouter or Claude API key in Settings to analyse this merge request."
+            row.status, row.error = "needs_llm", "Add your LLM API key in Settings to analyse this merge request."
             db.commit()
         return
     try:
