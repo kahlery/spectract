@@ -418,3 +418,12 @@ a.nav-toggle:hover { text-decoration: none; }
 }
 .password-toggle:hover { background: var(--ix-ghost-hover); color: var(--ink); }
 .password-toggle[aria-pressed="true"] { color: var(--ix-primary); }
+
+/* result of "Test key" / "Save": green confirmation or red error (iX message colours) */
+.status-chip {
+  display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700;
+  padding: 4px 12px 4px 8px; border-radius: var(--pill); border: 1px solid; max-width: 100%;
+}
+.status-chip svg { flex: none; }
+.status-chip.ok { color: var(--ix-success); background: var(--trust-bg); border-color: var(--ix-success); }
+.status-chip.error { color: var(--ix-alarm-text); background: rgba(215, 35, 50, 0.08); border-color: var(--ix-alarm); font-weight: 400; }

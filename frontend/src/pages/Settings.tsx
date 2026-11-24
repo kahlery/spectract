@@ -36,6 +36,7 @@ function LLMCard({ settings, onSaved }: { settings: SettingsT; onSaved: () => vo
   const [checkModel, setCheckModel] = useState(llm.check_model);
   const [linkModel, setLinkModel] = useState(llm.link_model);
   const [status, setStatus] = useState("");
+  const [statusKind, setStatusKind] = useState<"info" | "ok" | "error">("info");
   const [busy, setBusy] = useState(false);
 
   const switchProvider = (p: "openrouter" | "anthropic") => {
@@ -43,19 +44,23 @@ function LLMCard({ settings, onSaved }: { settings: SettingsT; onSaved: () => vo
     setCheckModel(llm.providers[p].check_model);
     setLinkModel(llm.providers[p].link_model);
     setKey("");
+    setStatus("");
   };
   const keyStoredForProvider = llm.has_key && llm.provider === provider;
 
   const save = async () => {
     setBusy(true);
     setStatus("");
+    setStatusKind("info");
     try {
       await api.saveLLM({ enabled: true, provider, check_model: checkModel, link_model: linkModel, api_key: key ? key : null });
       setKey("");
       setStatus("Saved. Merge requests that were waiting for a key are being analysed now.");
+      setStatusKind("ok");
       onSaved();
     } catch (e) {
       setStatus(String(e));
+      setStatusKind("error");
     } finally {
       setBusy(false);
     }
@@ -64,11 +69,14 @@ function LLMCard({ settings, onSaved }: { settings: SettingsT; onSaved: () => vo
   const test = async () => {
     setBusy(true);
     setStatus("Testing…");
+    setStatusKind("info");
     try {
       const r = await api.testLLM({ provider, api_key: key || undefined, check_model: checkModel });
-      setStatus(r.ok ? `Key works (${r.model}).` : `Test failed: ${r.error ?? "unexpected reply"}`);
+      setStatus(r.ok ? `Key works · ${r.model}` : `Test failed: ${r.error ?? "unexpected reply"}`);
+      setStatusKind(r.ok ? "ok" : "error");
     } catch (e) {
       setStatus(String(e));
+      setStatusKind("error");
     } finally {
       setBusy(false);
     }
@@ -101,13 +109,11 @@ function LLMCard({ settings, onSaved }: { settings: SettingsT; onSaved: () => vo
           {keyStoredForProvider ? <span>· stored: {llm.key_hint}</span> : <span>· none stored for this provider</span>}
         </div>
         <div className="row">
-          <input
-            type="password"
-            autoComplete="off"
-            style={{ flex: 1, minWidth: 260 }}
+          <SecretInput
+            stored={keyStoredForProvider}
             placeholder={provider === "openrouter" ? "sk-or-v1-…" : "sk-ant-…"}
             value={key}
-            onChange={(e) => setKey(e.target.value)}
+            onChange={setKey}
           />
         </div>
         <div className="small muted">
@@ -133,7 +139,16 @@ function LLMCard({ settings, onSaved }: { settings: SettingsT; onSaved: () => vo
         <button onClick={test} disabled={busy || (!key && !keyStoredForProvider)}>
           Test key
         </button>
-        <span className="small soft">{!key && !keyStoredForProvider ? "Paste a key to get started." : status}</span>
+        {!key && !keyStoredForProvider ? (
+          <span className="small soft">Paste a key to get started.</span>
+        ) : statusKind === "info" ? (
+          <span className="small soft">{status}</span>
+        ) : (
+          <span className={`status-chip ${statusKind}`} role="status">
+            {statusKind === "ok" ? <CheckIcon /> : <CrossIcon />}
+            {status}
+          </span>
+        )}
       </div>
     </section>
   );
@@ -192,13 +207,11 @@ function GitHubCard({ settings, onSaved }: { settings: SettingsT; onSaved: () =>
           Access token {settings.github.has_token ? <span>· stored: {settings.github.token_hint}</span> : <span>· none (public repositories only, 60 requests per hour)</span>}
         </div>
         <div className="row">
-          <input
-            type="password"
-            autoComplete="off"
-            style={{ flex: 1, minWidth: 260 }}
+          <SecretInput
+            stored={settings.github.has_token}
             placeholder="github_pat_… (read access to contents and pull requests)"
             value={token}
-            onChange={(e) => setToken(e.target.value)}
+            onChange={setToken}
           />
           <button className="primary" disabled={!token} onClick={() => saveToken(token)}>
             Save token
@@ -257,5 +270,55 @@ function GitHubCard({ settings, onSaved }: { settings: SettingsT; onSaved: () =>
       </p>
       {status && <div className="small soft">{status}</div>}
     </section>
+  );
+}
+
+/**
+ * Password field for a stored secret. While a secret is stored and nothing new is typed, it shows as filled
+ * (masked dots; the real value never reaches the browser). Clicking it empties the field so a new secret can
+ * be pasted; leaving it empty brings the dots back. The stored secret only changes when a new one is saved.
+ */
+const MASK = "••••••••••••••••••••••••";
+
+function SecretInput({ stored, placeholder, value, onChange }: {
+  stored: boolean;
+  placeholder: string;
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const masked = stored && !editing && value === "";
+  return (
+    <input
+      type="password"
+      autoComplete="off"
+      style={{ flex: 1, minWidth: 260 }}
+      placeholder={placeholder}
+      value={masked ? MASK : value}
+      readOnly={masked}
+      title={masked ? "A key is stored. Click to replace it." : undefined}
+      onFocus={() => setEditing(true)}
+      onMouseDown={() => setEditing(true)}
+      onBlur={() => setEditing(false)}
+      onChange={(e) => onChange(e.target.value)}
+    />
+  );
+}
+
+function CheckIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <circle cx="8" cy="8" r="8" fill="currentColor" />
+      <path d="M4.5 8.2l2.3 2.3 4.7-4.8" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function CrossIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <circle cx="8" cy="8" r="8" fill="currentColor" />
+      <path d="M5.5 5.5l5 5M10.5 5.5l-5 5" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
   );
 }
