@@ -118,7 +118,7 @@ ul { margin: 0; padding-left: 18px; }
   height: 48px; background: var(--ix-color-1); color: var(--ink); position: sticky; top: 0; z-index: 20;
   border-bottom: 1px solid var(--ix-weak-bdr);
 }
-.navbar .column { height: 100%; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; }
+.navbar .bar { height: 100%; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 16px; padding-inline: 16px; }
 .navbar .nav-end { justify-self: end; display: flex; align-items: center; gap: 8px; }
 .brand { justify-self: start; color: var(--ink); font-weight: 700; font-size: 16px; display: inline-flex; align-items: center; gap: 10px; }
 .brand:hover { text-decoration: none; color: var(--ink); }
@@ -141,7 +141,7 @@ ul { margin: 0; padding-left: 18px; }
 .nav-toggle .dot { background: var(--ix-color-8); }
 .nav-toggle.on .dot { background: var(--ix-success); }
 @media (max-width: 640px) {
-  .navbar .column { grid-template-columns: auto 1fr auto; gap: 4px; padding-inline: 16px; }
+  .navbar .bar { gap: 4px; }
   .navbar .nav { justify-content: center; }
   .brand span { display: none; }
   .nav a { padding-inline: 8px; font-size: 12px; }
@@ -511,3 +511,42 @@ button.danger.primary:disabled, button.danger.primary:disabled:hover { backgroun
 .ak-artifact.on { border-color: var(--ix-critical); background: var(--judge-bg); color: var(--ix-critical); font-weight: 700; }
 .rec-profile { color: var(--ix-primary); }
 .rec-table td { vertical-align: middle; }
+
+/* ------------------------------------------------------------ side menu (iX application menu) */
+.nav-top { display: none; }
+.app-shell { flex: 1; display: flex; min-height: 0; }
+.app-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.sidebar {
+  --menu-w: 56px;
+  position: sticky; top: 48px; align-self: flex-start; height: calc(100vh - 48px); flex: none; width: var(--menu-w);
+  background: var(--ix-color-1); border-right: 1px solid var(--ix-weak-bdr);
+  display: flex; flex-direction: column; justify-content: space-between; padding: 8px 0;
+  transition: width 160ms ease; overflow: hidden; z-index: 15;
+}
+.menu-open .sidebar { --menu-w: 240px; }
+.side-nav { display: flex; flex-direction: column; gap: 2px; }
+.side-nav a, .side-toggle {
+  display: flex; align-items: center; gap: 14px; height: 44px; padding: 0 18px; white-space: nowrap;
+  color: var(--ink-2); font-size: 14px; text-decoration: none; box-shadow: inset 3px 0 0 transparent;
+}
+.side-nav a svg { flex: none; width: 18px; height: 18px; }
+.side-nav a:hover { background: var(--ix-ghost-hover); color: var(--ink); text-decoration: none; }
+.side-nav a.active { background: var(--ix-ghost-active); color: var(--ink); font-weight: 700; box-shadow: inset 3px 0 0 var(--ix-primary); }
+.side-label { opacity: 0; transition: opacity 120ms ease; }
+.menu-open .side-label { opacity: 1; }
+.side-toggle { width: 100%; border: 0; border-radius: 0; background: transparent; min-height: 0; font-weight: 400; justify-content: flex-start; }
+.side-toggle:hover { background: var(--ix-ghost-hover); color: var(--ink); }
+.side-chev { flex: none; transition: transform 160ms ease; }
+.menu-open .side-chev { transform: rotate(180deg); }
+.sidebar :focus-visible { outline-offset: -2px; }
+
+/* tablets: always icons only; phones: no side menu, the sections move into the header */
+@media (max-width: 900px) {
+  .menu-open .sidebar { --menu-w: 56px; }
+  .menu-open .side-label { opacity: 0; }
+  .side-toggle { display: none; }
+}
+@media (max-width: 640px) {
+  .sidebar { display: none; }
+  .nav-top { display: flex; justify-content: center; }
+}

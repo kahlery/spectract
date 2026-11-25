@@ -30,6 +30,21 @@ export default function App() {
   const hash = useHash();
   const [user, setUser] = useState<User | null | undefined>(undefined); // undefined = still checking
   const [teamOpen, setTeamOpen] = useState(false);
+  // side menu: collapsed (icons only) by default, the choice is remembered per browser
+  const [menuOpen, setMenuOpen] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("spectract.menu") === "open";
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem("spectract.menu", menuOpen ? "open" : "closed");
+    } catch {
+      /* private mode: not remembered */
+    }
+  }, [menuOpen]);
   const [llm, setLlm] = useState<SettingsT["llm"] | null>(null);
 
   const loadSettings = useCallback(() => {
@@ -83,11 +98,17 @@ export default function App() {
   const model = llm?.check_model.split("/").pop()?.replace(":free", "") ?? "";
   const llmLabel = !llm ? "LLM" : !llm.has_key ? "Add LLM key" : model;
 
+  const NAV = [
+    { id: "mrs", href: "#/mrs", label: "Merge requests", icon: <IconPullRequest /> },
+    { id: "eval", href: "#/eval", label: "Evaluation", icon: <IconChart /> },
+    { id: "settings", href: "#/settings", label: "Settings", icon: <IconSliders /> },
+  ];
+
   return (
     <UserContext.Provider value={user}>
     <ProjectProvider>
       <header className="navbar">
-        <div className="column">
+        <div className="bar">
           <a href="#/mrs" className="brand">
             <img src="/icon.svg" alt="" width={22} height={22} />
             <span className="brand-text">
@@ -95,19 +116,14 @@ export default function App() {
               <span className="brand-sub">for Siemens AG</span>
             </span>
           </a>
-          <nav className="nav">
-            <a href="#/mrs" className={section === "mrs" ? "active" : ""}>
-              <IconPullRequest />
-              <span>Merge requests</span>
-            </a>
-            <a href="#/eval" className={section === "eval" ? "active" : ""}>
-              <IconChart />
-              <span>Evaluation</span>
-            </a>
-            <a href="#/settings" className={section === "settings" ? "active" : ""}>
-              <IconSliders />
-              <span>Settings</span>
-            </a>
+          {/* phones: the sections stay in the header; wider screens use the side menu */}
+          <nav className="nav nav-top" aria-label="Sections">
+            {NAV.map((n) => (
+              <a key={n.id} href={n.href} className={section === n.id ? "active" : ""} aria-label={n.label}>
+                {n.icon}
+                <span>{n.label}</span>
+              </a>
+            ))}
           </nav>
           <div className="nav-end">
           <a
@@ -124,6 +140,30 @@ export default function App() {
           </div>
         </div>
       </header>
+      <div className={`app-shell${menuOpen ? " menu-open" : ""}`}>
+      <aside className="sidebar" aria-label="Main menu">
+        <nav className="side-nav">
+          {NAV.map((n) => (
+            <a key={n.id} href={n.href} className={section === n.id ? "active" : ""} title={menuOpen ? undefined : n.label}>
+              {n.icon}
+              <span className="side-label">{n.label}</span>
+            </a>
+          ))}
+        </nav>
+        <button
+          className="side-toggle"
+          onClick={() => setMenuOpen((v) => !v)}
+          aria-expanded={menuOpen}
+          aria-label={menuOpen ? "Collapse menu" : "Expand menu"}
+          title={menuOpen ? "Collapse menu" : "Expand menu"}
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" className="side-chev">
+            <path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <span className="side-label">Collapse</span>
+        </button>
+      </aside>
+      <div className="app-main">
       {llm && !llm.has_key && (
         <div className="notice">
           <div className="column">
@@ -143,6 +183,8 @@ export default function App() {
           <span>MIT licence</span>
         </div>
       </footer>
+      </div>
+      </div>
       {teamOpen && <TeamDialog onClose={() => setTeamOpen(false)} />}
     </ProjectProvider>
     </UserContext.Provider>
