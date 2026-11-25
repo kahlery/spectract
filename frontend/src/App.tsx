@@ -30,21 +30,6 @@ export default function App() {
   const hash = useHash();
   const [user, setUser] = useState<User | null | undefined>(undefined); // undefined = still checking
   const [teamOpen, setTeamOpen] = useState(false);
-  // side menu: collapsed (icons only) by default, the choice is remembered per browser
-  const [menuOpen, setMenuOpen] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem("spectract.menu") === "open";
-    } catch {
-      return false;
-    }
-  });
-  useEffect(() => {
-    try {
-      localStorage.setItem("spectract.menu", menuOpen ? "open" : "closed");
-    } catch {
-      /* private mode: not remembered */
-    }
-  }, [menuOpen]);
   const [llm, setLlm] = useState<SettingsT["llm"] | null>(null);
 
   const loadSettings = useCallback(() => {
@@ -140,28 +125,16 @@ export default function App() {
           </div>
         </div>
       </header>
-      <div className={`app-shell${menuOpen ? " menu-open" : ""}`}>
+      <div className="app-shell">
       <aside className="sidebar" aria-label="Main menu">
         <nav className="side-nav">
           {NAV.map((n) => (
-            <a key={n.id} href={n.href} className={section === n.id ? "active" : ""} title={menuOpen ? undefined : n.label}>
+            <a key={n.id} href={n.href} className={section === n.id ? "active" : ""} aria-label={n.label}>
               {n.icon}
               <span className="side-label">{n.label}</span>
             </a>
           ))}
         </nav>
-        <button
-          className="side-toggle"
-          onClick={() => setMenuOpen((v) => !v)}
-          aria-expanded={menuOpen}
-          aria-label={menuOpen ? "Collapse menu" : "Expand menu"}
-          title={menuOpen ? "Collapse menu" : "Expand menu"}
-        >
-          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" className="side-chev">
-            <path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          <span className="side-label">Collapse</span>
-        </button>
       </aside>
       <div className="app-main">
       {llm && !llm.has_key && (
