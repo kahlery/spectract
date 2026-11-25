@@ -517,27 +517,45 @@ button.danger.primary:disabled, button.danger.primary:disabled:hover { backgroun
 .app-shell { flex: 1; display: flex; min-height: 0; }
 .app-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 /* the rail keeps 56px in the layout; the panel inside widens over the content on hover, so nothing moves */
-.sidebar { position: sticky; top: 48px; align-self: flex-start; height: calc(100vh - 48px); flex: none; width: 56px; z-index: 15; }
-.side-nav {
-  position: absolute; inset: 0 auto 0 0; width: 56px; overflow: hidden;
+.sidebar { position: sticky; top: 0; align-self: flex-start; height: 100vh; flex: none; width: 56px; z-index: 20; }
+.side-panel {
+  position: absolute; inset: 0 auto 0 0; width: 56px;
   background: var(--ix-color-1); border-right: 1px solid var(--ix-weak-bdr);
-  display: flex; flex-direction: column; justify-content: center; gap: 2px;
+  display: flex; flex-direction: column; padding-block: 8px;
   transition: width 160ms ease, box-shadow 160ms ease;
 }
-.side-nav a {
-  display: flex; align-items: center; gap: 14px; height: 44px; padding: 0 19px; white-space: nowrap; flex: none;
-  color: var(--ink-2); font-size: 14px; text-decoration: none; box-shadow: inset 3px 0 0 transparent;
+.side-panel:hover, .side-panel:has(:focus-visible), .side-panel:has(.popover) { width: 240px; box-shadow: 4px 0 16px rgba(0, 0, 0, 0.12); }
+.side-nav { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+.side-foot { display: flex; flex-direction: column; gap: 2px; border-top: 1px solid var(--ix-weak-bdr); padding-top: 8px; }
+.side-item {
+  display: flex; align-items: center; gap: 12px; height: 44px; width: 100%; padding: 0 0 0 12px; overflow: hidden; flex: none;
+  white-space: nowrap; text-align: left; color: var(--ink-2); font-size: 14px; font-weight: 400; text-decoration: none;
+  background: transparent; border: 0; border-radius: 0; min-height: 0; box-shadow: inset 3px 0 0 transparent;
 }
-.side-nav a svg { flex: none; width: 18px; height: 18px; }
-.side-nav a:hover { background: var(--ix-ghost-hover); color: var(--ink); text-decoration: none; }
-.side-nav a.active { background: var(--ix-ghost-active); color: var(--ink); font-weight: 700; box-shadow: inset 3px 0 0 var(--ix-primary); }
-.side-label { opacity: 0; transition: opacity 120ms ease; }
-.side-nav:hover, .side-nav:focus-within { width: 240px; box-shadow: 4px 0 16px rgba(0, 0, 0, 0.12); }
-.side-nav:hover .side-label, .side-nav:focus-within .side-label { opacity: 1; }
+.side-item:hover, .side-item.open { background: var(--ix-ghost-hover); color: var(--ink); text-decoration: none; }
+.side-item.active { background: var(--ix-ghost-active); color: var(--ink); font-weight: 700; box-shadow: inset 3px 0 0 var(--ix-primary); }
+.side-icon { flex: none; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; }
+.side-icon svg { width: 18px; height: 18px; }
+.side-icon img { display: block; }
+.side-brand { height: 56px; margin-bottom: 8px; color: var(--ink); }
+.side-brand:hover { background: transparent; }
+.side-avatar { flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--ix-dynamic); color: #fff; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.side-label { opacity: 0; transition: opacity 120ms ease; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.side-two { display: flex; flex-direction: column; line-height: 1.2; }
+.side-two > span { overflow: hidden; text-overflow: ellipsis; }
+.side-sub { font-size: 11px; color: var(--ink-3); font-weight: 400; }
+.side-panel:hover .side-label, .side-panel:has(:focus-visible) .side-label, .side-panel:has(.popover) .side-label { opacity: 1; }
+.side-llm .dot { width: 10px; height: 10px; background: var(--ix-color-8); }
+.side-llm.on .dot { background: var(--ix-success); }
+.side-llm.missing { color: var(--ix-warning-text); }
+.side-llm.missing .dot { background: var(--ix-warning); }
+.side-pop { left: calc(100% + 8px); right: auto; top: auto; bottom: 0; }
 .sidebar :focus-visible { outline-offset: -2px; }
+.navbar { display: none; }
 
 /* phones: no side menu, the sections move into the header */
 @media (max-width: 640px) {
   .sidebar { display: none; }
+  .navbar { display: block; }
   .nav-top { display: flex; justify-content: center; }
 }

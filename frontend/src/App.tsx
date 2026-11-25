@@ -101,7 +101,7 @@ export default function App() {
               <span className="brand-sub">for Siemens AG</span>
             </span>
           </a>
-          {/* phones: the sections stay in the header; wider screens use the side menu */}
+          {/* phones only: wider screens have everything in the side menu */}
           <nav className="nav nav-top" aria-label="Sections">
             {NAV.map((n) => (
               <a key={n.id} href={n.href} className={section === n.id ? "active" : ""} aria-label={n.label}>
@@ -127,14 +127,38 @@ export default function App() {
       </header>
       <div className="app-shell">
       <aside className="sidebar" aria-label="Main menu">
-        <nav className="side-nav">
-          {NAV.map((n) => (
-            <a key={n.id} href={n.href} className={section === n.id ? "active" : ""} aria-label={n.label}>
-              {n.icon}
-              <span className="side-label">{n.label}</span>
+        <div className="side-panel">
+          <a href="#/mrs" className="side-item side-brand" aria-label="spectract">
+            <span className="side-icon"><img src="/icon.svg" alt="" width={24} height={24} /></span>
+            <span className="side-label side-two">
+              <span className="brand-name">spectract</span>
+              <span className="brand-sub">for Siemens AG</span>
+            </span>
+          </a>
+          <nav className="side-nav">
+            {NAV.map((n) => (
+              <a key={n.id} href={n.href} className={`side-item${section === n.id ? " active" : ""}`} aria-label={n.label}>
+                <span className="side-icon">{n.icon}</span>
+                <span className="side-label">{n.label}</span>
+              </a>
+            ))}
+          </nav>
+          <div className="side-foot">
+            <a
+              href="#/settings"
+              className={`side-item side-llm ${llm?.has_key ? "on" : "missing"}`}
+              aria-label={llmLabel}
+            >
+              <span className="side-icon"><span className="dot" /></span>
+              <span className="side-label side-two">
+                <span>{llmLabel}</span>
+                <span className="side-sub">{llm?.has_key ? `LLM · ${llm.providers[llm.provider]?.label ?? llm.provider}` : "LLM · needed to analyse"}</span>
+              </span>
             </a>
-          ))}
-        </nav>
+            <ProjectPicker side />
+            <UserMenu user={user} side />
+          </div>
+        </div>
       </aside>
       <div className="app-main">
       {llm && !llm.has_key && (

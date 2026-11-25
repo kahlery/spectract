@@ -14,7 +14,15 @@ function GitHubMark() {
   );
 }
 
-export default function ProjectPicker() {
+function IconFolder() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M1.5 4.5v8h13v-7H7.5L6 4H1.5z" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export default function ProjectPicker({ side = false }: { side?: boolean }) {
   const { project, projects, select, refresh } = useProject();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
@@ -64,15 +72,25 @@ export default function ProjectPicker() {
 
   return (
     <div className="picker" ref={ref}>
+      {side ? (
+        <button className={`side-item ${open ? "open" : ""}`} onClick={() => setOpen(!open)} aria-expanded={open} aria-label={`Project: ${project?.name ?? "none"}`}>
+          <span className="side-icon">{project?.kind === "github" ? <GitHubMark /> : <IconFolder />}</span>
+          <span className="side-label side-two">
+            <span>{label}</span>
+            <span className="side-sub">Project · change</span>
+          </span>
+        </button>
+      ) : (
       <button className={`nav-toggle picker-button ${open ? "open" : ""}`} onClick={() => setOpen(!open)} aria-expanded={open} title={project?.name}>
-        {project?.kind === "github" ? <GitHubMark /> : <span className="dot" style={{ color: "#92979b" }} />}
-        <span className="nav-toggle-label picker-name">{label}</span>
-        <span aria-hidden="true" className="chev">
-          ▾
-        </span>
-      </button>
+          {project?.kind === "github" ? <GitHubMark /> : <span className="dot" style={{ color: "#92979b" }} />}
+          <span className="nav-toggle-label picker-name">{label}</span>
+          <span aria-hidden="true" className="chev">
+            ▾
+          </span>
+        </button>
+      )}
       {open && (
-        <div className="popover" role="dialog" aria-label="Projects">
+        <div className={`popover${side ? " side-pop" : ""}`} role="dialog" aria-label="Projects">
           <div className="small muted popover-title">Projects</div>
           <div className="popover-list">
             {projects.map((p) => (

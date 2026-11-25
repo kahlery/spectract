@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api, type User } from "../api";
 
-export default function UserMenu({ user }: { user: User }) {
+export default function UserMenu({ user, side = false }: { user: User; side?: boolean }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -31,11 +31,21 @@ export default function UserMenu({ user }: { user: User }) {
 
   return (
     <div className="picker" ref={ref}>
-      <button className="user-button" onClick={() => setOpen(!open)} aria-expanded={open} title={user.email} aria-label="Account">
-        {initials}
-      </button>
+      {side ? (
+        <button className={`side-item ${open ? "open" : ""}`} onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Account">
+          <span className="side-avatar">{initials}</span>
+          <span className="side-label side-two">
+            <span>{user.name || user.email}</span>
+            <span className="side-sub">{user.email}</span>
+          </span>
+        </button>
+      ) : (
+        <button className="user-button" onClick={() => setOpen(!open)} aria-expanded={open} title={user.email} aria-label="Account">
+          {initials}
+        </button>
+      )}
       {open && (
-        <div className="popover" role="dialog" aria-label="Account" style={{ width: 280 }}>
+        <div className={`popover${side ? " side-pop" : ""}`} role="dialog" aria-label="Account" style={{ width: 280 }}>
           <div style={{ padding: "4px 8px" }}>
             <div className="bold">{user.name}</div>
             <div className="small muted">{user.email}</div>
