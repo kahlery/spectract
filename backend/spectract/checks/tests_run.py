@@ -22,7 +22,7 @@ def run_tests(ctx: CheckContext) -> None:
     b = ctx.bundle
     work = make_workspace(b.repo_files)
     try:
-        run = run_pytest(work, [b.tests_dir], src_dir=b.src_dir, with_coverage=True)
+        run = run_pytest(work, [b.tests_dir], src_dir=b.src_dir, with_coverage=True, per_test_coverage=True)
     finally:
         remove_workspace(work)
     ctx.results["test_run"] = run
@@ -122,15 +122,16 @@ def run_regression(ctx: CheckContext) -> None:
         return
     extra = {f"{REGRESSION_DIR}/{k}": v for k, v in b.regression_files.items()}
 
-    def _run(files: dict[str, str]):
+    def _run(files: dict[str, str], with_cov: bool = False):
         work = make_workspace(files, extra)
         try:
-            return run_pytest(work, [REGRESSION_DIR], src_dir=b.src_dir)
+            return run_pytest(work, [REGRESSION_DIR], src_dir=b.src_dir,
+                              with_coverage=with_cov, per_test_coverage=with_cov)
         finally:
             remove_workspace(work)
 
-    head = _run(b.repo_files)
-    base = _run(b.base_files) if b.base_files is not None else None
+    head = _run(b.repo_files, with_cov=True)
+    base = _run(b.base_files, with_cov=False) if b.base_files is not None else None
     passed_before = {c.nodeid for c in base.cases if c.outcome == "passed"} if base else None
     broken = []
     for case in head.cases:

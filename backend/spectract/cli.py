@@ -58,7 +58,7 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("analyze", help="analyze one merge-request bundle")
     p.add_argument("bundle")
     p.add_argument("--profile", default="balanced", choices=list(load_profiles()))
-    p.add_argument("--llm", default=None, help="none | anthropic | ollama | auto (default: env SPECTRACT_LLM_PROVIDER)")
+    p.add_argument("--llm", default=None, help="none | openai | vllm | openrouter | anthropic | ollama | auto (default: env SPECTRACT_LLM_PROVIDER)")
     p.add_argument("--json", action="store_true")
     p.add_argument("--no-cache", action="store_true")
     p.add_argument("--fail-on-judge", action="store_true", help="exit code 2 if any artifact must be judged (CI)")

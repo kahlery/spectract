@@ -9,12 +9,14 @@ const STEP_LABEL: Record<string, string> = {
   link: "Tracing",
   spec: "Spec checks",
   tests: "Test re-run",
+  impact: "Impact radius",
   mutation: "Mutation testing",
   static: "Static analysis",
   business_fit: "Business fit",
   antipatterns: "Anti-patterns",
   docs: "Docs",
   llm_checks: "LLM checks",
+  investigate: "Probe investigator",
 };
 
 function metric(analysis: Analysis, check: string, artifact: string, key: string): number | null {
@@ -166,8 +168,65 @@ export default function Overview({ analysis, profiles, onSelect }: { analysis: A
             <p>{totalSeconds.toFixed(1)} s per step</p>
           </div>
           <StackedBar segments={steps} format={(v) => `${v}s`} />
+          {r.llm_usage && r.llm_usage.calls > 0 && (
+            <div className="muted small" style={{ marginTop: 10 }}>
+              LLM usage: {r.llm_usage.total_tokens.toLocaleString()} tokens ({r.llm_usage.calls} calls
+              {r.llm_usage.reasoning_tokens > 0 ? `, ${r.llm_usage.reasoning_tokens.toLocaleString()} reasoning` : ""}
+              {r.llm_usage.estimated_cost_usd > 0 ? ` · ~$${r.llm_usage.estimated_cost_usd.toFixed(4)}` : ""})
+            </div>
+          )}
         </section>
       </div>
+
+      {r.impact && (
+        <section className="card stack-sm">
+          <div className="row">
+            <div className="section-title" style={{ marginBottom: 0 }}>
+              <h2>Change impact radius ({r.impact.mode})</h2>
+              <p>
+                {r.impact.changed_symbols.length} changed symbol(s) · {r.impact.impacted_tests.length} impacted test(s) ·{" "}
+                {r.impact.undeclared_impacts.length} undeclared impact(s)
+              </p>
+            </div>
+            <div className="spacer" />
+            <span className={`badge ${r.impact.undeclared_impacts.length ? "judge" : "trust"}`}>
+              {r.impact.undeclared_impacts.length ? `${r.impact.undeclared_impacts.length} undeclared` : "scoped"}
+            </span>
+          </div>
+          {r.impact.undeclared_impacts.length > 0 && (
+            <div className="stack-sm">
+              {r.impact.undeclared_impacts.map((u, i) => (
+                <div key={i} className="finding medium">
+                  <div className="row small" style={{ gap: 8 }}>
+                    <span className="mono bold">{u.path}:{u.symbol}</span>
+                    <span className="kind">{u.evidence_kind}</span>
+                    {u.impacted_requirements.length > 0 && (
+                      <span>earlier reqs: <span className="mono">{u.impacted_requirements.join(", ")}</span></span>
+                    )}
+                  </div>
+                  <div className="small soft">
+                    Impacted tests ({u.impacted_tests.length}): <span className="mono">{u.impacted_tests.slice(0, 4).join(", ")}{u.impacted_tests.length > 4 ? ` +${u.impacted_tests.length - 4} more` : ""}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          {r.impact.recommended_tests.length > 0 && (
+            <div className="small soft">
+              <strong>Recommended tests to run ({r.impact.recommended_tests.length}):</strong>{" "}
+              <span className="mono">
+                {r.impact.recommended_tests.slice(0, 6).join(", ")}
+                {r.impact.recommended_tests.length > 6 ? ` (+${r.impact.recommended_tests.length - 6} more)` : ""}
+              </span>
+            </div>
+          )}
+          {r.impact.blind_spots.length > 0 && (
+            <div className="small muted">
+              Blind spots: {r.impact.blind_spots.join(" · ")}
+            </div>
+          )}
+        </section>
+      )}
     </div>
   );
 }

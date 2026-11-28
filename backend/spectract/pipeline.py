@@ -17,6 +17,8 @@ from .checks.antipatterns import run_antipattern_checks
 from .checks.business import run_business_checks
 from .checks.context import CheckContext
 from .checks.docs import run_doc_checks
+from .checks.impact import run_impact_checks
+from .checks.investigator import run_investigator
 from .checks.llm_checks import run_llm_checks
 from .checks.mutation import run_mutation
 from .checks.spec import run_spec_checks
@@ -71,6 +73,10 @@ def _tests(state: State):
     run_tests(ctx)
 
 
+def _impact(state: State):
+    run_impact_checks(state["ctx"])
+
+
 def _mutation(state: State):
     ctx = state["ctx"]
     if not ctx.results.get("execute_code", True):
@@ -101,9 +107,14 @@ def _llm(state: State):
     return {"llm_ran": run_llm_checks(state["ctx"])}
 
 
+def _investigate(state: State):
+    run_investigator(state["ctx"])
+
+
 STEPS: list[tuple[str, Callable]] = [
-    ("link", _link), ("spec", _spec), ("tests", _tests), ("mutation", _mutation), ("static", _static),
+    ("link", _link), ("spec", _spec), ("tests", _tests), ("impact", _impact), ("mutation", _mutation), ("static", _static),
     ("business_fit", _business), ("antipatterns", _antipatterns), ("docs", _docs), ("llm_checks", _llm),
+    ("investigate", _investigate),
 ]
 
 
@@ -176,15 +187,20 @@ def analyze(path: str | Path, llm_provider: str | None = None, use_cache: bool =
     if use_cache and cache_file.exists():
         return CheckReport.model_validate_json(cache_file.read_text())
 
+    if llm is not None:
+        llm.reset_usage()
     ctx = CheckContext(bundle=bundle, llm=llm)
     ctx.results["execute_code"] = execute_code
     state = _run_graph({"ctx": ctx, "timings": {}})
+    usage = llm.usage_summary() if llm is not None else None
     report = CheckReport(
         mr_id=bundle.id, title=bundle.title, requirements=bundle.requirements, trace=ctx.trace,
         findings=ctx.findings, evidence=ctx.evidence, not_checked=ctx.not_checked,
         changed_files=bundle.changed_files(), llm_provider=llm_name.removesuffix(":noexec"),
         llm_checks_ran=bool(state.get("llm_ran")), code_executed=execute_code,
         timings=state.get("timings", {}),
+        impact=ctx.results.get("impact"),
+        llm_usage=usage,
     )
     settings.cache_dir.mkdir(parents=True, exist_ok=True)
     cache_file.write_text(report.model_dump_json())

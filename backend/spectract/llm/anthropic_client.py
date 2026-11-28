@@ -7,7 +7,7 @@ import json
 import anthropic
 
 from ..config import settings
-from .base import LLMClient
+from .base import LLMClient, TokenUsage, estimate_cost
 
 # Server-side fallback on refusals is supported for the Opus/Sonnet/Fable lines, not for Haiku.
 _FALLBACK_MODELS = ("claude-opus", "claude-sonnet", "claude-fable")
@@ -23,13 +23,21 @@ class AnthropicClient(LLMClient):
         self.link_model = link_model or settings.link_model
 
     def _complete_json(self, system: str, user: str, schema: dict, model: str) -> dict:
+        parsed, _ = self._complete_json_with_usage(system, user, schema, model)
+        return parsed
+
+    def _complete_json_with_usage(
+        self, system: str, user: str, schema: dict, model: str, purpose: str = "", reasoning_effort: str | None = None
+    ) -> tuple[dict, TokenUsage]:
         kwargs: dict = {}
         if model.startswith(_FALLBACK_MODELS):
             kwargs["betas"] = ["server-side-fallback-2026-07-01"]
             kwargs["fallbacks"] = "default"
         # Sampling parameters (temperature) are not accepted by current Claude models; determinism comes from
         # structured outputs, low effort for the high-volume link check, and logged prompts.
-        effort = "low" if model == self.link_model else "high"
+        effort = reasoning_effort if reasoning_effort in ("low", "medium", "high") else (
+            "low" if model == self.link_model or purpose == "confirm_links" else "high"
+        )
         response = self.client.beta.messages.create(
             model=model,
             max_tokens=16000,
@@ -42,5 +50,13 @@ class AnthropicClient(LLMClient):
             raise RuntimeError("model refused the request")
         if response.stop_reason == "max_tokens":
             raise RuntimeError("output truncated (max_tokens)")
+        u = getattr(response, "usage", None)
+        inp = int(getattr(u, "input_tokens", 0) or 0) if u else 0
+        out = int(getattr(u, "output_tokens", 0) or 0) if u else 0
+        cached = int(getattr(u, "cache_read_input_tokens", 0) or 0) if u else 0
+        usage = TokenUsage(
+            input_tokens=inp, output_tokens=out, cached_tokens=cached,
+            estimated_cost_usd=estimate_cost(model, inp, out, cached, provider="anthropic"),
+        )
         text = next((b.text for b in response.content if b.type == "text"), "{}")
-        return json.loads(text)
+        return json.loads(text), usage

@@ -112,6 +112,12 @@ def decide(report: CheckReport, profile_name: str = "balanced") -> Analysis:
                 (basis if e.passed else reasons).append(e.summary)
             elif profile["require_regression"]:
                 reasons.append("Earlier requirements were not re-verified (no regression tests registered).")
+            imp = _evidence(report, "impact_radius", A.CODE)
+            if imp is not None and imp.kind == EvidenceKind.REPRODUCIBLE and imp.passed:
+                basis.append(imp.summary)
+            imp = _evidence(report, "impact_radius", A.CODE)
+            if imp is not None and imp.kind == EvidenceKind.REPRODUCIBLE and imp.passed:
+                basis.append(imp.summary)
 
         if artifact == A.CODE and verdicts.get(A.TESTS) and verdicts[A.TESTS].decision == "JUDGE":
             reasons.append("The tests are not trustworthy, so passing tests cannot vouch for the code.")

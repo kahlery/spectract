@@ -16,7 +16,7 @@ import time
 import httpx
 
 from ..config import settings
-from .base import LLMClient
+from .base import LLMClient, TokenUsage, estimate_cost
 
 API_URL = "https://openrouter.ai/api/v1/chat/completions"
 
@@ -58,6 +58,12 @@ class OpenAICompatibleClient(LLMClient):
         self.http = httpx.Client(timeout=180, headers=headers)
 
     def _complete_json(self, system: str, user: str, schema: dict, model: str) -> dict:
+        parsed, _ = self._complete_json_with_usage(system, user, schema, model)
+        return parsed
+
+    def _complete_json_with_usage(
+        self, system: str, user: str, schema: dict, model: str, purpose: str = "", reasoning_effort: str | None = None
+    ) -> tuple[dict, TokenUsage]:
         system = (system + "\n\nAnswer with one JSON object only, no prose and no code fences. It must follow this "
                   "JSON schema:\n" + json.dumps(schema))
         body = {
@@ -92,7 +98,14 @@ class OpenAICompatibleClient(LLMClient):
             parsed = _extract_json(content)
             # some free models echo the schema instead of answering it
             if parsed is not None and parsed.get("type") != "object" and all(k in parsed for k in schema.get("required", [])):
-                return parsed
+                raw_u = data.get("usage") or {}
+                inp = int(raw_u.get("prompt_tokens") or 0)
+                out = int(raw_u.get("completion_tokens") or 0)
+                usage = TokenUsage(
+                    input_tokens=inp, output_tokens=out,
+                    estimated_cost_usd=estimate_cost(model, inp, out, provider=self.name),
+                )
+                return parsed, usage
             last_error = f"no valid JSON in reply: {content[:200]!r}"
         raise RuntimeError(f"{self.name} request failed after retries ({model}): {last_error}")
 
