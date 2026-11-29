@@ -32,12 +32,8 @@ export default function UserMenu({ user, side = false }: { user: User; side?: bo
   return (
     <div className="picker" ref={ref}>
       {side ? (
-        <button className={`side-item ${open ? "open" : ""}`} onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Account">
+        <button className={`side-item ${open ? "open" : ""}`} onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Account" title={user.email}>
           <span className="side-avatar">{initials}</span>
-          <span className="side-label side-two">
-            <span>{user.name || user.email}</span>
-            <span className="side-sub">{user.email}</span>
-          </span>
         </button>
       ) : (
         <button className="user-button" onClick={() => setOpen(!open)} aria-expanded={open} title={user.email} aria-label="Account">

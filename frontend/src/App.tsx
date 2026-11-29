@@ -84,9 +84,9 @@ export default function App() {
   const llmLabel = !llm ? "LLM" : !llm.has_key ? "Add LLM key" : model;
 
   const NAV = [
-    { id: "mrs", href: "#/mrs", label: "Merge requests", icon: <IconPullRequest /> },
-    { id: "eval", href: "#/eval", label: "Evaluation", icon: <IconChart /> },
-    { id: "settings", href: "#/settings", label: "Settings", icon: <IconSliders /> },
+    { id: "mrs", href: "#/mrs", label: "Merge requests", short: "MRs", icon: <IconPullRequest /> },
+    { id: "eval", href: "#/eval", label: "Evaluation", short: "Evaluation", icon: <IconChart /> },
+    { id: "settings", href: "#/settings", label: "Settings", short: "Settings", icon: <IconSliders /> },
   ];
 
   return (
@@ -128,18 +128,14 @@ export default function App() {
       <div className="app-shell">
       <aside className="sidebar" aria-label="Main menu">
         <div className="side-panel">
-          <a href="#/mrs" className="side-item side-brand" aria-label="spectract">
-            <span className="side-icon"><img src="/icon.svg" alt="" width={24} height={24} /></span>
-            <span className="side-label side-two">
-              <span className="brand-name">spectract</span>
-              <span className="brand-sub">for Siemens AG</span>
-            </span>
+          <a href="#/mrs" className="side-item side-brand" aria-label="spectract for Siemens AG" title="spectract · for Siemens AG">
+            <span className="side-icon"><img src="/icon.svg" alt="" width={28} height={28} /></span>
           </a>
           <nav className="side-nav">
             {NAV.map((n) => (
-              <a key={n.id} href={n.href} className={`side-item${section === n.id ? " active" : ""}`} aria-label={n.label}>
+              <a key={n.id} href={n.href} className={`side-item${section === n.id ? " active" : ""}`} title={n.label}>
                 <span className="side-icon">{n.icon}</span>
-                <span className="side-label">{n.label}</span>
+                <span className="side-name">{n.short}</span>
               </a>
             ))}
           </nav>
@@ -148,12 +144,10 @@ export default function App() {
               href="#/settings"
               className={`side-item side-llm ${llm?.has_key ? "on" : "missing"}`}
               aria-label={llmLabel}
+              title={llm?.has_key ? `Merge requests are read by ${llm.check_model} (${llm.providers[llm.provider]?.label ?? llm.provider})` : "Add your LLM key"}
             >
               <span className="side-icon"><span className="dot" /></span>
-              <span className="side-label side-two">
-                <span>{llmLabel}</span>
-                <span className="side-sub">{llm?.has_key ? `LLM · ${llm.providers[llm.provider]?.label ?? llm.provider}` : "LLM · needed to analyse"}</span>
-              </span>
+              <span className="side-name">LLM</span>
             </a>
             <ProjectPicker side />
             <UserMenu user={user} side />

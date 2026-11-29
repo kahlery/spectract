@@ -73,12 +73,9 @@ export default function ProjectPicker({ side = false }: { side?: boolean }) {
   return (
     <div className="picker" ref={ref}>
       {side ? (
-        <button className={`side-item ${open ? "open" : ""}`} onClick={() => setOpen(!open)} aria-expanded={open} aria-label={`Project: ${project?.name ?? "none"}`}>
+        <button className={`side-item ${open ? "open" : ""}`} onClick={() => setOpen(!open)} aria-expanded={open} aria-label={`Project: ${project?.name ?? "none"}`} title={`Project: ${project?.name ?? "none"}`}>
           <span className="side-icon">{project?.kind === "github" ? <GitHubMark /> : <IconFolder />}</span>
-          <span className="side-label side-two">
-            <span>{label}</span>
-            <span className="side-sub">Project · change</span>
-          </span>
+          <span className="side-name">Project</span>
         </button>
       ) : (
       <button className={`nav-toggle picker-button ${open ? "open" : ""}`} onClick={() => setOpen(!open)} aria-expanded={open} title={project?.name}>
