@@ -8,10 +8,10 @@ import { ARTIFACT_LABEL } from "./common";
 
 export const C = {
   series: ["#008a7c", "#0041d6", "#7c40ff", "#b74e2a"],
-  judge: "#bc5b01",
-  trust: "#2c8500",
+  judge: "#f9ab00",
+  trust: "#1a73e8",
   critical: "#d72332",
-  warn: "#ffbb00",
+  warn: "#e8710a",
   neutral: "#c8cbcf",
   low: "#92979b",
   track: "#e2e4e6",

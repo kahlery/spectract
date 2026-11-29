@@ -15,6 +15,7 @@ const SHORT_LABEL: Record<string, string> = {
 import { C, ColumnChart, Skeleton, StackedBar, StatTile, VerdictStrip } from "../components/charts";
 import { useProject } from "../project";
 import { useUser } from "../auth";
+import ProjectPicker from "../components/ProjectPicker";
 
 const PROFILES = ["strict", "balanced", "lean"] as const;
 const ARTIFACTS = ["specification", "plan", "tasks", "code", "tests", "test_results", "documentation"];
@@ -171,7 +172,7 @@ export default function MRList() {
     <main className="page stack">
       <div className="row" style={{ alignItems: "flex-end" }}>
         <div>
-          <h1>{isGitHub ? project!.name : "Merge requests"}</h1>
+          <ProjectPicker title />
           <p className="muted title-sub">
             {isGitHub ? (
               <>

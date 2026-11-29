@@ -357,7 +357,7 @@ function DemoEvaluation() {
             items={[
               { label: "defect caught (Judge)", color: C.trust },
               { label: "defect missed (Trust)", color: C.critical },
-              { label: "false alarm (clean → Judge)", color: "#eed6bf" },
+              { label: "false alarm (clean → Judge)", color: "#feefc3" },
               { label: "clean, trusted", color: "#e2e4e6" },
             ]}
           />
@@ -438,7 +438,7 @@ function DecisionMatrix({ data, method }: { data: EvalResult; method: string }) 
               {ARTIFACTS.map((a) => {
                 const judged = v?.[a] === "JUDGE";
                 const defective = r.defective.includes(a);
-                const color = defective ? (judged ? C.trust : C.critical) : judged ? "#eed6bf" : "#e2e4e6";
+                const color = defective ? (judged ? C.trust : C.critical) : judged ? "#feefc3" : "#e2e4e6";
                 const label = defective ? (judged ? "defect caught" : "defect missed") : judged ? "false alarm" : "clean, trusted";
                 return (
                   <span
