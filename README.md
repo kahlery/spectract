@@ -89,8 +89,8 @@ its GitHub token and its reviews are visible only to that account. The demo test
 unless `SPECTRACT_SIGNUP_CODE` is set. The administrator is the account with `SPECTRACT_ADMIN_EMAIL`; it adopts data
 from before accounts existed and is the only one who can import bundles from the server's disk or export the review study.
 
-Spectract is an LLM product: every analysis in the web app uses the user's own OpenRouter or Claude key, and nothing
-is analysed until one is saved.
+Spectract is an LLM product: every analysis in the web app uses a model the user (or the project) configured, from
+a hosted provider or a self-hosted server, and nothing is analysed until one is saved.
 
 **Sign in with Google** is available when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set (an OAuth client of
 type "Web application" whose authorised redirect URI is `https://<your host>/api/auth/google/callback`). A verified
@@ -106,7 +106,8 @@ Set `SPECTRACT_EXECUTE_CODE=true` only on an isolated server with trusted users;
 
 Everything is configured in the UI under **Settings**:
 
-- **Provider and key**: OpenRouter (including free models) or a Claude Platform API key, plus the models to use.
+- **Provider and key**: OpenRouter (including free models), Claude, OpenAI, Gemini, Mistral, Groq, DeepSeek, xAI,
+  Together AI, or a **custom OpenAI-compatible endpoint** (see *Bring your own model*), plus the models to use.
   Keys are encrypted at rest, never sent back to the browser, never logged and never passed to the code under test.
   *Test key* makes one tiny call to confirm the key and model work.
 - **GitHub**: an optional access token (needed for private repositories, raises the rate limit), and the
@@ -127,6 +128,109 @@ regression: tests/regression    # tests of earlier requirements, taken from the 
 Without UI settings, the LLM falls back to the environment (`.env`). Without an API key,
 Spectract runs the deterministic checks only, and the Strict profile then sends every semantic artifact to Judge.
 
+## Bring your own model
+
+Besides the hosted providers, Spectract can use any server that speaks the OpenAI chat completions API. In
+**Settings → Your LLM** pick *Custom endpoint (OpenAI-compatible)* and enter:
+
+- **Base URL**: the API root (`…/v1`) or the full `…/chat/completions` URL; a query string such as
+  `?api-version=…` is kept. A bare `http://host:port` means `http://host:port/v1`.
+- **API key** (optional): sent as `Authorization: Bearer …`. Stored encrypted, shown only as a hint.
+- **Extra headers** (optional, e.g. `api-key: …` for Azure-style gateways, `X-Org-Id: …`): stored encrypted like keys.
+  Changing the base URL to another host drops the stored key and headers, so a secret never follows a configuration
+  to a different server.
+- **Models** for the checks and for confirming requirement links (the link model defaults to the check model).
+- **JSON mode**: *JSON schema* (`response_format: json_schema`), *JSON object* (`json_object`) or *Prompt only*.
+  The schema is always in the prompt as well, and the client steps down automatically if the server rejects a mode.
+
+| Server | Example base URL | JSON mode |
+|---|---|---|
+| vLLM (`vllm serve …`) | `http://gpu-host:8000/v1` | JSON schema |
+| Hugging Face TGI (Messages API) | `http://tgi-host:8080/v1` | JSON object (falls back to prompt only) |
+| Ollama | `http://ollama-host:11434/v1` | JSON object |
+| LM Studio | `http://localhost:1234/v1` | JSON schema |
+| Azure OpenAI / gateways | `https://<resource>.openai.azure.com/openai/deployments/<deployment>/chat/completions?api-version=2024-10-21` + header `api-key` | JSON schema |
+| LiteLLM or another OpenAI-compatible proxy | `https://llm-gateway.example.com/v1` | depends on the backend model |
+
+**Minimum requirements.** The model must return JSON that follows a schema (natively or reliably from the prompt),
+handle at least 32K tokens of context (a merge request with its requirements, spec, diff and tests is sent in one
+prompt) and quote text verbatim. Instruction-tuned models of roughly 30B parameters and up are the realistic floor;
+for example Qwen2.5-72B-Instruct, Llama-3.3-70B-Instruct or Qwen2.5-Coder-32B-Instruct. Smaller models usually run
+but miss more and invent quotes. Measure instead of guessing: **Qualify this model**.
+
+**Robust JSON.** Every answer is checked against the JSON schema. If it is not valid JSON or breaks the schema,
+Spectract asks once more with a repair prompt that quotes the validation error; if that fails too, the check is
+recorded as *not run*, exactly as when no LLM is configured.
+
+**Per-project model.** Under **Settings → Project LLM** a project member (whoever connected the repository; for the
+shared demo workspace, the administrator) can set a model for the whole project. It takes precedence over each
+user's own model for that project's merge requests; without it, the user's own model is used. Settings shows which
+one is in effect, and each analysis records the configuration it used (`llm_source` in `/api/mrs/{id}`).
+
+### Model qualification
+
+*Qualify this model* (Settings) or `spectract qualify` runs the configured model on 8 fixed planted-defect merge
+requests (2 correct; business rule, scope creep, 2 anti-patterns, 2 documentation errors: 7 defective artifacts),
+without executing any code, and reports JSON/schema compliance (first try and after repair), the share of valid
+quotes, planted defects caught by AI findings, false alarms on the clean artifacts of the correct merge requests,
+latency per call and tokens (when the server reports usage). The latest result is stored per configuration and shown
+next to the model; changing the endpoint, models or JSON mode marks it stale.
+
+```bash
+SPECTRACT_CUSTOM_LLM_KEY=… backend/.venv/bin/python -m spectract.cli qualify \
+    --base-url http://gpu-host:8000/v1 --model Qwen/Qwen2.5-72B-Instruct --json-mode json_schema
+backend/.venv/bin/python -m spectract.cli qualify --llm openrouter      # any configured provider
+```
+
+Recommendation: levels 0-60 never require AI checks, so every model is acceptable there (level 0 ignores AI findings;
+20-60 are marked *noisy* above 50 % false alarms). Levels 80 and 100 require the AI checks to have run and act on
+low-severity AI findings, so they are recommended only if every threshold is met:
+
+| Metric | Level 80 | Level 100 |
+|---|---|---|
+| JSON/schema compliance after repair | ≥ 90 % | ≥ 95 % |
+| JSON/schema compliance on the first try | — | ≥ 80 % |
+| Valid quotes (kept / all AI findings) | ≥ 70 % | ≥ 85 % |
+| Planted defects caught by AI findings | ≥ 50 % | ≥ 70 % |
+| False alarms on clean artifacts | ≤ 30 % | ≤ 20 % |
+
+The result is a small sample (7 defective and 14 clean artifacts), meant to reject unsuitable models quickly, not to
+rank good ones; the full evaluation (`spectract evaluate --llm custom`) is the thorough measure.
+
+### Safety guarantee
+
+The model can only ever raise concerns. AI findings can only send an artifact to Judge, and Trust always needs
+reproducible evidence that Spectract produced itself; a failed, malformed or unreachable model makes its checks
+*not run*, which at levels 80/100 also means Judge. So a weak model can add unnecessary Judge or miss problems that
+only the AI checks would find; **it can never cause a Trust**.
+
+### On-prem and air-gapped installs
+
+Everything runs without internet access: the Docker image contains the UI, the API, the deterministic checks and the
+planted-defect set; the model runs on your own server.
+
+```bash
+# 1. a model server on the host or the local network, e.g. Ollama or vLLM
+ollama serve & ollama pull qwen2.5:72b               # or: vllm serve Qwen/Qwen2.5-72B-Instruct --port 8000
+# 2. Spectract with PostgreSQL; docker-compose.yml sets SPECTRACT_ALLOW_PRIVATE_LLM_URLS=true
+docker compose up --build                            # http://localhost:8000
+# 3. Settings → Custom endpoint → http://host.docker.internal:11434/v1 (Ollama on the host) → Qualify this model
+```
+
+To run the model in the same compose project, add a service (for example `ollama: {image: ollama/ollama, volumes:
+[ollama:/root/.ollama]}`) and use `http://ollama:11434/v1` as base URL.
+
+**Network protection (SSRF).** A base URL is user input, so on a hosted deployment Spectract refuses endpoints that
+resolve to loopback, private (10/8, 172.16/12, 192.168/16, fc00::/7), link-local (169.254/16, fe80::/10), carrier-grade
+NAT, multicast, reserved, unspecified or any other non-public address, including IPv4 addresses embedded in IPv6
+(`::ffff:…`, NAT64, 6to4). A host name is rejected if any of its addresses is. The check runs when the URL is saved
+and again on every request, and the connection goes to exactly the address that was checked (host name kept for TLS
+and the Host header), so DNS rebinding cannot redirect it. Redirects are never followed; only http and https are
+accepted; proxy variables are ignored for these requests. `SPECTRACT_ALLOW_PRIVATE_LLM_URLS=true` allows private,
+loopback and link-local addresses for on-prem installs (`docker-compose.yml` and `start.sh` set it); cloud metadata
+addresses (169.254.169.254, fd00:ec2::254 and others), multicast and unspecified addresses stay blocked even then.
+`deploy/docker-compose.prod.yml` pins it to `false`.
+
 ## LLM configuration
 
 | Variable | Default | Meaning |
@@ -135,12 +239,14 @@ Spectract runs the deterministic checks only, and the Strict profile then sends 
 | `SPECTRACT_ADMIN_EMAIL` | first account | email of the administrator account |
 | `SPECTRACT_EXECUTE_CODE` | `false` | run pull-request code (tests, mutation, regression) in the web app |
 | `SPECTRACT_SECRET_KEY` | generated | encrypts the keys entered in Settings |
-| `SPECTRACT_LLM_PROVIDER` | `auto` | `auto` (OpenRouter if its key is set, else Claude if credentials exist), `openrouter`, `anthropic`, `ollama`, `none` |
+| `SPECTRACT_LLM_PROVIDER` | `auto` | `auto` (OpenRouter if its key is set, else Claude if credentials exist), `openrouter`, `anthropic`, `ollama`, `custom`, `none` |
 | `OPENROUTER_API_KEY` | — | key for OpenRouter |
 | `OPENROUTER_CHECK_MODEL` | `baidu/ernie-5.5-flash-preview:free` | free model for the four LLM checks |
 | `OPENROUTER_LINK_MODEL` | `baidu/ernie-5.5-flash-preview:free` | free model that confirms requirement links |
 | `SPECTRACT_CHECK_MODEL` | `claude-opus-5-5` | reasoning model for spec / business-fit / anti-pattern / doc checks |
 | `SPECTRACT_LINK_MODEL` | `claude-haiku-5-5` | small model that confirms requirement links (high volume) |
+| `SPECTRACT_ALLOW_PRIVATE_LLM_URLS` | `false` | let custom endpoints entered in Settings use private / loopback addresses (on-prem) |
+| `SPECTRACT_CUSTOM_LLM_URL`, `_MODEL`, `_LINK_MODEL`, `_KEY`, `_JSON_MODE` | — | custom OpenAI-compatible server for the CLI (`--llm custom`) |
 | `OLLAMA_URL`, `OLLAMA_MODEL` | `localhost:11434`, `qwen2.5-coder:14b` | open-weight local alternative |
 | `SPECTRACT_EMBEDDINGS` | `hashing` | `hashing` (local, no dependency) or `sentence-transformers` |
 | `DATABASE_URL` | SQLite file | `postgresql+psycopg://…` enables pgvector |

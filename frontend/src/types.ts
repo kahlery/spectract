@@ -111,18 +111,100 @@ export interface MRDetail extends PRSource {
   answer_key?: AnswerKey | null;
 }
 
-export interface Settings {
-  llm: {
-    configured: boolean;
-    enabled: boolean;
-    provider: string;
-    check_model: string;
-    link_model: string;
-    has_key: boolean;
-    key_hint: string | null;
-    providers: Record<string, { label: string; check_model: string; link_model: string; key_prefix?: string; help?: string }>;
+export interface Qualification {
+  id: number;
+  status: "running" | "done" | "error";
+  progress: { done?: number; total?: number; current?: string };
+  error: string | null;
+  model: string | null;
+  created_at: string | null;
+  finished_at: string | null;
+  stale: boolean;
+  result: QualificationResult | null;
+}
+
+export type LevelStatus = "recommended" | "noisy" | "not_recommended";
+
+export interface QualificationResult {
+  generated_at: string;
+  provider: string;
+  check_model: string;
+  link_model: string;
+  bundles: string[];
+  metrics: {
+    calls: number;
+    first_try_compliance: number | null;
+    compliance_after_repair: number | null;
+    repaired_calls: number;
+    invalid_after_repair: number;
+    request_errors: number;
+    quotes_kept: number;
+    quotes_dropped: number;
+    quote_validity: number | null;
+    llm_checks_ran: number;
+    llm_checks_total: number;
+    defective_artifacts: number;
+    caught: number;
+    catch_rate: number | null;
+    clean_artifacts: number;
+    false_alarms: number;
+    false_alarm_rate: number | null;
+    latency: { mean: number | null; median: number | null; p95: number | null; max: number | null };
+    tokens: { prompt: number; completion: number; calls_reporting: number } | null;
   };
+  recommendation: { max_level: number; summary: string; levels: Record<string, { status: LevelStatus; reasons: string[] }> };
+  sample_errors: string[];
+}
+
+/** One LLM configuration (a user's own, or a project's), as the server shows it: secrets only as hints. */
+export interface LLMConfig {
+  configured: boolean;
+  enabled: boolean;
+  provider: string;
+  check_model: string;
+  link_model: string;
+  base_url: string | null;
+  json_mode: string | null;
+  has_key: boolean;
+  key_hint: string | null;
+  header_names: string[];
+  header_hints: Record<string, string | null>;
+  ready: boolean;
+  config_key: string;
+  fingerprint: string;
+  qualification: Qualification | null;
+  set_by?: string | null;
+  updated_at?: number | null;
+}
+
+export interface ProviderInfo {
+  label: string;
+  check_model: string;
+  link_model: string;
+  key_prefix?: string;
+  help?: string;
+  custom?: boolean;
+}
+
+export interface Settings {
+  llm: LLMConfig & { providers: Record<string, ProviderInfo>; json_modes: Record<string, string> };
   github: { has_token: boolean; token_hint: string | null };
+}
+
+export interface LLMSource {
+  scope: "project" | "user" | "none" | "error";
+  project?: string | null;
+  provider?: string;
+  check_model?: string;
+  label?: string;
+  error?: string;
+}
+
+export interface ProjectLLM {
+  project: string;
+  can_manage: boolean;
+  config: LLMConfig | null;
+  effective: LLMSource;
 }
 
 export interface Repo {

@@ -244,6 +244,8 @@ def test_openai_compatible_providers(monkeypatch):
     from spectract.workspace import LLM_PROVIDERS
 
     for provider, info in LLM_PROVIDERS.items():
+        if provider == "custom":
+            continue  # needs a base URL; covered in test_byom.py
         client = build_client(provider, "test-key", info["check_model"], info["link_model"])
         assert client.check_model == info["check_model"]
         if provider != "anthropic":

@@ -2,6 +2,7 @@
 
     spectract analyze <bundle> [--level 0|20|40|60|80|100] [--llm none|anthropic|ollama] [--json]
     spectract evaluate [--llm none] [--baseline-ai] [--dataset DIR] [--no-exec] [--no-mutation] [--docker-memory 3g]
+    spectract qualify [--llm custom|openrouter|anthropic|ollama|file] [--base-url URL --model NAME] [--json]
     spectract import-git --repo PATH --base REV --head REV --spec-dir specs/001-x --out BUNDLE
     spectract import-swebench --instances 30 --submissions NAME[,NAME] --out DIR [--repos-cache DIR] [--balanced]
     spectract serve [--port 8000]
@@ -74,6 +75,32 @@ def _evaluate(args) -> int:
     return 0
 
 
+def _qualify(args) -> int:
+    import json
+    import os
+    from pathlib import Path
+
+    from .llm import get_llm
+    from .qualify import qualify, to_markdown
+
+    for flag, var in (("base_url", "SPECTRACT_CUSTOM_LLM_URL"), ("model", "SPECTRACT_CUSTOM_LLM_MODEL"),
+                      ("link_model", "SPECTRACT_CUSTOM_LLM_LINK_MODEL"), ("json_mode", "SPECTRACT_CUSTOM_LLM_JSON_MODE")):
+        if getattr(args, flag, None):
+            os.environ[var] = getattr(args, flag)
+    llm = get_llm(args.llm or ("custom" if args.base_url else None))
+    if llm is None:
+        print("No LLM configured: pass --llm (and for a custom server --base-url and --model).", file=sys.stderr)
+        return 1
+
+    def progress(done: int, total: int, current: str) -> None:
+        if current:
+            print(f"[{done + 1}/{total}] {current}", file=sys.stderr, flush=True)
+
+    result = qualify(llm, dataset_dir=Path(args.dataset) if args.dataset else None, progress=progress)
+    print(json.dumps(result, indent=2) if args.json else to_markdown(result))
+    return 0
+
+
 def _import_git(args) -> int:
     from .importers import import_git
 
@@ -139,6 +166,18 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--results-name", default="latest", help="file name of the results in eval/results/")
     _add_docker_flags(p)
     p.set_defaults(func=_evaluate)
+
+    p = sub.add_parser("qualify", help="measure how well an LLM does the LLM checks and which strictness levels it suits")
+    p.add_argument("--llm", default=None, help="custom | openrouter | anthropic | ollama | file (default: env, or "
+                                                 "custom when --base-url is given)")
+    p.add_argument("--base-url", help="custom OpenAI-compatible server, e.g. http://localhost:8000/v1 "
+                                      "(key: env SPECTRACT_CUSTOM_LLM_KEY)")
+    p.add_argument("--model", help="model name for the checks on the custom server")
+    p.add_argument("--link-model", help="model for confirming requirement links (default: --model)")
+    p.add_argument("--json-mode", choices=["json_schema", "json_object", "prompt"], help="how JSON is requested")
+    p.add_argument("--dataset", help="directory with the planted-defect bundles (default: dataset/generated)")
+    p.add_argument("--json", action="store_true", help="print the full result as JSON")
+    p.set_defaults(func=_qualify)
 
     p = sub.add_parser("import-git", help="build a bundle from a git repository with Spec Kit artifacts")
     p.add_argument("--repo", required=True)

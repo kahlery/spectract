@@ -91,6 +91,8 @@ cleanup() {
 trap cleanup INT TERM EXIT
 
 say "API baslatiliyor (port $API_PORT)..."
+# Yerel gelistirme: kendi modeliniz bu makinede / yerel agda olabilir (ozel adreslere izin; metadata adresleri yine kapali)
+export SPECTRACT_ALLOW_PRIVATE_LLM_URLS="${SPECTRACT_ALLOW_PRIVATE_LLM_URLS:-true}"
 (cd "$ROOT/backend" && exec "$VENV/bin/spectract" serve --port "$API_PORT") >"$LOG_DIR/api.log" 2>&1 &
 PIDS+=($!)
 

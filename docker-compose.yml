@@ -22,6 +22,11 @@ services:
         required: false
     environment:
       DATABASE_URL: postgresql+psycopg://spectract:spectract@db:5432/spectract
+      # Local / on-prem: a custom LLM endpoint may be on this machine or the local network (Ollama, vLLM, ...).
+      # Cloud metadata addresses stay blocked. Never set this on a shared, internet-facing server.
+      SPECTRACT_ALLOW_PRIVATE_LLM_URLS: ${SPECTRACT_ALLOW_PRIVATE_LLM_URLS:-true}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # reach a model server on the host: http://host.docker.internal:11434/v1
     volumes:
       - data:/data
     depends_on:

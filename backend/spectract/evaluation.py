@@ -127,6 +127,29 @@ def _score(rows: list[dict], method: str) -> dict:
     }
 
 
+def bundle_row(path: Path, truth: dict, report, profiles: list[str]) -> dict:
+    """One scored row: the verdicts of every strictness level for a bundle with a known answer key."""
+    methods: dict[str, dict[str, str]] = {}
+    for p in profiles:
+        methods[p] = {v.artifact.value: v.decision for v in decide(report, p).verdicts}
+    findings_per_artifact: dict[str, int] = defaultdict(int)
+    for f in report.findings:
+        findings_per_artifact[f.artifact.value] += 1
+    return {
+        "bundle": path.name, "task": truth["task"], "variant": truth["variant"],
+        "defect_type": truth["defect_type"], "defective": truth["defective"],
+        "not_applicable": truth.get("not_applicable", []),
+        "description": truth["description"], "methods": methods,
+        "findings_per_artifact": dict(findings_per_artifact),
+        "max_severity": {a: max((SEVERITY_ORDER[f.severity] for f in report.findings if f.artifact.value == a), default=-1)
+                         for a in ARTIFACTS},
+        "llm": report.llm_provider,
+        "evidence": {f"{e.check}/{e.artifact.value}": e.passed for e in report.evidence},
+        "not_checked": {f"{n.check}/{n.artifact.value}": n.reason for n in report.not_checked},
+        "timings": report.timings,
+    }
+
+
 def run_evaluation(llm_provider: str | None = None, baseline_ai: bool = False, use_cache: bool = True,
                    dataset_dir: Path | None = None, execute_code: bool = True, results_name: str = "latest") -> dict:
     from .llm import get_llm
@@ -140,10 +163,8 @@ def run_evaluation(llm_provider: str | None = None, baseline_ai: bool = False, u
     for path in _bundles(dataset_dir):
         truth = yaml.safe_load((path / "ground_truth.yaml").read_text())
         report = analyze(path, llm_provider=llm_provider, use_cache=use_cache, execute_code=execute_code)
-        methods: dict[str, dict[str, str]] = {}
-        for p in profiles:
-            analysis = decide(report, p)
-            methods[p] = {v.artifact.value: v.decision for v in analysis.verdicts}
+        row = bundle_row(path, truth, report, profiles)
+        methods = row["methods"]
         swebench = (path / "swebench.yaml").exists()
         if not swebench:  # SWE-bench submissions carry no agent test report: the baseline is undefined there
             methods["trust_if_tests_pass"] = _trust_if_tests_pass(path)
@@ -157,22 +178,7 @@ def run_evaluation(llm_provider: str | None = None, baseline_ai: bool = False, u
                 methods["single_ai"] = {a: ai.get(a, "JUDGE") for a in ARTIFACTS}
             except Exception as exc:  # noqa: BLE001 - recorded, not fatal
                 methods["single_ai_error"] = {"error": str(exc)}  # type: ignore[dict-item]
-        findings_per_artifact: dict[str, int] = defaultdict(int)
-        for f in report.findings:
-            findings_per_artifact[f.artifact.value] += 1
-        rows.append({
-            "bundle": path.name, "task": truth["task"], "variant": truth["variant"],
-            "defect_type": truth["defect_type"], "defective": truth["defective"],
-            "not_applicable": truth.get("not_applicable", []),
-            "description": truth["description"], "methods": methods,
-            "findings_per_artifact": dict(findings_per_artifact),
-            "max_severity": {a: max((SEVERITY_ORDER[f.severity] for f in report.findings if f.artifact.value == a), default=-1)
-                             for a in ARTIFACTS},
-            "llm": report.llm_provider,
-            "evidence": {f"{e.check}/{e.artifact.value}": e.passed for e in report.evidence},
-            "not_checked": {f"{n.check}/{n.artifact.value}": n.reason for n in report.not_checked},
-            "timings": report.timings,
-        })
+        rows.append(row)
     extra = [m for m in ("trust_if_tests_pass", *RERUN_BASELINES, "single_ai")
              if any(m in r["methods"] for r in rows)]
     method_names = profiles + extra

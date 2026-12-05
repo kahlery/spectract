@@ -81,7 +81,7 @@ export default function App() {
 
   // The LLM is not optional: the chip shows which model reads the merge requests, or asks for a key.
   const model = llm?.check_model.split("/").pop()?.replace(":free", "") ?? "";
-  const llmLabel = !llm ? "LLM" : !llm.has_key ? "Add LLM key" : model;
+  const llmLabel = !llm ? "LLM" : !llm.ready ? "Add LLM key" : model;
 
   const NAV = [
     { id: "mrs", href: "#/mrs", label: "Merge requests", short: "MRs", icon: <IconPullRequest /> },
@@ -113,8 +113,8 @@ export default function App() {
           <div className="nav-end">
           <a
             href="#/settings"
-            className={`nav-toggle ${llm?.has_key ? "on" : "missing"}`}
-            title={llm?.has_key ? `Merge requests are read by ${llm.check_model} (${llm.providers[llm.provider]?.label})` : "Add your LLM key"}
+            className={`nav-toggle ${llm?.ready ? "on" : "missing"}`}
+            title={llm?.ready ? `Merge requests are read by ${llm.check_model} (${llm.providers[llm.provider]?.label})` : "Add your LLM key"}
             aria-label={llmLabel}
           >
             <span className="dot" />
@@ -142,9 +142,9 @@ export default function App() {
           <div className="side-foot">
             <a
               href="#/settings"
-              className={`side-item side-llm ${llm?.has_key ? "on" : "missing"}`}
+              className={`side-item side-llm ${llm?.ready ? "on" : "missing"}`}
               aria-label={llmLabel}
-              title={llm?.has_key ? `Merge requests are read by ${llm.check_model} (${llm.providers[llm.provider]?.label ?? llm.provider})` : "Add your LLM key"}
+              title={llm?.ready ? `Merge requests are read by ${llm.check_model} (${llm.providers[llm.provider]?.label ?? llm.provider})` : "Add your LLM key"}
             >
               <span className="side-icon"><span className="dot" /></span>
               <span className="side-name">LLM</span>
@@ -155,7 +155,7 @@ export default function App() {
         </div>
       </aside>
       <div className="app-main">
-      {llm && !llm.has_key && (
+      {llm && !llm.ready && (
         <div className="notice">
           <div className="column">
             <span>Spectract reads every merge request with your own LLM. Add a key from OpenRouter, Claude, OpenAI, Gemini or another provider to start analysing.</span>

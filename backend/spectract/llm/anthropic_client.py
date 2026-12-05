@@ -7,7 +7,7 @@ import json
 import anthropic
 
 from ..config import settings
-from .base import LLMClient
+from .base import LLMClient, note_usage
 
 # Server-side fallback on refusals is supported for the Opus/Sonnet/Fable lines, not for Haiku.
 _FALLBACK_MODELS = ("claude-opus", "claude-sonnet", "claude-fable")
@@ -42,5 +42,9 @@ class AnthropicClient(LLMClient):
             raise RuntimeError("model refused the request")
         if response.stop_reason == "max_tokens":
             raise RuntimeError("output truncated (max_tokens)")
+        usage = getattr(response, "usage", None)
+        if usage is not None:
+            note_usage({"prompt_tokens": getattr(usage, "input_tokens", None),
+                        "completion_tokens": getattr(usage, "output_tokens", None)})
         text = next((b.text for b in response.content if b.type == "text"), "{}")
         return json.loads(text)

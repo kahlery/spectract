@@ -46,6 +46,12 @@ class Settings:
                                                                      "baidu/ernie-5.5-flash-preview:free"))
     openrouter_link_model: str = field(default_factory=lambda: _env("OPENROUTER_LINK_MODEL",
                                                                     "baidu/ernie-5.5-flash-preview:free"))
+    # Custom OpenAI-compatible server for the CLI / evaluation (provider "custom"); the web app uses Settings.
+    custom_llm_url: str = field(default_factory=lambda: _env("SPECTRACT_CUSTOM_LLM_URL", ""))
+    custom_llm_key: str = field(default_factory=lambda: _env("SPECTRACT_CUSTOM_LLM_KEY", ""))
+    custom_llm_model: str = field(default_factory=lambda: _env("SPECTRACT_CUSTOM_LLM_MODEL", ""))
+    custom_llm_link_model: str = field(default_factory=lambda: _env("SPECTRACT_CUSTOM_LLM_LINK_MODEL", ""))
+    custom_llm_json_mode: str = field(default_factory=lambda: _env("SPECTRACT_CUSTOM_LLM_JSON_MODE", "json_object"))
     embeddings: str = field(default_factory=lambda: _env("SPECTRACT_EMBEDDINGS", "hashing"))
     mutation_max: int = field(default_factory=lambda: int(_env("SPECTRACT_MUTATION_MAX", "60")))
     workers: int = field(default_factory=lambda: int(_env("SPECTRACT_WORKERS", "4")))
