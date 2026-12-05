@@ -448,6 +448,9 @@ def test_qualification_job_via_api(monkeypatch):
     monkeypatch.setattr(jobs, "enqueue", lambda *a, **k: None)
     monkeypatch.setenv(ALLOW_PRIVATE_ENV, "true")
     monkeypatch.setattr(qualify_mod, "QUALIFY_BUNDLES", qualify_mod.QUALIFY_BUNDLES[:2])
+    # CI installs the package non-editable, so settings.dataset_dir points into site-packages; use the repo's dataset
+    import dataclasses
+    monkeypatch.setattr(qualify_mod, "settings", dataclasses.replace(qualify_mod.settings, dataset_dir=DATASET))
     monkeypatch.setattr(llm_base, "client_from_config", lambda cfg: StubLLM(silent=True))
     with TestClient(app) as c, TestClient(app) as other:
         _signup(c, "qualify-user@example.org")
