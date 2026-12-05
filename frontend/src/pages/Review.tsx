@@ -5,15 +5,16 @@ import Overview from "../components/Overview";
 import { useUser } from "../auth";
 import { Skeleton, VerdictStrip } from "../components/charts";
 import { ARTIFACT_LABEL, Diff, formatSeconds, KindTag, QUESTION_HINT, QUESTION_LABEL, VerdictBadge } from "../components/common";
+import StrictnessSlider from "../components/StrictnessSlider";
+import { atLevel, LEVEL_DESCRIPTION, levelName, useLevel } from "../levels";
 
-const PROFILES = ["strict", "balanced", "lean"];
 const QUESTIONS = ["business_fit", "technical_soundness", "anti_patterns", "long_term_health"];
 const TRACE_COLUMNS = ["specification", "plan", "tasks", "code", "tests", "documentation"];
 
 type Mode = "with_spectract" | "without_spectract";
 
 export default function Review({ id }: { id: string }) {
-  const [profile, setProfile] = useState("balanced");
+  const [level, setLevel] = useLevel();
   const [mode, setMode] = useState<Mode>("with_spectract");
   const [detail, setDetail] = useState<MRDetail | null>(null);
   const [artifacts, setArtifacts] = useState<Artifacts | null>(null);
@@ -32,7 +33,7 @@ export default function Review({ id }: { id: string }) {
     let timer: ReturnType<typeof setTimeout>;
     const load = () =>
       api
-        .get(id, profile)
+        .get(id, level)
         .then((d) => {
           setDetail(d);
           if (d.status !== "done" && d.status !== "error") timer = setTimeout(load, 2000);
@@ -40,7 +41,7 @@ export default function Review({ id }: { id: string }) {
         .catch((e) => setError(String(e)));
     load();
     return () => clearTimeout(timer);
-  }, [id, profile, tick]);
+  }, [id, level, tick]);
 
   const analysis = detail?.analysis ?? null;
   const verdicts = useMemo(() => {
@@ -107,14 +108,7 @@ export default function Review({ id }: { id: string }) {
           </div>
           {mode === "with_spectract" && (
             <div className="row" style={{ justifyContent: "flex-end" }}>
-              <span className="muted small">Strictness profile</span>
-              <div className="segmented">
-                {PROFILES.map((p) => (
-                  <button key={p} className={profile === p ? "on" : ""} onClick={() => setProfile(p)}>
-                    {profiles[p]?.label ?? p}
-                  </button>
-                ))}
-              </div>
+              <StrictnessSlider value={level} onChange={setLevel} profiles={profiles} />
             </div>
           )}
         </div>
@@ -136,7 +130,7 @@ export default function Review({ id }: { id: string }) {
 
       {mode === "with_spectract" && analysis && (
         <>
-          <MergeBanner analysis={analysis} profile={profiles[profile]} />
+          <MergeBanner analysis={analysis} level={level} profile={atLevel(profiles, level)} />
           <div className="tabs">
             {(["overview", "artifacts", "trace", "summary", "search"] as const).map((t) => (
               <button key={t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
@@ -188,12 +182,12 @@ export default function Review({ id }: { id: string }) {
 
       {mode === "without_spectract" && <PlainArtifacts artifacts={artifacts} />}
 
-      <ReviewForm key={`${id}-${mode}`} id={id} mode={mode} profile={profile} artifacts={allArtifacts} verdicts={mode === "with_spectract" ? verdicts : []} />
+      <ReviewForm key={`${id}-${mode}`} id={id} mode={mode} level={level} artifacts={allArtifacts} verdicts={mode === "with_spectract" ? verdicts : []} />
     </main>
   );
 }
 
-function MergeBanner({ analysis, profile }: { analysis: Analysis; profile?: Profile }) {
+function MergeBanner({ analysis, level, profile }: { analysis: Analysis; level: number; profile?: Profile }) {
   const judge = analysis.verdicts.filter((v) => v.decision === "JUDGE").length;
   const trust = analysis.verdicts.length - judge;
   const kind = analysis.merge_recommendation === "JUDGE" ? "judge" : "trust";
@@ -204,15 +198,20 @@ function MergeBanner({ analysis, profile }: { analysis: Analysis; profile?: Prof
         <VerdictBadge decision={analysis.merge_recommendation} />
         <strong style={{ fontSize: 15 }}>
           {judge === 0
-            ? "Every artifact is backed by reproducible evidence."
+            ? level === 0
+              ? "No proven failure in any artifact."
+              : "Every artifact is backed by reproducible evidence."
             : `${judge} of ${analysis.verdicts.length} artifacts need your judgment; ${trust} can be trusted.`}
         </strong>
         <div className="spacer" />
         <VerdictStrip verdicts={verdicts} size={18} />
       </div>
       <div className="small soft" style={{ marginTop: 8 }}>
-        {profile?.label} profile: {profile?.description} AI checks can only flag; trust always rests on evidence Spectract reproduced
-        itself. You make the merge decision.
+        Strictness {level} ({profile?.name ?? levelName(level)}): {profile?.description ?? LEVEL_DESCRIPTION[level]} AI checks can only flag;{" "}
+        {level === 0
+          ? "at this level trust only means that no proven failure was found."
+          : "trust always rests on evidence Spectract reproduced itself."}{" "}
+        You make the merge decision.
       </div>
     </div>
   );
@@ -454,7 +453,7 @@ function Search({ id }: { id: string }) {
   );
 }
 
-function ReviewForm({ id, mode, profile, artifacts, verdicts }: { id: string; mode: Mode; profile: string; artifacts: string[]; verdicts: Verdict[] }) {
+function ReviewForm({ id, mode, level, artifacts, verdicts }: { id: string; mode: Mode; level: number; artifacts: string[]; verdicts: Verdict[] }) {
   const start = useRef(Date.now());
   const [now, setNow] = useState(Date.now());
   const account = useUser();
@@ -475,7 +474,7 @@ function ReviewForm({ id, mode, profile, artifacts, verdicts }: { id: string; mo
     const body = {
       reviewer,
       mode,
-      profile,
+      profile: level,
       merge_decision: merge,
       defects_found: defects,
       seconds: (Date.now() - start.current) / 1000,
@@ -738,7 +737,7 @@ function AnswerKeyCard({ id, answerKey, analysed, onChange }: { id: string; answ
       {!answerKey && !editing && (
         <p className="soft small">
           Which artifacts of this pull request are really defective? Your LLM drafts the answer, quoting each defect; you confirm or correct it.
-          Confirmed pull requests count in the Evaluation and set the recommended profile and KPI targets.
+          Confirmed pull requests count in the Evaluation and set the recommended strictness level and KPI targets.
         </p>
       )}
       {answerKey?.status === "confirmed" && !editing && <AnswerSummary k={answerKey} />}

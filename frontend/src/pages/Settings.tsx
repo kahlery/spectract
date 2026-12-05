@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api";
 import type { Repo, Settings as SettingsT } from "../types";
 import RepoSuggest from "../components/RepoSuggest";
+import { THEMES, savedTheme, setTheme, type Theme } from "../theme";
 
 export default function Settings() {
   const [settings, setSettings] = useState<SettingsT | null>(null);
@@ -23,10 +24,40 @@ export default function Settings() {
         <h1>Settings</h1>
         <p className="muted title-sub">Bring your own keys. They are stored encrypted on this server, never shown again and never given to the code under test.</p>
       </div>
+      <AppearanceCard />
       <LLMCard settings={settings} onSaved={reload} />
       <GitHubCard settings={settings} onSaved={reload} />
       <ResetCard onDone={reload} />
     </main>
+  );
+}
+
+const THEME_LABEL: Record<Theme, string> = { system: "System", light: "Light", dark: "Dark" };
+
+/** Light / dark mode; stored in this browser only. */
+function AppearanceCard() {
+  const [theme, setThemeState] = useState<Theme>(savedTheme());
+  const choose = (t: Theme) => {
+    setTheme(t);
+    setThemeState(t);
+  };
+  return (
+    <section className="card stack">
+      <div className="row">
+        <div>
+          <h2>Appearance</h2>
+          <p className="small muted title-sub">Light or dark. System follows your device setting. Saved in this browser.</p>
+        </div>
+        <div className="spacer" />
+        <div className="segmented" role="radiogroup" aria-label="Theme">
+          {THEMES.map((t) => (
+            <button key={t} role="radio" aria-checked={theme === t} className={theme === t ? "on" : ""} onClick={() => choose(t)}>
+              {THEME_LABEL[t]}
+            </button>
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }
 

@@ -1,6 +1,7 @@
 import type { Analysis, Profile } from "../types";
 import { ARTIFACT_LABEL, QUESTION_LABEL } from "./common";
 import { BarList, C, Heatmap, Meter, StackedBar } from "./charts";
+import { atLevel, LEVELS } from "../levels";
 
 const ARTIFACTS = ["specification", "plan", "tasks", "code", "tests", "test_results", "documentation"];
 const QUESTIONS = ["business_fit", "technical_soundness", "anti_patterns", "long_term_health"];
@@ -33,8 +34,8 @@ export default function Overview({ analysis, profiles, onSelect }: { analysis: A
     const ev = r.evidence.filter((e) => e.artifact === artifact && e.question === question);
     const worst = fs.reduce((m, f) => Math.max(m, SEV_RANK[f.severity]), -1);
     const failedEv = ev.some((e) => !e.passed);
-    if (!fs.length && !ev.length) return { color: "#eff0f1", text: "", tip: `${ARTIFACT_LABEL[artifact]} · ${QUESTION_LABEL[question]}: no check covers this` };
-    const color = worst === 3 ? "#f1b2b7" : worst === 2 || failedEv ? "#eed6bf" : worst >= 0 ? "#fff1cc" : "#d5e7cc";
+    if (!fs.length && !ev.length) return { color: "var(--heat-none)", text: "", tip: `${ARTIFACT_LABEL[artifact]} · ${QUESTION_LABEL[question]}: no check covers this` };
+    const color = worst === 3 ? "var(--heat-high)" : worst === 2 || failedEv ? "var(--heat-med)" : worst >= 0 ? "var(--heat-low)" : "var(--heat-clean)";
     const text = fs.length ? String(fs.length) : "✓";
     const tip = (
       <span>
@@ -56,7 +57,9 @@ export default function Overview({ analysis, profiles, onSelect }: { analysis: A
   const failed = (metric(analysis, "test_rerun", "test_results", "n_failed") ?? 0) + (metric(analysis, "test_rerun", "test_results", "n_error") ?? 0);
   const skipped = metric(analysis, "test_rerun", "test_results", "n_skipped") ?? 0;
   const thresholds = (key: "min_mutation_score" | "min_changed_line_coverage") =>
-    ["lean", "balanced", "strict"].filter((p) => profiles[p]).map((p) => ({ label: profiles[p].label, value: profiles[p][key] }));
+    LEVELS.map((l) => ({ label: String(l), p: atLevel(profiles, l) }))
+      .filter(({ p }) => p && p[key] > 0)
+      .map(({ label, p }) => ({ label, value: p![key] }));
 
   const sev = ["high", "medium", "low"].map((s) => ({
     label: s,
@@ -70,7 +73,7 @@ export default function Overview({ analysis, profiles, onSelect }: { analysis: A
   ];
   const steps = Object.entries(r.timings)
     .filter(([, s]) => s > 0.05)
-    .map(([k, s], i) => ({ label: STEP_LABEL[k] ?? k, value: Math.round(s * 10) / 10, color: [C.series[0], C.series[1], C.series[2], C.series[3], "#aa32be", "#61778c"][i % 6] }));
+    .map(([k, s], i) => ({ label: STEP_LABEL[k] ?? k, value: Math.round(s * 10) / 10, color: C.series[i % 6] }));
   const totalSeconds = Object.values(r.timings).reduce((a, b) => a + b, 0);
 
   return (
@@ -95,17 +98,17 @@ export default function Overview({ analysis, profiles, onSelect }: { analysis: A
             onRowClick={onSelect}
           />
           <div className="legend" style={{ marginTop: 12 }}>
-            <span><i style={{ background: "#f1b2b7" }} />high finding</span>
-            <span><i style={{ background: "#eed6bf" }} />medium or failed check</span>
-            <span><i style={{ background: "#fff1cc" }} />low only</span>
-            <span><i style={{ background: "#d5e7cc" }} />checked, clean</span>
+            <span><i style={{ background: "var(--heat-high)" }} />high finding</span>
+            <span><i style={{ background: "var(--heat-med)" }} />medium or failed check</span>
+            <span><i style={{ background: "var(--heat-low)" }} />low only</span>
+            <span><i style={{ background: "var(--heat-clean)" }} />checked, clean</span>
           </div>
         </section>
 
         <section className="card stack">
           <div className="section-title" style={{ marginBottom: 0 }}>
             <h2>Evidence strength</h2>
-            <p>{r.code_executed === false ? "measurements that need running code are not taken on this server" : "markers show what each profile requires"}</p>
+            <p>{r.code_executed === false ? "measurements that need running code are not taken on this server" : "markers show what each strictness level requires"}</p>
           </div>
           <Meter
             label="Mutation score: tests notice broken code"

@@ -316,13 +316,26 @@ def test_recommendation_from_planted_scores():
                 "miss_rate": missed / defective, "trust_rate": (missed + clean - fa) / (defective + clean),
                 "kpi4_detection_rate": k4}
 
-    scores = {"strict": sc(0, 82), "balanced": sc(1, 8), "lean": sc(2, 4), "trust_if_tests_pass": sc(31, 0, k4=0.0)}
-    r = recommend(scores, ["strict", "balanced", "lean"])
-    assert r["profile"] == "balanced" and r["costs"] == {"strict": 82, "balanced": 18, "lean": 24}
+    scores = {"0": sc(18, 1), "20": sc(2, 4), "40": sc(2, 5), "60": sc(1, 8), "80": sc(0, 50), "100": sc(0, 82),
+              "trust_if_tests_pass": sc(31, 0, k4=0.0)}
+    r = recommend(scores, ["0", "20", "40", "60", "80", "100"])
+    assert r["profile"] == "60" and r["costs"] == {"0": 181, "20": 24, "40": 25, "60": 18, "80": 50, "100": 82}
     t = {x["kpi"]: x for x in r["targets"]}
     assert t["kpi1"]["suggested"].startswith("≤ 10 %") and t["kpi1"]["met"]
     assert t["kpi2"]["suggested"] == "≥ 60 %" and t["kpi2"]["met"]
     assert t["kpi4"]["suggested"] == "≥ 90 %"
+
+
+def test_old_evaluation_results_are_renamed_to_levels():
+    from spectract.evaluation import normalize_result
+
+    old = {"profiles": ["strict", "balanced", "lean"], "scores": {"strict": 1, "balanced": 2, "lean": 3, "trust_if_tests_pass": 4},
+           "rows": [{"methods": {"lean": {}, "trust_if_tests_pass": {}}}],
+           "kpis": {"kpi1_missed_defects_vs_tests_pass_baseline": {"strict": 0}, "kpi3_tradeoff_measured": {"lean": 0}}}
+    new = normalize_result(old)
+    assert new["profiles"] == ["100", "60", "20"] and new["scores"] == {"100": 1, "60": 2, "20": 3, "trust_if_tests_pass": 4}
+    assert set(new["rows"][0]["methods"]) == {"20", "trust_if_tests_pass"}
+    assert new["kpis"]["kpi1_missed_defects_vs_tests_pass_baseline"] == {"100": 0}
 
 
 def test_answer_key_propose_confirm_and_live_evaluation(monkeypatch, tmp_path):
@@ -369,9 +382,27 @@ def test_answer_key_propose_confirm_and_live_evaluation(monkeypatch, tmp_path):
                           json={"defective": ["code", "tests"], "defect_type": "business_rule", "description": "ok"}).json()
         assert confirmed["status"] == "confirmed" and confirmed["defective"] == ["code", "tests"]
         live = a.get("/api/eval/live").json()
-        assert live["bundles"] == 1 and live["recommendation"]["profile"] in ("strict", "balanced", "lean")
-        assert set(live["scores"]) >= {"strict", "balanced", "lean"}
+        assert live["bundles"] == 1 and live["recommendation"]["profile"] in ("0", "20", "40", "60", "80", "100")
+        assert set(live["scores"]) >= {"0", "20", "40", "60", "80", "100"}
         assert a.get(f"/api/mrs/T1-loyalty-discount__business_rule").json().get("answer_key", {}).get("status") in (None, "test_set")
+        # strictness levels: ?level=, the older ?profile= with names, and bad values
+        for query, level in (("level=40", 40), ("profile=strict", 100), ("profile=lean", 20), ("", 60)):
+            got = a.get(f"/api/mrs/gh-label-{uid}?{query}").json()["analysis"]
+            assert got["level"] == level and got["profile"] == str(level)
+        assert a.get(f"/api/mrs/gh-label-{uid}?level=50").status_code == 400
+        assert list(a.get("/api/profiles").json()) == ["0", "20", "40", "60", "80", "100"]
+        listed = next(m for m in a.get("/api/mrs").json() if m["id"] == f"gh-label-{uid}")
+        assert {"0", "20", "40", "60", "80", "100"} <= set(listed["counts"])
+        # the MR list's per-level verdict strip (counts["60"]) must agree with the detail page at ?level=60
+        for level in ("0", "20", "40", "60", "80", "100"):
+            detail = a.get(f"/api/mrs/gh-label-{uid}?level={level}").json()["analysis"]["verdicts"]
+            row = listed["counts"][level]
+            assert row["verdicts"] == {v["artifact"]: v["decision"] for v in detail}
+            assert row["judge"] + row["trust"] == len(detail) == 7
+        review = {"mode": "with_spectract", "profile": "balanced", "merge_decision": "approve", "decisions": {}, "seconds": 1}
+        assert a.post(f"/api/mrs/gh-label-{uid}/reviews", json=review).status_code == 200
+        assert a.post(f"/api/mrs/gh-label-{uid}/reviews", json={**review, "profile": 80}).status_code == 200
+        assert [r["level"] for r in a.get(f"/api/mrs/gh-label-{uid}/reviews").json()][-2:] == [60, 80]
         with session() as db:
             db.query(MergeRequestRow).filter(MergeRequestRow.id == f"gh-label-{uid}").delete()
             db.commit()

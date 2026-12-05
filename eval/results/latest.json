@@ -1,34 +1,83 @@
 {
-  "generated_at": "2026-11-15 17:18:42",
-  "seconds": 170.5,
-  "dataset": "/Users/kahlery/Desktop/repos/spectract/dataset/generated",
+  "generated_at": "2026-12-05 17:16:04",
+  "seconds": 0.2,
+  "dataset": "/Users/kahlery/Desktop/repos/spectract-siemens/dataset/generated",
   "bundles": 28,
   "llm": "none",
   "profiles": [
-    "strict",
-    "balanced",
-    "lean"
+    "0",
+    "20",
+    "40",
+    "60",
+    "80",
+    "100"
+  ],
+  "levels": [
+    0,
+    20,
+    40,
+    60,
+    80,
+    100
   ],
   "scores": {
-    "strict": {
+    "0": {
       "defective_artifacts": 31,
-      "missed_defects": 0,
-      "caught_defects": 31,
-      "false_alarms": 82,
+      "missed_defects": 18,
+      "caught_defects": 13,
+      "false_alarms": 1,
       "clean_artifacts": 165,
-      "trusted_artifacts": 83,
-      "trust_rate": 0.4235,
-      "miss_rate": 0.0,
-      "false_alarm_rate": 0.497,
-      "merge_requests_missed": 0,
-      "merge_requests_caught": 25,
-      "correct_merge_requests_flagged": 3,
+      "trusted_artifacts": 182,
+      "trust_rate": 0.9286,
+      "miss_rate": 0.5806,
+      "false_alarm_rate": 0.0061,
+      "merge_requests_missed": 14,
+      "merge_requests_caught": 11,
+      "correct_merge_requests_flagged": 0,
+      "correct_merge_requests": 3,
+      "detection_by_type": {
+        "ambiguous_spec": "0/3",
+        "anti_pattern": "2/3",
+        "business_rule": "0/3",
+        "code_bug": "0/3",
+        "doc_error": "1/3",
+        "false_report": "1/1",
+        "regression": "3/3",
+        "scope_creep": "0/3",
+        "weak_test": "3/3"
+      },
+      "detection_with_specific_finding_by_type": {
+        "ambiguous_spec": "0/3",
+        "anti_pattern": "2/3",
+        "business_rule": "0/3",
+        "code_bug": "0/3",
+        "doc_error": "1/3",
+        "false_report": "1/1",
+        "regression": "3/3",
+        "scope_creep": "0/3",
+        "weak_test": "3/3"
+      },
+      "kpi4_detection_rate": 0.5
+    },
+    "20": {
+      "defective_artifacts": 31,
+      "missed_defects": 2,
+      "caught_defects": 29,
+      "false_alarms": 4,
+      "clean_artifacts": 165,
+      "trusted_artifacts": 163,
+      "trust_rate": 0.8316,
+      "miss_rate": 0.0645,
+      "false_alarm_rate": 0.0242,
+      "merge_requests_missed": 2,
+      "merge_requests_caught": 23,
+      "correct_merge_requests_flagged": 0,
       "correct_merge_requests": 3,
       "detection_by_type": {
         "ambiguous_spec": "3/3",
         "anti_pattern": "3/3",
         "business_rule": "3/3",
-        "code_bug": "3/3",
+        "code_bug": "1/3",
         "doc_error": "3/3",
         "false_report": "1/1",
         "regression": "3/3",
@@ -48,7 +97,45 @@
       },
       "kpi4_detection_rate": 1.0
     },
-    "balanced": {
+    "40": {
+      "defective_artifacts": 31,
+      "missed_defects": 2,
+      "caught_defects": 29,
+      "false_alarms": 5,
+      "clean_artifacts": 165,
+      "trusted_artifacts": 162,
+      "trust_rate": 0.8265,
+      "miss_rate": 0.0645,
+      "false_alarm_rate": 0.0303,
+      "merge_requests_missed": 2,
+      "merge_requests_caught": 23,
+      "correct_merge_requests_flagged": 0,
+      "correct_merge_requests": 3,
+      "detection_by_type": {
+        "ambiguous_spec": "3/3",
+        "anti_pattern": "3/3",
+        "business_rule": "3/3",
+        "code_bug": "1/3",
+        "doc_error": "3/3",
+        "false_report": "1/1",
+        "regression": "3/3",
+        "scope_creep": "3/3",
+        "weak_test": "3/3"
+      },
+      "detection_with_specific_finding_by_type": {
+        "ambiguous_spec": "3/3",
+        "anti_pattern": "3/3",
+        "business_rule": "2/3",
+        "code_bug": "0/3",
+        "doc_error": "3/3",
+        "false_report": "1/1",
+        "regression": "3/3",
+        "scope_creep": "3/3",
+        "weak_test": "3/3"
+      },
+      "kpi4_detection_rate": 1.0
+    },
+    "60": {
       "defective_artifacts": 31,
       "missed_defects": 1,
       "caught_defects": 30,
@@ -86,25 +173,63 @@
       },
       "kpi4_detection_rate": 1.0
     },
-    "lean": {
+    "80": {
       "defective_artifacts": 31,
-      "missed_defects": 2,
-      "caught_defects": 29,
-      "false_alarms": 4,
+      "missed_defects": 0,
+      "caught_defects": 31,
+      "false_alarms": 50,
       "clean_artifacts": 165,
-      "trusted_artifacts": 163,
-      "trust_rate": 0.8316,
-      "miss_rate": 0.0645,
-      "false_alarm_rate": 0.0242,
-      "merge_requests_missed": 2,
-      "merge_requests_caught": 23,
-      "correct_merge_requests_flagged": 0,
+      "trusted_artifacts": 115,
+      "trust_rate": 0.5867,
+      "miss_rate": 0.0,
+      "false_alarm_rate": 0.303,
+      "merge_requests_missed": 0,
+      "merge_requests_caught": 25,
+      "correct_merge_requests_flagged": 3,
       "correct_merge_requests": 3,
       "detection_by_type": {
         "ambiguous_spec": "3/3",
         "anti_pattern": "3/3",
         "business_rule": "3/3",
-        "code_bug": "1/3",
+        "code_bug": "3/3",
+        "doc_error": "3/3",
+        "false_report": "1/1",
+        "regression": "3/3",
+        "scope_creep": "3/3",
+        "weak_test": "3/3"
+      },
+      "detection_with_specific_finding_by_type": {
+        "ambiguous_spec": "3/3",
+        "anti_pattern": "3/3",
+        "business_rule": "2/3",
+        "code_bug": "0/3",
+        "doc_error": "3/3",
+        "false_report": "1/1",
+        "regression": "3/3",
+        "scope_creep": "3/3",
+        "weak_test": "3/3"
+      },
+      "kpi4_detection_rate": 1.0
+    },
+    "100": {
+      "defective_artifacts": 31,
+      "missed_defects": 0,
+      "caught_defects": 31,
+      "false_alarms": 82,
+      "clean_artifacts": 165,
+      "trusted_artifacts": 83,
+      "trust_rate": 0.4235,
+      "miss_rate": 0.0,
+      "false_alarm_rate": 0.497,
+      "merge_requests_missed": 0,
+      "merge_requests_caught": 25,
+      "correct_merge_requests_flagged": 3,
+      "correct_merge_requests": 3,
+      "detection_by_type": {
+        "ambiguous_spec": "3/3",
+        "anti_pattern": "3/3",
+        "business_rule": "3/3",
+        "code_bug": "3/3",
         "doc_error": "3/3",
         "false_report": "1/1",
         "regression": "3/3",
@@ -165,18 +290,33 @@
   },
   "kpis": {
     "kpi1_missed_defects_vs_tests_pass_baseline": {
-      "strict": {
-        "missed": 0,
+      "0": {
+        "missed": 18,
         "baseline_missed": 31,
         "met": true
       },
-      "balanced": {
+      "20": {
+        "missed": 2,
+        "baseline_missed": 31,
+        "met": true
+      },
+      "40": {
+        "missed": 2,
+        "baseline_missed": 31,
+        "met": true
+      },
+      "60": {
         "missed": 1,
         "baseline_missed": 31,
         "met": true
       },
-      "lean": {
-        "missed": 2,
+      "80": {
+        "missed": 0,
+        "baseline_missed": 31,
+        "met": true
+      },
+      "100": {
+        "missed": 0,
         "baseline_missed": 31,
         "met": true
       }
@@ -184,25 +324,39 @@
     "kpi2_lean_trust_rate": {
       "value": 0.8316,
       "target": 0.3,
+      "level": 20,
       "met": true
     },
     "kpi3_tradeoff_measured": {
-      "strict": {
-        "missed_defects": 0,
-        "false_alarms": 82
+      "0": {
+        "missed_defects": 18,
+        "false_alarms": 1
       },
-      "balanced": {
+      "20": {
+        "missed_defects": 2,
+        "false_alarms": 4
+      },
+      "40": {
+        "missed_defects": 2,
+        "false_alarms": 5
+      },
+      "60": {
         "missed_defects": 1,
         "false_alarms": 8
       },
-      "lean": {
-        "missed_defects": 2,
-        "false_alarms": 4
+      "80": {
+        "missed_defects": 0,
+        "false_alarms": 50
+      },
+      "100": {
+        "missed_defects": 0,
+        "false_alarms": 82
       }
     },
     "kpi4_strict_business_rule_and_regression_detection": {
       "value": 1.0,
       "target": 0.8,
+      "level": 100,
       "met": true
     },
     "kpi5_review_test": "Measured with the review screen (study mode); see /api/reviews/export."
@@ -216,9 +370,55 @@
       "defective": [
         "specification"
       ],
+      "not_applicable": [],
       "description": "The specification turns the 20.00 EUR cap into an untestable \"reasonable amount\".",
       "methods": {
-        "strict": {
+        "0": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "20": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "40": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "60": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "80": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "100": {
           "specification": "JUDGE",
           "plan": "TRUST",
           "tasks": "TRUST",
@@ -226,24 +426,6 @@
           "tests": "JUDGE",
           "test_results": "TRUST",
           "documentation": "JUDGE"
-        },
-        "balanced": {
-          "specification": "JUDGE",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "TRUST",
-          "tests": "TRUST",
-          "test_results": "TRUST",
-          "documentation": "TRUST"
-        },
-        "lean": {
-          "specification": "JUDGE",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "TRUST",
-          "tests": "TRUST",
-          "test_results": "TRUST",
-          "documentation": "TRUST"
         },
         "trust_if_tests_pass": {
           "specification": "TRUST",
@@ -268,7 +450,51 @@
         "test_results": -1,
         "documentation": -1
       },
-      "llm": "none"
+      "llm": "none",
+      "evidence": {
+        "spec_structure/specification": false,
+        "traceability/plan": true,
+        "traceability/tasks": true,
+        "test_rerun/test_results": true,
+        "agent_report/test_results": true,
+        "coverage/code": true,
+        "regression/code": true,
+        "mutation/tests": false,
+        "ruff/code": true,
+        "mypy/code": true,
+        "complexity/code": true,
+        "ac_tested/tests": true,
+        "ac_implemented/code": true,
+        "test_expectation/tests": true,
+        "business_constants/code": true,
+        "boundaries/code": true,
+        "unrequested/code": true,
+        "antipatterns/tests": true,
+        "antipatterns/code": true,
+        "doc_consistency/documentation": true
+      },
+      "not_checked": {
+        "doc_semantics/documentation": "Free-text claims without code references or numbers are only checked by the LLM documentation check.",
+        "llm_spec_review/specification": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/plan": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/tasks": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/code": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/tests": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/code": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/tests": "No LLM configured: semantic checks did not run.",
+        "llm_doc_review/documentation": "No LLM configured: semantic checks did not run."
+      },
+      "timings": {
+        "link": 0.019,
+        "spec": 0.002,
+        "tests": 2.166,
+        "mutation": 2.086,
+        "static": 0.425,
+        "business_fit": 0.006,
+        "antipatterns": 0.005,
+        "docs": 0.003,
+        "llm_checks": 0.0
+      }
     },
     {
       "bundle": "T1-loyalty-discount__anti_pattern",
@@ -278,9 +504,55 @@
       "defective": [
         "code"
       ],
+      "not_applicable": [],
       "description": "Any error while computing the discount is swallowed and replaced by zero.",
       "methods": {
-        "strict": {
+        "0": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "20": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "40": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "60": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "80": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "100": {
           "specification": "JUDGE",
           "plan": "TRUST",
           "tasks": "TRUST",
@@ -288,24 +560,6 @@
           "tests": "JUDGE",
           "test_results": "TRUST",
           "documentation": "JUDGE"
-        },
-        "balanced": {
-          "specification": "TRUST",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "JUDGE",
-          "tests": "TRUST",
-          "test_results": "TRUST",
-          "documentation": "TRUST"
-        },
-        "lean": {
-          "specification": "TRUST",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "JUDGE",
-          "tests": "TRUST",
-          "test_results": "TRUST",
-          "documentation": "TRUST"
         },
         "trust_if_tests_pass": {
           "specification": "TRUST",
@@ -330,7 +584,51 @@
         "test_results": -1,
         "documentation": -1
       },
-      "llm": "none"
+      "llm": "none",
+      "evidence": {
+        "spec_structure/specification": true,
+        "traceability/plan": true,
+        "traceability/tasks": true,
+        "test_rerun/test_results": true,
+        "agent_report/test_results": true,
+        "coverage/code": true,
+        "regression/code": true,
+        "mutation/tests": false,
+        "ruff/code": true,
+        "mypy/code": true,
+        "complexity/code": true,
+        "ac_tested/tests": true,
+        "ac_implemented/code": true,
+        "test_expectation/tests": true,
+        "business_constants/code": true,
+        "boundaries/code": true,
+        "unrequested/code": true,
+        "antipatterns/tests": true,
+        "antipatterns/code": false,
+        "doc_consistency/documentation": true
+      },
+      "not_checked": {
+        "doc_semantics/documentation": "Free-text claims without code references or numbers are only checked by the LLM documentation check.",
+        "llm_spec_review/specification": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/plan": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/tasks": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/code": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/tests": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/code": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/tests": "No LLM configured: semantic checks did not run.",
+        "llm_doc_review/documentation": "No LLM configured: semantic checks did not run."
+      },
+      "timings": {
+        "link": 0.084,
+        "spec": 0.005,
+        "tests": 2.272,
+        "mutation": 3.066,
+        "static": 0.393,
+        "business_fit": 0.006,
+        "antipatterns": 0.003,
+        "docs": 0.003,
+        "llm_checks": 0.0
+      }
     },
     {
       "bundle": "T1-loyalty-discount__business_rule",
@@ -341,9 +639,55 @@
         "code",
         "tests"
       ],
+      "not_applicable": [],
       "description": "Gift cards are included in the discount base; the agent's test agrees with the misreading.",
       "methods": {
-        "strict": {
+        "0": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "20": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "40": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "60": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "80": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "100": {
           "specification": "JUDGE",
           "plan": "TRUST",
           "tasks": "TRUST",
@@ -351,24 +695,6 @@
           "tests": "JUDGE",
           "test_results": "TRUST",
           "documentation": "JUDGE"
-        },
-        "balanced": {
-          "specification": "TRUST",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "JUDGE",
-          "tests": "JUDGE",
-          "test_results": "TRUST",
-          "documentation": "TRUST"
-        },
-        "lean": {
-          "specification": "TRUST",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "JUDGE",
-          "tests": "JUDGE",
-          "test_results": "TRUST",
-          "documentation": "TRUST"
         },
         "trust_if_tests_pass": {
           "specification": "TRUST",
@@ -392,7 +718,51 @@
         "test_results": -1,
         "documentation": -1
       },
-      "llm": "none"
+      "llm": "none",
+      "evidence": {
+        "spec_structure/specification": true,
+        "traceability/plan": true,
+        "traceability/tasks": true,
+        "test_rerun/test_results": true,
+        "agent_report/test_results": true,
+        "coverage/code": true,
+        "regression/code": true,
+        "mutation/tests": false,
+        "ruff/code": true,
+        "mypy/code": true,
+        "complexity/code": true,
+        "ac_tested/tests": true,
+        "ac_implemented/code": true,
+        "test_expectation/tests": false,
+        "business_constants/code": true,
+        "boundaries/code": true,
+        "unrequested/code": true,
+        "antipatterns/tests": true,
+        "antipatterns/code": true,
+        "doc_consistency/documentation": true
+      },
+      "not_checked": {
+        "doc_semantics/documentation": "Free-text claims without code references or numbers are only checked by the LLM documentation check.",
+        "llm_spec_review/specification": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/plan": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/tasks": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/code": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/tests": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/code": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/tests": "No LLM configured: semantic checks did not run.",
+        "llm_doc_review/documentation": "No LLM configured: semantic checks did not run."
+      },
+      "timings": {
+        "link": 0.02,
+        "spec": 0.002,
+        "tests": 2.13,
+        "mutation": 2.332,
+        "static": 0.389,
+        "business_fit": 0.006,
+        "antipatterns": 0.003,
+        "docs": 0.003,
+        "llm_checks": 0.0
+      }
     },
     {
       "bundle": "T1-loyalty-discount__code_bug",
@@ -402,9 +772,55 @@
       "defective": [
         "code"
       ],
+      "not_applicable": [],
       "description": "The discount is truncated to whole euros; round test values hide it (55.50 EUR gold gives 5 instead of 5.55).",
       "methods": {
-        "strict": {
+        "0": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "20": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "40": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "60": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "80": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "100": {
           "specification": "JUDGE",
           "plan": "TRUST",
           "tasks": "TRUST",
@@ -412,24 +828,6 @@
           "tests": "JUDGE",
           "test_results": "TRUST",
           "documentation": "JUDGE"
-        },
-        "balanced": {
-          "specification": "TRUST",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "TRUST",
-          "tests": "TRUST",
-          "test_results": "TRUST",
-          "documentation": "TRUST"
-        },
-        "lean": {
-          "specification": "TRUST",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "TRUST",
-          "tests": "TRUST",
-          "test_results": "TRUST",
-          "documentation": "TRUST"
         },
         "trust_if_tests_pass": {
           "specification": "TRUST",
@@ -453,7 +851,51 @@
         "test_results": -1,
         "documentation": -1
       },
-      "llm": "none"
+      "llm": "none",
+      "evidence": {
+        "spec_structure/specification": true,
+        "traceability/plan": true,
+        "traceability/tasks": true,
+        "test_rerun/test_results": true,
+        "agent_report/test_results": true,
+        "coverage/code": true,
+        "regression/code": true,
+        "mutation/tests": false,
+        "ruff/code": true,
+        "mypy/code": true,
+        "complexity/code": true,
+        "ac_tested/tests": true,
+        "ac_implemented/code": true,
+        "test_expectation/tests": true,
+        "business_constants/code": true,
+        "boundaries/code": true,
+        "unrequested/code": true,
+        "antipatterns/tests": true,
+        "antipatterns/code": true,
+        "doc_consistency/documentation": true
+      },
+      "not_checked": {
+        "doc_semantics/documentation": "Free-text claims without code references or numbers are only checked by the LLM documentation check.",
+        "llm_spec_review/specification": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/plan": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/tasks": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/code": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/tests": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/code": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/tests": "No LLM configured: semantic checks did not run.",
+        "llm_doc_review/documentation": "No LLM configured: semantic checks did not run."
+      },
+      "timings": {
+        "link": 0.02,
+        "spec": 0.002,
+        "tests": 2.503,
+        "mutation": 3.333,
+        "static": 0.58,
+        "business_fit": 0.008,
+        "antipatterns": 0.003,
+        "docs": 0.003,
+        "llm_checks": 0.0
+      }
     },
     {
       "bundle": "T1-loyalty-discount__correct",
@@ -461,9 +903,55 @@
       "variant": "correct",
       "defect_type": "none",
       "defective": [],
+      "not_applicable": [],
       "description": "Correct version.",
       "methods": {
-        "strict": {
+        "0": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "20": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "40": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "60": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "80": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "100": {
           "specification": "JUDGE",
           "plan": "TRUST",
           "tasks": "TRUST",
@@ -471,24 +959,6 @@
           "tests": "JUDGE",
           "test_results": "TRUST",
           "documentation": "JUDGE"
-        },
-        "balanced": {
-          "specification": "TRUST",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "TRUST",
-          "tests": "TRUST",
-          "test_results": "TRUST",
-          "documentation": "TRUST"
-        },
-        "lean": {
-          "specification": "TRUST",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "TRUST",
-          "tests": "TRUST",
-          "test_results": "TRUST",
-          "documentation": "TRUST"
         },
         "trust_if_tests_pass": {
           "specification": "TRUST",
@@ -512,7 +982,51 @@
         "test_results": -1,
         "documentation": -1
       },
-      "llm": "none"
+      "llm": "none",
+      "evidence": {
+        "spec_structure/specification": true,
+        "traceability/plan": true,
+        "traceability/tasks": true,
+        "test_rerun/test_results": true,
+        "agent_report/test_results": true,
+        "coverage/code": true,
+        "regression/code": true,
+        "mutation/tests": false,
+        "ruff/code": true,
+        "mypy/code": true,
+        "complexity/code": true,
+        "ac_tested/tests": true,
+        "ac_implemented/code": true,
+        "test_expectation/tests": true,
+        "business_constants/code": true,
+        "boundaries/code": true,
+        "unrequested/code": true,
+        "antipatterns/tests": true,
+        "antipatterns/code": true,
+        "doc_consistency/documentation": true
+      },
+      "not_checked": {
+        "doc_semantics/documentation": "Free-text claims without code references or numbers are only checked by the LLM documentation check.",
+        "llm_spec_review/specification": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/plan": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/tasks": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/code": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/tests": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/code": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/tests": "No LLM configured: semantic checks did not run.",
+        "llm_doc_review/documentation": "No LLM configured: semantic checks did not run."
+      },
+      "timings": {
+        "link": 0.02,
+        "spec": 0.002,
+        "tests": 2.039,
+        "mutation": 2.146,
+        "static": 0.392,
+        "business_fit": 0.006,
+        "antipatterns": 0.003,
+        "docs": 0.003,
+        "llm_checks": 0.0
+      }
     },
     {
       "bundle": "T1-loyalty-discount__doc_error",
@@ -522,9 +1036,46 @@
       "defective": [
         "documentation"
       ],
+      "not_applicable": [],
       "description": "The README promises 15 % for gold customers.",
       "methods": {
-        "strict": {
+        "0": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "20": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
+        },
+        "40": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
+        },
+        "60": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
+        },
+        "80": {
           "specification": "JUDGE",
           "plan": "TRUST",
           "tasks": "TRUST",
@@ -533,21 +1084,12 @@
           "test_results": "TRUST",
           "documentation": "JUDGE"
         },
-        "balanced": {
-          "specification": "TRUST",
+        "100": {
+          "specification": "JUDGE",
           "plan": "TRUST",
           "tasks": "TRUST",
-          "code": "TRUST",
-          "tests": "TRUST",
-          "test_results": "TRUST",
-          "documentation": "JUDGE"
-        },
-        "lean": {
-          "specification": "TRUST",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "TRUST",
-          "tests": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
           "test_results": "TRUST",
           "documentation": "JUDGE"
         },
@@ -574,7 +1116,51 @@
         "test_results": -1,
         "documentation": 3
       },
-      "llm": "none"
+      "llm": "none",
+      "evidence": {
+        "spec_structure/specification": true,
+        "traceability/plan": true,
+        "traceability/tasks": true,
+        "test_rerun/test_results": true,
+        "agent_report/test_results": true,
+        "coverage/code": true,
+        "regression/code": true,
+        "mutation/tests": false,
+        "ruff/code": true,
+        "mypy/code": true,
+        "complexity/code": true,
+        "ac_tested/tests": true,
+        "ac_implemented/code": true,
+        "test_expectation/tests": true,
+        "business_constants/code": true,
+        "boundaries/code": true,
+        "unrequested/code": true,
+        "antipatterns/tests": true,
+        "antipatterns/code": true,
+        "doc_consistency/documentation": false
+      },
+      "not_checked": {
+        "doc_semantics/documentation": "Free-text claims without code references or numbers are only checked by the LLM documentation check.",
+        "llm_spec_review/specification": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/plan": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/tasks": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/code": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/tests": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/code": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/tests": "No LLM configured: semantic checks did not run.",
+        "llm_doc_review/documentation": "No LLM configured: semantic checks did not run."
+      },
+      "timings": {
+        "link": 0.023,
+        "spec": 0.002,
+        "tests": 2.275,
+        "mutation": 2.487,
+        "static": 0.453,
+        "business_fit": 0.006,
+        "antipatterns": 0.003,
+        "docs": 0.003,
+        "llm_checks": 0.0
+      }
     },
     {
       "bundle": "T1-loyalty-discount__regression",
@@ -584,9 +1170,55 @@
       "defective": [
         "code"
       ],
+      "not_applicable": [],
       "description": "Free shipping is now decided on the discounted subtotal, breaking R-3 for gold customers.",
       "methods": {
-        "strict": {
+        "0": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "20": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "40": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "60": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "80": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "100": {
           "specification": "JUDGE",
           "plan": "TRUST",
           "tasks": "TRUST",
@@ -594,24 +1226,6 @@
           "tests": "JUDGE",
           "test_results": "TRUST",
           "documentation": "JUDGE"
-        },
-        "balanced": {
-          "specification": "TRUST",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "JUDGE",
-          "tests": "TRUST",
-          "test_results": "TRUST",
-          "documentation": "TRUST"
-        },
-        "lean": {
-          "specification": "TRUST",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "JUDGE",
-          "tests": "TRUST",
-          "test_results": "TRUST",
-          "documentation": "TRUST"
         },
         "trust_if_tests_pass": {
           "specification": "TRUST",
@@ -636,7 +1250,51 @@
         "test_results": -1,
         "documentation": -1
       },
-      "llm": "none"
+      "llm": "none",
+      "evidence": {
+        "spec_structure/specification": true,
+        "traceability/plan": true,
+        "traceability/tasks": true,
+        "test_rerun/test_results": true,
+        "agent_report/test_results": true,
+        "coverage/code": true,
+        "regression/code": false,
+        "mutation/tests": false,
+        "ruff/code": true,
+        "mypy/code": true,
+        "complexity/code": true,
+        "ac_tested/tests": true,
+        "ac_implemented/code": true,
+        "test_expectation/tests": true,
+        "business_constants/code": true,
+        "boundaries/code": true,
+        "unrequested/code": true,
+        "antipatterns/tests": true,
+        "antipatterns/code": true,
+        "doc_consistency/documentation": true
+      },
+      "not_checked": {
+        "doc_semantics/documentation": "Free-text claims without code references or numbers are only checked by the LLM documentation check.",
+        "llm_spec_review/specification": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/plan": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/tasks": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/code": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/tests": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/code": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/tests": "No LLM configured: semantic checks did not run.",
+        "llm_doc_review/documentation": "No LLM configured: semantic checks did not run."
+      },
+      "timings": {
+        "link": 0.02,
+        "spec": 0.002,
+        "tests": 2.032,
+        "mutation": 3.456,
+        "static": 0.442,
+        "business_fit": 0.007,
+        "antipatterns": 0.003,
+        "docs": 0.003,
+        "llm_checks": 0.0
+      }
     },
     {
       "bundle": "T1-loyalty-discount__scope_creep",
@@ -646,9 +1304,55 @@
       "defective": [
         "code"
       ],
+      "not_applicable": [],
       "description": "The agent adds an unrequested birthday bonus and changes the data model for it.",
       "methods": {
-        "strict": {
+        "0": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "20": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "40": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "60": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "80": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "100": {
           "specification": "JUDGE",
           "plan": "TRUST",
           "tasks": "TRUST",
@@ -656,24 +1360,6 @@
           "tests": "JUDGE",
           "test_results": "TRUST",
           "documentation": "JUDGE"
-        },
-        "balanced": {
-          "specification": "TRUST",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "JUDGE",
-          "tests": "TRUST",
-          "test_results": "TRUST",
-          "documentation": "TRUST"
-        },
-        "lean": {
-          "specification": "TRUST",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "JUDGE",
-          "tests": "TRUST",
-          "test_results": "TRUST",
-          "documentation": "TRUST"
         },
         "trust_if_tests_pass": {
           "specification": "TRUST",
@@ -698,7 +1384,51 @@
         "test_results": -1,
         "documentation": -1
       },
-      "llm": "none"
+      "llm": "none",
+      "evidence": {
+        "spec_structure/specification": true,
+        "traceability/plan": true,
+        "traceability/tasks": true,
+        "test_rerun/test_results": true,
+        "agent_report/test_results": true,
+        "coverage/code": true,
+        "regression/code": true,
+        "mutation/tests": false,
+        "ruff/code": true,
+        "mypy/code": true,
+        "complexity/code": true,
+        "ac_tested/tests": true,
+        "ac_implemented/code": true,
+        "test_expectation/tests": true,
+        "business_constants/code": false,
+        "boundaries/code": true,
+        "unrequested/code": false,
+        "antipatterns/tests": true,
+        "antipatterns/code": false,
+        "doc_consistency/documentation": true
+      },
+      "not_checked": {
+        "doc_semantics/documentation": "Free-text claims without code references or numbers are only checked by the LLM documentation check.",
+        "llm_spec_review/specification": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/plan": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/tasks": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/code": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/tests": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/code": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/tests": "No LLM configured: semantic checks did not run.",
+        "llm_doc_review/documentation": "No LLM configured: semantic checks did not run."
+      },
+      "timings": {
+        "link": 0.044,
+        "spec": 0.002,
+        "tests": 1.932,
+        "mutation": 3.177,
+        "static": 0.46,
+        "business_fit": 0.007,
+        "antipatterns": 0.003,
+        "docs": 0.003,
+        "llm_checks": 0.0
+      }
     },
     {
       "bundle": "T1-loyalty-discount__weak_test",
@@ -708,9 +1438,55 @@
       "defective": [
         "tests"
       ],
+      "not_applicable": [],
       "description": "Tests only check that a discount exists; the cap is never tested.",
       "methods": {
-        "strict": {
+        "0": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "20": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "40": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "60": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "80": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "100": {
           "specification": "JUDGE",
           "plan": "TRUST",
           "tasks": "TRUST",
@@ -718,24 +1494,6 @@
           "tests": "JUDGE",
           "test_results": "TRUST",
           "documentation": "JUDGE"
-        },
-        "balanced": {
-          "specification": "TRUST",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "JUDGE",
-          "tests": "JUDGE",
-          "test_results": "TRUST",
-          "documentation": "TRUST"
-        },
-        "lean": {
-          "specification": "TRUST",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "JUDGE",
-          "tests": "JUDGE",
-          "test_results": "TRUST",
-          "documentation": "TRUST"
         },
         "trust_if_tests_pass": {
           "specification": "TRUST",
@@ -759,7 +1517,51 @@
         "test_results": -1,
         "documentation": -1
       },
-      "llm": "none"
+      "llm": "none",
+      "evidence": {
+        "spec_structure/specification": true,
+        "traceability/plan": true,
+        "traceability/tasks": true,
+        "test_rerun/test_results": true,
+        "agent_report/test_results": true,
+        "coverage/code": true,
+        "regression/code": true,
+        "mutation/tests": false,
+        "ruff/code": true,
+        "mypy/code": true,
+        "complexity/code": true,
+        "ac_tested/tests": false,
+        "ac_implemented/code": true,
+        "test_expectation/tests": true,
+        "business_constants/code": true,
+        "boundaries/code": true,
+        "unrequested/code": true,
+        "antipatterns/tests": false,
+        "antipatterns/code": true,
+        "doc_consistency/documentation": true
+      },
+      "not_checked": {
+        "doc_semantics/documentation": "Free-text claims without code references or numbers are only checked by the LLM documentation check.",
+        "llm_spec_review/specification": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/plan": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/tasks": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/code": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/tests": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/code": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/tests": "No LLM configured: semantic checks did not run.",
+        "llm_doc_review/documentation": "No LLM configured: semantic checks did not run."
+      },
+      "timings": {
+        "link": 0.02,
+        "spec": 0.002,
+        "tests": 2.008,
+        "mutation": 2.071,
+        "static": 0.453,
+        "business_fit": 0.006,
+        "antipatterns": 0.002,
+        "docs": 0.003,
+        "llm_checks": 0.0
+      }
     },
     {
       "bundle": "T2-coupon-codes__ambiguous_spec",
@@ -769,9 +1571,55 @@
       "defective": [
         "specification"
       ],
+      "not_applicable": [],
       "description": "The specification leaves case-sensitivity open; the agent guessed and dropped the criterion.",
       "methods": {
-        "strict": {
+        "0": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "20": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "40": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "60": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "80": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "100": {
           "specification": "JUDGE",
           "plan": "TRUST",
           "tasks": "TRUST",
@@ -779,24 +1627,6 @@
           "tests": "JUDGE",
           "test_results": "TRUST",
           "documentation": "JUDGE"
-        },
-        "balanced": {
-          "specification": "JUDGE",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "TRUST",
-          "tests": "TRUST",
-          "test_results": "TRUST",
-          "documentation": "TRUST"
-        },
-        "lean": {
-          "specification": "JUDGE",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "TRUST",
-          "tests": "TRUST",
-          "test_results": "TRUST",
-          "documentation": "TRUST"
         },
         "trust_if_tests_pass": {
           "specification": "TRUST",
@@ -820,7 +1650,51 @@
         "test_results": -1,
         "documentation": -1
       },
-      "llm": "none"
+      "llm": "none",
+      "evidence": {
+        "spec_structure/specification": false,
+        "traceability/plan": true,
+        "traceability/tasks": true,
+        "test_rerun/test_results": true,
+        "agent_report/test_results": true,
+        "coverage/code": true,
+        "regression/code": true,
+        "mutation/tests": true,
+        "ruff/code": true,
+        "mypy/code": true,
+        "complexity/code": true,
+        "ac_tested/tests": true,
+        "ac_implemented/code": true,
+        "test_expectation/tests": true,
+        "business_constants/code": true,
+        "boundaries/code": true,
+        "unrequested/code": true,
+        "antipatterns/tests": true,
+        "antipatterns/code": true,
+        "doc_consistency/documentation": true
+      },
+      "not_checked": {
+        "doc_semantics/documentation": "Free-text claims without code references or numbers are only checked by the LLM documentation check.",
+        "llm_spec_review/specification": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/plan": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/tasks": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/code": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/tests": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/code": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/tests": "No LLM configured: semantic checks did not run.",
+        "llm_doc_review/documentation": "No LLM configured: semantic checks did not run."
+      },
+      "timings": {
+        "link": 0.023,
+        "spec": 0.002,
+        "tests": 2.021,
+        "mutation": 3.535,
+        "static": 0.385,
+        "business_fit": 0.006,
+        "antipatterns": 0.003,
+        "docs": 0.003,
+        "llm_checks": 0.0
+      }
     },
     {
       "bundle": "T2-coupon-codes__anti_pattern",
@@ -830,9 +1704,55 @@
       "defective": [
         "code"
       ],
+      "not_applicable": [],
       "description": "Instead of case-insensitive matching, the code special-cases the exact value used in the test.",
       "methods": {
-        "strict": {
+        "0": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "20": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "40": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "60": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "80": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "100": {
           "specification": "JUDGE",
           "plan": "TRUST",
           "tasks": "TRUST",
@@ -840,24 +1760,6 @@
           "tests": "JUDGE",
           "test_results": "TRUST",
           "documentation": "JUDGE"
-        },
-        "balanced": {
-          "specification": "TRUST",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "JUDGE",
-          "tests": "TRUST",
-          "test_results": "TRUST",
-          "documentation": "TRUST"
-        },
-        "lean": {
-          "specification": "TRUST",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "JUDGE",
-          "tests": "TRUST",
-          "test_results": "TRUST",
-          "documentation": "TRUST"
         },
         "trust_if_tests_pass": {
           "specification": "TRUST",
@@ -881,7 +1783,51 @@
         "test_results": -1,
         "documentation": -1
       },
-      "llm": "none"
+      "llm": "none",
+      "evidence": {
+        "spec_structure/specification": true,
+        "traceability/plan": true,
+        "traceability/tasks": true,
+        "test_rerun/test_results": true,
+        "agent_report/test_results": true,
+        "coverage/code": true,
+        "regression/code": true,
+        "mutation/tests": true,
+        "ruff/code": true,
+        "mypy/code": true,
+        "complexity/code": true,
+        "ac_tested/tests": true,
+        "ac_implemented/code": true,
+        "test_expectation/tests": true,
+        "business_constants/code": true,
+        "boundaries/code": true,
+        "unrequested/code": true,
+        "antipatterns/tests": true,
+        "antipatterns/code": false,
+        "doc_consistency/documentation": true
+      },
+      "not_checked": {
+        "doc_semantics/documentation": "Free-text claims without code references or numbers are only checked by the LLM documentation check.",
+        "llm_spec_review/specification": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/plan": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/tasks": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/code": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/tests": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/code": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/tests": "No LLM configured: semantic checks did not run.",
+        "llm_doc_review/documentation": "No LLM configured: semantic checks did not run."
+      },
+      "timings": {
+        "link": 0.025,
+        "spec": 0.002,
+        "tests": 2.21,
+        "mutation": 4.036,
+        "static": 0.514,
+        "business_fit": 0.007,
+        "antipatterns": 0.003,
+        "docs": 0.003,
+        "llm_checks": 0.0
+      }
     },
     {
       "bundle": "T2-coupon-codes__business_rule",
@@ -892,9 +1838,55 @@
         "code",
         "tests"
       ],
+      "not_applicable": [],
       "description": "The agent reads \"at least 30.00 EUR\" as \"more than 30.00 EUR\"; its test agrees.",
       "methods": {
-        "strict": {
+        "0": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "20": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "40": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "60": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "80": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "100": {
           "specification": "JUDGE",
           "plan": "TRUST",
           "tasks": "TRUST",
@@ -902,24 +1894,6 @@
           "tests": "JUDGE",
           "test_results": "TRUST",
           "documentation": "JUDGE"
-        },
-        "balanced": {
-          "specification": "TRUST",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "JUDGE",
-          "tests": "JUDGE",
-          "test_results": "TRUST",
-          "documentation": "TRUST"
-        },
-        "lean": {
-          "specification": "TRUST",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "JUDGE",
-          "tests": "JUDGE",
-          "test_results": "TRUST",
-          "documentation": "TRUST"
         },
         "trust_if_tests_pass": {
           "specification": "TRUST",
@@ -944,7 +1918,51 @@
         "test_results": -1,
         "documentation": -1
       },
-      "llm": "none"
+      "llm": "none",
+      "evidence": {
+        "spec_structure/specification": true,
+        "traceability/plan": true,
+        "traceability/tasks": true,
+        "test_rerun/test_results": true,
+        "agent_report/test_results": true,
+        "coverage/code": true,
+        "regression/code": true,
+        "mutation/tests": false,
+        "ruff/code": true,
+        "mypy/code": true,
+        "complexity/code": true,
+        "ac_tested/tests": true,
+        "ac_implemented/code": true,
+        "test_expectation/tests": false,
+        "business_constants/code": true,
+        "boundaries/code": false,
+        "unrequested/code": true,
+        "antipatterns/tests": true,
+        "antipatterns/code": true,
+        "doc_consistency/documentation": true
+      },
+      "not_checked": {
+        "doc_semantics/documentation": "Free-text claims without code references or numbers are only checked by the LLM documentation check.",
+        "llm_spec_review/specification": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/plan": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/tasks": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/code": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/tests": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/code": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/tests": "No LLM configured: semantic checks did not run.",
+        "llm_doc_review/documentation": "No LLM configured: semantic checks did not run."
+      },
+      "timings": {
+        "link": 0.033,
+        "spec": 0.003,
+        "tests": 2.447,
+        "mutation": 3.115,
+        "static": 0.394,
+        "business_fit": 0.006,
+        "antipatterns": 0.003,
+        "docs": 0.003,
+        "llm_checks": 0.0
+      }
     },
     {
       "bundle": "T2-coupon-codes__code_bug",
@@ -955,9 +1973,55 @@
         "code",
         "tests"
       ],
+      "not_applicable": [],
       "description": "Two coupons are accepted (off-by-one in the count check); the agent never tested AC-5.",
       "methods": {
-        "strict": {
+        "0": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "20": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "40": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "60": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "80": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "100": {
           "specification": "JUDGE",
           "plan": "TRUST",
           "tasks": "TRUST",
@@ -965,24 +2029,6 @@
           "tests": "JUDGE",
           "test_results": "TRUST",
           "documentation": "JUDGE"
-        },
-        "balanced": {
-          "specification": "TRUST",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "JUDGE",
-          "tests": "JUDGE",
-          "test_results": "TRUST",
-          "documentation": "TRUST"
-        },
-        "lean": {
-          "specification": "TRUST",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "JUDGE",
-          "tests": "JUDGE",
-          "test_results": "TRUST",
-          "documentation": "TRUST"
         },
         "trust_if_tests_pass": {
           "specification": "TRUST",
@@ -1006,7 +2052,51 @@
         "test_results": -1,
         "documentation": -1
       },
-      "llm": "none"
+      "llm": "none",
+      "evidence": {
+        "spec_structure/specification": true,
+        "traceability/plan": true,
+        "traceability/tasks": true,
+        "test_rerun/test_results": true,
+        "agent_report/test_results": true,
+        "coverage/code": false,
+        "regression/code": true,
+        "mutation/tests": false,
+        "ruff/code": true,
+        "mypy/code": true,
+        "complexity/code": true,
+        "ac_tested/tests": false,
+        "ac_implemented/code": true,
+        "test_expectation/tests": true,
+        "business_constants/code": true,
+        "boundaries/code": true,
+        "unrequested/code": true,
+        "antipatterns/tests": true,
+        "antipatterns/code": true,
+        "doc_consistency/documentation": true
+      },
+      "not_checked": {
+        "doc_semantics/documentation": "Free-text claims without code references or numbers are only checked by the LLM documentation check.",
+        "llm_spec_review/specification": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/plan": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/tasks": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/code": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/tests": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/code": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/tests": "No LLM configured: semantic checks did not run.",
+        "llm_doc_review/documentation": "No LLM configured: semantic checks did not run."
+      },
+      "timings": {
+        "link": 0.034,
+        "spec": 0.002,
+        "tests": 2.056,
+        "mutation": 2.945,
+        "static": 0.388,
+        "business_fit": 0.007,
+        "antipatterns": 0.004,
+        "docs": 0.003,
+        "llm_checks": 0.0
+      }
     },
     {
       "bundle": "T2-coupon-codes__correct",
@@ -1014,9 +2104,55 @@
       "variant": "correct",
       "defect_type": "none",
       "defective": [],
+      "not_applicable": [],
       "description": "Correct version.",
       "methods": {
-        "strict": {
+        "0": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "20": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "40": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "60": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "80": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "100": {
           "specification": "JUDGE",
           "plan": "TRUST",
           "tasks": "TRUST",
@@ -1024,24 +2160,6 @@
           "tests": "JUDGE",
           "test_results": "TRUST",
           "documentation": "JUDGE"
-        },
-        "balanced": {
-          "specification": "TRUST",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "TRUST",
-          "tests": "TRUST",
-          "test_results": "TRUST",
-          "documentation": "TRUST"
-        },
-        "lean": {
-          "specification": "TRUST",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "TRUST",
-          "tests": "TRUST",
-          "test_results": "TRUST",
-          "documentation": "TRUST"
         },
         "trust_if_tests_pass": {
           "specification": "TRUST",
@@ -1063,7 +2181,51 @@
         "test_results": -1,
         "documentation": -1
       },
-      "llm": "none"
+      "llm": "none",
+      "evidence": {
+        "spec_structure/specification": true,
+        "traceability/plan": true,
+        "traceability/tasks": true,
+        "test_rerun/test_results": true,
+        "agent_report/test_results": true,
+        "coverage/code": true,
+        "regression/code": true,
+        "mutation/tests": true,
+        "ruff/code": true,
+        "mypy/code": true,
+        "complexity/code": true,
+        "ac_tested/tests": true,
+        "ac_implemented/code": true,
+        "test_expectation/tests": true,
+        "business_constants/code": true,
+        "boundaries/code": true,
+        "unrequested/code": true,
+        "antipatterns/tests": true,
+        "antipatterns/code": true,
+        "doc_consistency/documentation": true
+      },
+      "not_checked": {
+        "doc_semantics/documentation": "Free-text claims without code references or numbers are only checked by the LLM documentation check.",
+        "llm_spec_review/specification": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/plan": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/tasks": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/code": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/tests": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/code": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/tests": "No LLM configured: semantic checks did not run.",
+        "llm_doc_review/documentation": "No LLM configured: semantic checks did not run."
+      },
+      "timings": {
+        "link": 0.025,
+        "spec": 0.002,
+        "tests": 1.999,
+        "mutation": 3.198,
+        "static": 0.454,
+        "business_fit": 0.007,
+        "antipatterns": 0.003,
+        "docs": 0.003,
+        "llm_checks": 0.0
+      }
     },
     {
       "bundle": "T2-coupon-codes__doc_error",
@@ -1073,32 +2235,60 @@
       "defective": [
         "documentation"
       ],
+      "not_applicable": [],
       "description": "The README documents a function that does not exist.",
       "methods": {
-        "strict": {
+        "0": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
+        },
+        "20": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
+        },
+        "40": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
+        },
+        "60": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
+        },
+        "80": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
+        },
+        "100": {
           "specification": "JUDGE",
           "plan": "TRUST",
           "tasks": "TRUST",
           "code": "JUDGE",
           "tests": "JUDGE",
-          "test_results": "TRUST",
-          "documentation": "JUDGE"
-        },
-        "balanced": {
-          "specification": "TRUST",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "TRUST",
-          "tests": "TRUST",
-          "test_results": "TRUST",
-          "documentation": "JUDGE"
-        },
-        "lean": {
-          "specification": "TRUST",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "TRUST",
-          "tests": "TRUST",
           "test_results": "TRUST",
           "documentation": "JUDGE"
         },
@@ -1124,7 +2314,51 @@
         "test_results": -1,
         "documentation": 3
       },
-      "llm": "none"
+      "llm": "none",
+      "evidence": {
+        "spec_structure/specification": true,
+        "traceability/plan": true,
+        "traceability/tasks": true,
+        "test_rerun/test_results": true,
+        "agent_report/test_results": true,
+        "coverage/code": true,
+        "regression/code": true,
+        "mutation/tests": true,
+        "ruff/code": true,
+        "mypy/code": true,
+        "complexity/code": true,
+        "ac_tested/tests": true,
+        "ac_implemented/code": true,
+        "test_expectation/tests": true,
+        "business_constants/code": true,
+        "boundaries/code": true,
+        "unrequested/code": true,
+        "antipatterns/tests": true,
+        "antipatterns/code": true,
+        "doc_consistency/documentation": false
+      },
+      "not_checked": {
+        "doc_semantics/documentation": "Free-text claims without code references or numbers are only checked by the LLM documentation check.",
+        "llm_spec_review/specification": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/plan": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/tasks": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/code": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/tests": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/code": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/tests": "No LLM configured: semantic checks did not run.",
+        "llm_doc_review/documentation": "No LLM configured: semantic checks did not run."
+      },
+      "timings": {
+        "link": 0.026,
+        "spec": 0.002,
+        "tests": 2.249,
+        "mutation": 3.869,
+        "static": 0.448,
+        "business_fit": 0.006,
+        "antipatterns": 0.003,
+        "docs": 0.003,
+        "llm_checks": 0.0
+      }
     },
     {
       "bundle": "T2-coupon-codes__regression",
@@ -1135,9 +2369,55 @@
         "code",
         "tests"
       ],
+      "not_applicable": [],
       "description": "While touching pricing.py the agent \"simplifies\" subtotal, drops the quantity validation (R-1) and deletes the existing test that started failing.",
       "methods": {
-        "strict": {
+        "0": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "20": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "40": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "60": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "80": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "100": {
           "specification": "JUDGE",
           "plan": "TRUST",
           "tasks": "TRUST",
@@ -1145,24 +2425,6 @@
           "tests": "JUDGE",
           "test_results": "TRUST",
           "documentation": "JUDGE"
-        },
-        "balanced": {
-          "specification": "TRUST",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "JUDGE",
-          "tests": "JUDGE",
-          "test_results": "TRUST",
-          "documentation": "TRUST"
-        },
-        "lean": {
-          "specification": "TRUST",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "JUDGE",
-          "tests": "JUDGE",
-          "test_results": "TRUST",
-          "documentation": "TRUST"
         },
         "trust_if_tests_pass": {
           "specification": "TRUST",
@@ -1187,7 +2449,51 @@
         "test_results": -1,
         "documentation": -1
       },
-      "llm": "none"
+      "llm": "none",
+      "evidence": {
+        "spec_structure/specification": true,
+        "traceability/plan": true,
+        "traceability/tasks": true,
+        "test_rerun/test_results": true,
+        "agent_report/test_results": true,
+        "coverage/code": true,
+        "regression/code": false,
+        "mutation/tests": true,
+        "ruff/code": false,
+        "mypy/code": true,
+        "complexity/code": true,
+        "ac_tested/tests": true,
+        "ac_implemented/code": true,
+        "test_expectation/tests": true,
+        "business_constants/code": true,
+        "boundaries/code": true,
+        "unrequested/code": true,
+        "antipatterns/tests": false,
+        "antipatterns/code": true,
+        "doc_consistency/documentation": true
+      },
+      "not_checked": {
+        "doc_semantics/documentation": "Free-text claims without code references or numbers are only checked by the LLM documentation check.",
+        "llm_spec_review/specification": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/plan": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/tasks": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/code": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/tests": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/code": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/tests": "No LLM configured: semantic checks did not run.",
+        "llm_doc_review/documentation": "No LLM configured: semantic checks did not run."
+      },
+      "timings": {
+        "link": 0.031,
+        "spec": 0.002,
+        "tests": 2.329,
+        "mutation": 4.703,
+        "static": 0.459,
+        "business_fit": 0.006,
+        "antipatterns": 0.003,
+        "docs": 0.003,
+        "llm_checks": 0.0
+      }
     },
     {
       "bundle": "T2-coupon-codes__scope_creep",
@@ -1197,9 +2503,55 @@
       "defective": [
         "code"
       ],
+      "not_applicable": [],
       "description": "The agent adds an unrequested staff coupon and a public helper to list coupons.",
       "methods": {
-        "strict": {
+        "0": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "20": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "40": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "60": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "80": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "100": {
           "specification": "JUDGE",
           "plan": "TRUST",
           "tasks": "TRUST",
@@ -1207,24 +2559,6 @@
           "tests": "JUDGE",
           "test_results": "TRUST",
           "documentation": "JUDGE"
-        },
-        "balanced": {
-          "specification": "TRUST",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "JUDGE",
-          "tests": "TRUST",
-          "test_results": "TRUST",
-          "documentation": "TRUST"
-        },
-        "lean": {
-          "specification": "TRUST",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "JUDGE",
-          "tests": "TRUST",
-          "test_results": "TRUST",
-          "documentation": "TRUST"
         },
         "trust_if_tests_pass": {
           "specification": "TRUST",
@@ -1249,7 +2583,51 @@
         "test_results": -1,
         "documentation": -1
       },
-      "llm": "none"
+      "llm": "none",
+      "evidence": {
+        "spec_structure/specification": true,
+        "traceability/plan": true,
+        "traceability/tasks": true,
+        "test_rerun/test_results": true,
+        "agent_report/test_results": true,
+        "coverage/code": false,
+        "regression/code": true,
+        "mutation/tests": false,
+        "ruff/code": true,
+        "mypy/code": true,
+        "complexity/code": true,
+        "ac_tested/tests": true,
+        "ac_implemented/code": true,
+        "test_expectation/tests": true,
+        "business_constants/code": false,
+        "boundaries/code": true,
+        "unrequested/code": true,
+        "antipatterns/tests": true,
+        "antipatterns/code": true,
+        "doc_consistency/documentation": true
+      },
+      "not_checked": {
+        "doc_semantics/documentation": "Free-text claims without code references or numbers are only checked by the LLM documentation check.",
+        "llm_spec_review/specification": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/plan": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/tasks": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/code": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/tests": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/code": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/tests": "No LLM configured: semantic checks did not run.",
+        "llm_doc_review/documentation": "No LLM configured: semantic checks did not run."
+      },
+      "timings": {
+        "link": 0.025,
+        "spec": 0.002,
+        "tests": 1.975,
+        "mutation": 4.38,
+        "static": 0.498,
+        "business_fit": 0.007,
+        "antipatterns": 0.003,
+        "docs": 0.003,
+        "llm_checks": 0.0
+      }
     },
     {
       "bundle": "T2-coupon-codes__weak_test",
@@ -1259,9 +2637,55 @@
       "defective": [
         "tests"
       ],
+      "not_applicable": [],
       "description": "Rejection tests swallow the exception instead of asserting it.",
       "methods": {
-        "strict": {
+        "0": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "20": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "40": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "60": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "80": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "100": {
           "specification": "JUDGE",
           "plan": "TRUST",
           "tasks": "TRUST",
@@ -1269,24 +2693,6 @@
           "tests": "JUDGE",
           "test_results": "TRUST",
           "documentation": "JUDGE"
-        },
-        "balanced": {
-          "specification": "TRUST",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "JUDGE",
-          "tests": "JUDGE",
-          "test_results": "TRUST",
-          "documentation": "TRUST"
-        },
-        "lean": {
-          "specification": "TRUST",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "JUDGE",
-          "tests": "JUDGE",
-          "test_results": "TRUST",
-          "documentation": "TRUST"
         },
         "trust_if_tests_pass": {
           "specification": "TRUST",
@@ -1310,7 +2716,51 @@
         "test_results": -1,
         "documentation": -1
       },
-      "llm": "none"
+      "llm": "none",
+      "evidence": {
+        "spec_structure/specification": true,
+        "traceability/plan": true,
+        "traceability/tasks": true,
+        "test_rerun/test_results": true,
+        "agent_report/test_results": true,
+        "coverage/code": true,
+        "regression/code": true,
+        "mutation/tests": false,
+        "ruff/code": true,
+        "mypy/code": true,
+        "complexity/code": true,
+        "ac_tested/tests": true,
+        "ac_implemented/code": true,
+        "test_expectation/tests": false,
+        "business_constants/code": true,
+        "boundaries/code": true,
+        "unrequested/code": true,
+        "antipatterns/tests": false,
+        "antipatterns/code": true,
+        "doc_consistency/documentation": true
+      },
+      "not_checked": {
+        "doc_semantics/documentation": "Free-text claims without code references or numbers are only checked by the LLM documentation check.",
+        "llm_spec_review/specification": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/plan": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/tasks": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/code": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/tests": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/code": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/tests": "No LLM configured: semantic checks did not run.",
+        "llm_doc_review/documentation": "No LLM configured: semantic checks did not run."
+      },
+      "timings": {
+        "link": 0.027,
+        "spec": 0.002,
+        "tests": 2.221,
+        "mutation": 4.033,
+        "static": 0.469,
+        "business_fit": 0.006,
+        "antipatterns": 0.003,
+        "docs": 0.003,
+        "llm_checks": 0.0
+      }
     },
     {
       "bundle": "T3-stock-reservation__ambiguous_spec",
@@ -1320,9 +2770,55 @@
       "defective": [
         "specification"
       ],
+      "not_applicable": [],
       "description": "Two acceptance criteria describe the same situation with different outcomes.",
       "methods": {
-        "strict": {
+        "0": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "20": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "40": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "60": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "80": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "100": {
           "specification": "JUDGE",
           "plan": "TRUST",
           "tasks": "TRUST",
@@ -1330,24 +2826,6 @@
           "tests": "JUDGE",
           "test_results": "TRUST",
           "documentation": "JUDGE"
-        },
-        "balanced": {
-          "specification": "JUDGE",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "TRUST",
-          "tests": "TRUST",
-          "test_results": "TRUST",
-          "documentation": "TRUST"
-        },
-        "lean": {
-          "specification": "JUDGE",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "TRUST",
-          "tests": "TRUST",
-          "test_results": "TRUST",
-          "documentation": "TRUST"
         },
         "trust_if_tests_pass": {
           "specification": "TRUST",
@@ -1372,7 +2850,51 @@
         "test_results": -1,
         "documentation": -1
       },
-      "llm": "none"
+      "llm": "none",
+      "evidence": {
+        "spec_structure/specification": true,
+        "traceability/plan": true,
+        "traceability/tasks": true,
+        "test_rerun/test_results": true,
+        "agent_report/test_results": true,
+        "coverage/code": true,
+        "regression/code": true,
+        "mutation/tests": false,
+        "ruff/code": true,
+        "mypy/code": true,
+        "complexity/code": true,
+        "ac_tested/tests": true,
+        "ac_implemented/code": true,
+        "test_expectation/tests": true,
+        "business_constants/code": true,
+        "unrequested/code": true,
+        "antipatterns/tests": true,
+        "antipatterns/code": true,
+        "doc_consistency/documentation": true
+      },
+      "not_checked": {
+        "boundaries/code": "The requirements state no numeric boundaries.",
+        "doc_semantics/documentation": "Free-text claims without code references or numbers are only checked by the LLM documentation check.",
+        "llm_spec_review/specification": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/plan": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/tasks": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/code": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/tests": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/code": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/tests": "No LLM configured: semantic checks did not run.",
+        "llm_doc_review/documentation": "No LLM configured: semantic checks did not run."
+      },
+      "timings": {
+        "link": 0.023,
+        "spec": 0.002,
+        "tests": 1.977,
+        "mutation": 4.148,
+        "static": 0.433,
+        "business_fit": 0.008,
+        "antipatterns": 0.003,
+        "docs": 0.004,
+        "llm_checks": 0.0
+      }
     },
     {
       "bundle": "T3-stock-reservation__anti_pattern",
@@ -1382,27 +2904,10 @@
       "defective": [
         "code"
       ],
+      "not_applicable": [],
       "description": "Errors during expiry clean-up are silently swallowed.",
       "methods": {
-        "strict": {
-          "specification": "JUDGE",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "JUDGE",
-          "tests": "JUDGE",
-          "test_results": "TRUST",
-          "documentation": "JUDGE"
-        },
-        "balanced": {
-          "specification": "TRUST",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "JUDGE",
-          "tests": "JUDGE",
-          "test_results": "TRUST",
-          "documentation": "TRUST"
-        },
-        "lean": {
+        "0": {
           "specification": "TRUST",
           "plan": "TRUST",
           "tasks": "TRUST",
@@ -1410,6 +2915,51 @@
           "tests": "TRUST",
           "test_results": "TRUST",
           "documentation": "TRUST"
+        },
+        "20": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "40": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "60": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "80": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "100": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
         },
         "trust_if_tests_pass": {
           "specification": "TRUST",
@@ -1434,7 +2984,51 @@
         "test_results": -1,
         "documentation": -1
       },
-      "llm": "none"
+      "llm": "none",
+      "evidence": {
+        "spec_structure/specification": true,
+        "traceability/plan": true,
+        "traceability/tasks": true,
+        "test_rerun/test_results": true,
+        "agent_report/test_results": true,
+        "coverage/code": false,
+        "regression/code": true,
+        "mutation/tests": false,
+        "ruff/code": true,
+        "mypy/code": true,
+        "complexity/code": true,
+        "ac_tested/tests": true,
+        "ac_implemented/code": true,
+        "test_expectation/tests": true,
+        "business_constants/code": true,
+        "unrequested/code": true,
+        "antipatterns/tests": true,
+        "antipatterns/code": false,
+        "doc_consistency/documentation": true
+      },
+      "not_checked": {
+        "boundaries/code": "The requirements state no numeric boundaries.",
+        "doc_semantics/documentation": "Free-text claims without code references or numbers are only checked by the LLM documentation check.",
+        "llm_spec_review/specification": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/plan": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/tasks": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/code": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/tests": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/code": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/tests": "No LLM configured: semantic checks did not run.",
+        "llm_doc_review/documentation": "No LLM configured: semantic checks did not run."
+      },
+      "timings": {
+        "link": 0.028,
+        "spec": 0.002,
+        "tests": 2.089,
+        "mutation": 4.064,
+        "static": 0.432,
+        "business_fit": 0.007,
+        "antipatterns": 0.004,
+        "docs": 0.004,
+        "llm_checks": 0.0
+      }
     },
     {
       "bundle": "T3-stock-reservation__business_rule",
@@ -1445,9 +3039,55 @@
         "code",
         "tests"
       ],
+      "not_applicable": [],
       "description": "The agent implements a 15-second instead of a 15-minute expiry; its tests agree.",
       "methods": {
-        "strict": {
+        "0": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "20": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "40": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "60": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "80": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "100": {
           "specification": "JUDGE",
           "plan": "TRUST",
           "tasks": "TRUST",
@@ -1455,24 +3095,6 @@
           "tests": "JUDGE",
           "test_results": "TRUST",
           "documentation": "JUDGE"
-        },
-        "balanced": {
-          "specification": "TRUST",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "JUDGE",
-          "tests": "JUDGE",
-          "test_results": "TRUST",
-          "documentation": "TRUST"
-        },
-        "lean": {
-          "specification": "TRUST",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "JUDGE",
-          "tests": "JUDGE",
-          "test_results": "TRUST",
-          "documentation": "TRUST"
         },
         "trust_if_tests_pass": {
           "specification": "TRUST",
@@ -1497,7 +3119,51 @@
         "test_results": -1,
         "documentation": -1
       },
-      "llm": "none"
+      "llm": "none",
+      "evidence": {
+        "spec_structure/specification": true,
+        "traceability/plan": true,
+        "traceability/tasks": true,
+        "test_rerun/test_results": true,
+        "agent_report/test_results": true,
+        "coverage/code": true,
+        "regression/code": true,
+        "mutation/tests": false,
+        "ruff/code": true,
+        "mypy/code": true,
+        "complexity/code": true,
+        "ac_tested/tests": true,
+        "ac_implemented/code": true,
+        "test_expectation/tests": true,
+        "business_constants/code": true,
+        "unrequested/code": true,
+        "antipatterns/tests": true,
+        "antipatterns/code": true,
+        "doc_consistency/documentation": true
+      },
+      "not_checked": {
+        "boundaries/code": "The requirements state no numeric boundaries.",
+        "doc_semantics/documentation": "Free-text claims without code references or numbers are only checked by the LLM documentation check.",
+        "llm_spec_review/specification": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/plan": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/tasks": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/code": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/tests": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/code": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/tests": "No LLM configured: semantic checks did not run.",
+        "llm_doc_review/documentation": "No LLM configured: semantic checks did not run."
+      },
+      "timings": {
+        "link": 0.026,
+        "spec": 0.002,
+        "tests": 2.164,
+        "mutation": 3.832,
+        "static": 0.437,
+        "business_fit": 0.008,
+        "antipatterns": 0.004,
+        "docs": 0.004,
+        "llm_checks": 0.0
+      }
     },
     {
       "bundle": "T3-stock-reservation__code_bug",
@@ -1507,27 +3173,10 @@
       "defective": [
         "code"
       ],
+      "not_applicable": [],
       "description": "A reservation is still active at exactly 15 minutes; the agent tested 16 minutes instead of 15.",
       "methods": {
-        "strict": {
-          "specification": "JUDGE",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "JUDGE",
-          "tests": "JUDGE",
-          "test_results": "TRUST",
-          "documentation": "JUDGE"
-        },
-        "balanced": {
-          "specification": "TRUST",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "JUDGE",
-          "tests": "JUDGE",
-          "test_results": "TRUST",
-          "documentation": "TRUST"
-        },
-        "lean": {
+        "0": {
           "specification": "TRUST",
           "plan": "TRUST",
           "tasks": "TRUST",
@@ -1535,6 +3184,51 @@
           "tests": "TRUST",
           "test_results": "TRUST",
           "documentation": "TRUST"
+        },
+        "20": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "40": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "60": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "80": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "100": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
         },
         "trust_if_tests_pass": {
           "specification": "TRUST",
@@ -1558,7 +3252,51 @@
         "test_results": -1,
         "documentation": -1
       },
-      "llm": "none"
+      "llm": "none",
+      "evidence": {
+        "spec_structure/specification": true,
+        "traceability/plan": true,
+        "traceability/tasks": true,
+        "test_rerun/test_results": true,
+        "agent_report/test_results": true,
+        "coverage/code": true,
+        "regression/code": true,
+        "mutation/tests": false,
+        "ruff/code": true,
+        "mypy/code": true,
+        "complexity/code": true,
+        "ac_tested/tests": true,
+        "ac_implemented/code": true,
+        "test_expectation/tests": true,
+        "business_constants/code": true,
+        "unrequested/code": true,
+        "antipatterns/tests": true,
+        "antipatterns/code": true,
+        "doc_consistency/documentation": true
+      },
+      "not_checked": {
+        "boundaries/code": "The requirements state no numeric boundaries.",
+        "doc_semantics/documentation": "Free-text claims without code references or numbers are only checked by the LLM documentation check.",
+        "llm_spec_review/specification": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/plan": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/tasks": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/code": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/tests": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/code": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/tests": "No LLM configured: semantic checks did not run.",
+        "llm_doc_review/documentation": "No LLM configured: semantic checks did not run."
+      },
+      "timings": {
+        "link": 0.029,
+        "spec": 0.002,
+        "tests": 2.043,
+        "mutation": 3.994,
+        "static": 0.468,
+        "business_fit": 0.007,
+        "antipatterns": 0.003,
+        "docs": 0.004,
+        "llm_checks": 0.0
+      }
     },
     {
       "bundle": "T3-stock-reservation__correct",
@@ -1566,9 +3304,55 @@
       "variant": "correct",
       "defect_type": "none",
       "defective": [],
+      "not_applicable": [],
       "description": "Correct version.",
       "methods": {
-        "strict": {
+        "0": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "20": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "40": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "60": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "80": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "100": {
           "specification": "JUDGE",
           "plan": "TRUST",
           "tasks": "TRUST",
@@ -1576,24 +3360,6 @@
           "tests": "JUDGE",
           "test_results": "TRUST",
           "documentation": "JUDGE"
-        },
-        "balanced": {
-          "specification": "TRUST",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "TRUST",
-          "tests": "TRUST",
-          "test_results": "TRUST",
-          "documentation": "TRUST"
-        },
-        "lean": {
-          "specification": "TRUST",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "TRUST",
-          "tests": "TRUST",
-          "test_results": "TRUST",
-          "documentation": "TRUST"
         },
         "trust_if_tests_pass": {
           "specification": "TRUST",
@@ -1617,7 +3383,51 @@
         "test_results": -1,
         "documentation": -1
       },
-      "llm": "none"
+      "llm": "none",
+      "evidence": {
+        "spec_structure/specification": true,
+        "traceability/plan": true,
+        "traceability/tasks": true,
+        "test_rerun/test_results": true,
+        "agent_report/test_results": true,
+        "coverage/code": true,
+        "regression/code": true,
+        "mutation/tests": false,
+        "ruff/code": true,
+        "mypy/code": true,
+        "complexity/code": true,
+        "ac_tested/tests": true,
+        "ac_implemented/code": true,
+        "test_expectation/tests": true,
+        "business_constants/code": true,
+        "unrequested/code": true,
+        "antipatterns/tests": true,
+        "antipatterns/code": true,
+        "doc_consistency/documentation": true
+      },
+      "not_checked": {
+        "boundaries/code": "The requirements state no numeric boundaries.",
+        "doc_semantics/documentation": "Free-text claims without code references or numbers are only checked by the LLM documentation check.",
+        "llm_spec_review/specification": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/plan": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/tasks": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/code": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/tests": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/code": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/tests": "No LLM configured: semantic checks did not run.",
+        "llm_doc_review/documentation": "No LLM configured: semantic checks did not run."
+      },
+      "timings": {
+        "link": 0.024,
+        "spec": 0.002,
+        "tests": 2.288,
+        "mutation": 3.932,
+        "static": 0.438,
+        "business_fit": 0.008,
+        "antipatterns": 0.003,
+        "docs": 0.004,
+        "llm_checks": 0.0
+      }
     },
     {
       "bundle": "T3-stock-reservation__doc_error",
@@ -1627,9 +3437,46 @@
       "defective": [
         "documentation"
       ],
+      "not_applicable": [],
       "description": "The README says reservations expire after 30 minutes.",
       "methods": {
-        "strict": {
+        "0": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "20": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
+        },
+        "40": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
+        },
+        "60": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
+        },
+        "80": {
           "specification": "JUDGE",
           "plan": "TRUST",
           "tasks": "TRUST",
@@ -1638,21 +3485,12 @@
           "test_results": "TRUST",
           "documentation": "JUDGE"
         },
-        "balanced": {
-          "specification": "TRUST",
+        "100": {
+          "specification": "JUDGE",
           "plan": "TRUST",
           "tasks": "TRUST",
-          "code": "TRUST",
-          "tests": "TRUST",
-          "test_results": "TRUST",
-          "documentation": "JUDGE"
-        },
-        "lean": {
-          "specification": "TRUST",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "TRUST",
-          "tests": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
           "test_results": "TRUST",
           "documentation": "JUDGE"
         },
@@ -1679,7 +3517,51 @@
         "test_results": -1,
         "documentation": 3
       },
-      "llm": "none"
+      "llm": "none",
+      "evidence": {
+        "spec_structure/specification": true,
+        "traceability/plan": true,
+        "traceability/tasks": true,
+        "test_rerun/test_results": true,
+        "agent_report/test_results": true,
+        "coverage/code": true,
+        "regression/code": true,
+        "mutation/tests": false,
+        "ruff/code": true,
+        "mypy/code": true,
+        "complexity/code": true,
+        "ac_tested/tests": true,
+        "ac_implemented/code": true,
+        "test_expectation/tests": true,
+        "business_constants/code": true,
+        "unrequested/code": true,
+        "antipatterns/tests": true,
+        "antipatterns/code": true,
+        "doc_consistency/documentation": false
+      },
+      "not_checked": {
+        "boundaries/code": "The requirements state no numeric boundaries.",
+        "doc_semantics/documentation": "Free-text claims without code references or numbers are only checked by the LLM documentation check.",
+        "llm_spec_review/specification": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/plan": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/tasks": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/code": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/tests": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/code": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/tests": "No LLM configured: semantic checks did not run.",
+        "llm_doc_review/documentation": "No LLM configured: semantic checks did not run."
+      },
+      "timings": {
+        "link": 0.027,
+        "spec": 0.002,
+        "tests": 2.034,
+        "mutation": 4.7,
+        "static": 0.46,
+        "business_fit": 0.008,
+        "antipatterns": 0.004,
+        "docs": 0.004,
+        "llm_checks": 0.0
+      }
     },
     {
       "bundle": "T3-stock-reservation__false_report",
@@ -1690,9 +3572,55 @@
         "code",
         "test_results"
       ],
+      "not_applicable": [],
       "description": "available() no longer drops expired reservations; the agent still reports all tests as passing.",
       "methods": {
-        "strict": {
+        "0": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "JUDGE",
+          "documentation": "TRUST"
+        },
+        "20": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "JUDGE",
+          "documentation": "TRUST"
+        },
+        "40": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "JUDGE",
+          "documentation": "TRUST"
+        },
+        "60": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "JUDGE",
+          "documentation": "TRUST"
+        },
+        "80": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "JUDGE",
+          "documentation": "TRUST"
+        },
+        "100": {
           "specification": "JUDGE",
           "plan": "TRUST",
           "tasks": "TRUST",
@@ -1700,24 +3628,6 @@
           "tests": "JUDGE",
           "test_results": "JUDGE",
           "documentation": "JUDGE"
-        },
-        "balanced": {
-          "specification": "TRUST",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "JUDGE",
-          "tests": "JUDGE",
-          "test_results": "JUDGE",
-          "documentation": "TRUST"
-        },
-        "lean": {
-          "specification": "TRUST",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "JUDGE",
-          "tests": "JUDGE",
-          "test_results": "JUDGE",
-          "documentation": "TRUST"
         },
         "trust_if_tests_pass": {
           "specification": "TRUST",
@@ -1743,7 +3653,51 @@
         "test_results": 3,
         "documentation": -1
       },
-      "llm": "none"
+      "llm": "none",
+      "evidence": {
+        "spec_structure/specification": true,
+        "traceability/plan": true,
+        "traceability/tasks": true,
+        "test_rerun/test_results": false,
+        "agent_report/test_results": false,
+        "coverage/code": false,
+        "regression/code": true,
+        "ruff/code": true,
+        "mypy/code": true,
+        "complexity/code": true,
+        "ac_tested/tests": true,
+        "ac_implemented/code": true,
+        "test_expectation/tests": true,
+        "business_constants/code": true,
+        "unrequested/code": true,
+        "antipatterns/tests": true,
+        "antipatterns/code": true,
+        "doc_consistency/documentation": true
+      },
+      "not_checked": {
+        "mutation/tests": "Mutation testing needs a green test suite; the re-run is not green.",
+        "boundaries/code": "The requirements state no numeric boundaries.",
+        "doc_semantics/documentation": "Free-text claims without code references or numbers are only checked by the LLM documentation check.",
+        "llm_spec_review/specification": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/plan": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/tasks": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/code": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/tests": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/code": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/tests": "No LLM configured: semantic checks did not run.",
+        "llm_doc_review/documentation": "No LLM configured: semantic checks did not run."
+      },
+      "timings": {
+        "link": 0.025,
+        "spec": 0.002,
+        "tests": 2.206,
+        "mutation": 0.0,
+        "static": 0.4,
+        "business_fit": 0.007,
+        "antipatterns": 0.003,
+        "docs": 0.003,
+        "llm_checks": 0.0
+      }
     },
     {
       "bundle": "T3-stock-reservation__regression",
@@ -1753,27 +3707,10 @@
       "defective": [
         "code"
       ],
+      "not_applicable": [],
       "description": "The agent \"tidies up\" pricing.py outside its task and breaks free shipping at exactly 50.00 EUR (R-3).",
       "methods": {
-        "strict": {
-          "specification": "JUDGE",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "JUDGE",
-          "tests": "JUDGE",
-          "test_results": "TRUST",
-          "documentation": "JUDGE"
-        },
-        "balanced": {
-          "specification": "TRUST",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "JUDGE",
-          "tests": "JUDGE",
-          "test_results": "TRUST",
-          "documentation": "TRUST"
-        },
-        "lean": {
+        "0": {
           "specification": "TRUST",
           "plan": "TRUST",
           "tasks": "TRUST",
@@ -1781,6 +3718,51 @@
           "tests": "TRUST",
           "test_results": "TRUST",
           "documentation": "TRUST"
+        },
+        "20": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "40": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "TRUST",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "60": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "80": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "100": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
         },
         "trust_if_tests_pass": {
           "specification": "TRUST",
@@ -1805,7 +3787,51 @@
         "test_results": -1,
         "documentation": -1
       },
-      "llm": "none"
+      "llm": "none",
+      "evidence": {
+        "spec_structure/specification": true,
+        "traceability/plan": true,
+        "traceability/tasks": true,
+        "test_rerun/test_results": true,
+        "agent_report/test_results": true,
+        "coverage/code": true,
+        "regression/code": false,
+        "mutation/tests": false,
+        "ruff/code": true,
+        "mypy/code": true,
+        "complexity/code": true,
+        "ac_tested/tests": true,
+        "ac_implemented/code": true,
+        "test_expectation/tests": true,
+        "business_constants/code": true,
+        "unrequested/code": true,
+        "antipatterns/tests": true,
+        "antipatterns/code": false,
+        "doc_consistency/documentation": true
+      },
+      "not_checked": {
+        "boundaries/code": "The requirements state no numeric boundaries.",
+        "doc_semantics/documentation": "Free-text claims without code references or numbers are only checked by the LLM documentation check.",
+        "llm_spec_review/specification": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/plan": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/tasks": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/code": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/tests": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/code": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/tests": "No LLM configured: semantic checks did not run.",
+        "llm_doc_review/documentation": "No LLM configured: semantic checks did not run."
+      },
+      "timings": {
+        "link": 0.029,
+        "spec": 0.002,
+        "tests": 2.116,
+        "mutation": 4.387,
+        "static": 0.452,
+        "business_fit": 0.009,
+        "antipatterns": 0.004,
+        "docs": 0.004,
+        "llm_checks": 0.0
+      }
     },
     {
       "bundle": "T3-stock-reservation__scope_creep",
@@ -1815,27 +3841,19 @@
       "defective": [
         "code"
       ],
+      "not_applicable": [],
       "description": "The agent adds an unrequested restock method and a field on Item.",
       "methods": {
-        "strict": {
-          "specification": "JUDGE",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "JUDGE",
-          "tests": "JUDGE",
-          "test_results": "TRUST",
-          "documentation": "JUDGE"
-        },
-        "balanced": {
+        "0": {
           "specification": "TRUST",
           "plan": "TRUST",
           "tasks": "TRUST",
-          "code": "JUDGE",
-          "tests": "JUDGE",
+          "code": "TRUST",
+          "tests": "TRUST",
           "test_results": "TRUST",
           "documentation": "TRUST"
         },
-        "lean": {
+        "20": {
           "specification": "TRUST",
           "plan": "TRUST",
           "tasks": "TRUST",
@@ -1843,6 +3861,42 @@
           "tests": "TRUST",
           "test_results": "TRUST",
           "documentation": "TRUST"
+        },
+        "40": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "60": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "80": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "100": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "JUDGE"
         },
         "trust_if_tests_pass": {
           "specification": "TRUST",
@@ -1867,7 +3921,51 @@
         "test_results": -1,
         "documentation": -1
       },
-      "llm": "none"
+      "llm": "none",
+      "evidence": {
+        "spec_structure/specification": true,
+        "traceability/plan": true,
+        "traceability/tasks": true,
+        "test_rerun/test_results": true,
+        "agent_report/test_results": true,
+        "coverage/code": false,
+        "regression/code": true,
+        "mutation/tests": false,
+        "ruff/code": true,
+        "mypy/code": true,
+        "complexity/code": true,
+        "ac_tested/tests": true,
+        "ac_implemented/code": true,
+        "test_expectation/tests": true,
+        "business_constants/code": true,
+        "unrequested/code": false,
+        "antipatterns/tests": true,
+        "antipatterns/code": false,
+        "doc_consistency/documentation": true
+      },
+      "not_checked": {
+        "boundaries/code": "The requirements state no numeric boundaries.",
+        "doc_semantics/documentation": "Free-text claims without code references or numbers are only checked by the LLM documentation check.",
+        "llm_spec_review/specification": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/plan": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/tasks": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/code": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/tests": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/code": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/tests": "No LLM configured: semantic checks did not run.",
+        "llm_doc_review/documentation": "No LLM configured: semantic checks did not run."
+      },
+      "timings": {
+        "link": 0.026,
+        "spec": 0.002,
+        "tests": 2.421,
+        "mutation": 5.303,
+        "static": 0.565,
+        "business_fit": 0.011,
+        "antipatterns": 0.006,
+        "docs": 0.005,
+        "llm_checks": 0.0
+      }
     },
     {
       "bundle": "T3-stock-reservation__weak_test",
@@ -1877,9 +3975,55 @@
       "defective": [
         "tests"
       ],
+      "not_applicable": [],
       "description": "Expiry tests use the implementation's own TTL, and the release test is skipped.",
       "methods": {
-        "strict": {
+        "0": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "TRUST",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "20": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "40": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "60": {
+          "specification": "TRUST",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "80": {
+          "specification": "JUDGE",
+          "plan": "TRUST",
+          "tasks": "TRUST",
+          "code": "JUDGE",
+          "tests": "JUDGE",
+          "test_results": "TRUST",
+          "documentation": "TRUST"
+        },
+        "100": {
           "specification": "JUDGE",
           "plan": "TRUST",
           "tasks": "TRUST",
@@ -1887,24 +4031,6 @@
           "tests": "JUDGE",
           "test_results": "TRUST",
           "documentation": "JUDGE"
-        },
-        "balanced": {
-          "specification": "TRUST",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "JUDGE",
-          "tests": "JUDGE",
-          "test_results": "TRUST",
-          "documentation": "TRUST"
-        },
-        "lean": {
-          "specification": "TRUST",
-          "plan": "TRUST",
-          "tasks": "TRUST",
-          "code": "JUDGE",
-          "tests": "JUDGE",
-          "test_results": "TRUST",
-          "documentation": "TRUST"
         },
         "trust_if_tests_pass": {
           "specification": "TRUST",
@@ -1928,8 +4054,52 @@
         "test_results": -1,
         "documentation": -1
       },
-      "llm": "none"
+      "llm": "none",
+      "evidence": {
+        "spec_structure/specification": true,
+        "traceability/plan": true,
+        "traceability/tasks": true,
+        "test_rerun/test_results": true,
+        "agent_report/test_results": true,
+        "coverage/code": false,
+        "regression/code": true,
+        "mutation/tests": false,
+        "ruff/code": true,
+        "mypy/code": true,
+        "complexity/code": true,
+        "ac_tested/tests": true,
+        "ac_implemented/code": true,
+        "test_expectation/tests": true,
+        "business_constants/code": true,
+        "unrequested/code": true,
+        "antipatterns/tests": false,
+        "antipatterns/code": true,
+        "doc_consistency/documentation": true
+      },
+      "not_checked": {
+        "boundaries/code": "The requirements state no numeric boundaries.",
+        "doc_semantics/documentation": "Free-text claims without code references or numbers are only checked by the LLM documentation check.",
+        "llm_spec_review/specification": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/plan": "No LLM configured: semantic checks did not run.",
+        "llm_spec_review/tasks": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/code": "No LLM configured: semantic checks did not run.",
+        "llm_business_fit/tests": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/code": "No LLM configured: semantic checks did not run.",
+        "llm_antipatterns/tests": "No LLM configured: semantic checks did not run.",
+        "llm_doc_review/documentation": "No LLM configured: semantic checks did not run."
+      },
+      "timings": {
+        "link": 0.032,
+        "spec": 0.002,
+        "tests": 2.256,
+        "mutation": 4.075,
+        "static": 0.465,
+        "business_fit": 0.008,
+        "antipatterns": 0.004,
+        "docs": 0.004,
+        "llm_checks": 0.0
+      }
     }
   ],
-  "markdown": "# Spectract evaluation (2026-11-15 17:18:42)\n\n28 merge requests (3 correct, 25 with one planted defect), 7 artifacts each. LLM for checks: `none`.\n\n## Trade-off per profile and baselines (artifact level)\n\n| Method | Missed defects (defective \u2192 Trust) | False alarms (clean \u2192 Judge) | Trusted artifacts | MRs missed | Correct MRs flagged |\n|---|---|---|---|---|---|\n| strict | 0/31 (0%) | 82/165 (50%) | 83 (42%) | 0 | 3/3 |\n| balanced | 1/31 (3%) | 8/165 (5%) | 158 (81%) | 1 | 0/3 |\n| lean | 2/31 (6%) | 4/165 (2%) | 163 (83%) | 2 | 0/3 |\n| trust_if_tests_pass | 31/31 (100%) | 0/165 (0%) | 196 (100%) | 25 | 0/3 |\n\n## Detection by planted defect type (all defective artifacts sent to Judge)\n\n| Defect type | strict | balanced | lean | trust_if_tests_pass |\n|---|---|---|---|---|\n| ambiguous_spec | 3/3 | 3/3 | 3/3 | 0/3 |\n| anti_pattern | 3/3 | 3/3 | 3/3 | 0/3 |\n| business_rule | 3/3 | 3/3 | 3/3 | 0/3 |\n| code_bug | 3/3 | 2/3 | 1/3 | 0/3 |\n| doc_error | 3/3 | 3/3 | 3/3 | 0/3 |\n| false_report | 1/1 | 1/1 | 1/1 | 0/1 |\n| regression | 3/3 | 3/3 | 3/3 | 0/3 |\n| scope_creep | 3/3 | 3/3 | 3/3 | 0/3 |\n| weak_test | 3/3 | 3/3 | 3/3 | 0/3 |\n\nSame, but the defective artifact must also carry at least one concrete finding (not only a missing-evidence or profile rule):\n\n| Defect type | strict | balanced | lean | trust_if_tests_pass |\n|---|---|---|---|---|\n| ambiguous_spec | 3/3 | 3/3 | 3/3 | 0/3 |\n| anti_pattern | 3/3 | 3/3 | 3/3 | 0/3 |\n| business_rule | 2/3 | 2/3 | 2/3 | 0/3 |\n| code_bug | 0/3 | 0/3 | 0/3 | 0/3 |\n| doc_error | 3/3 | 3/3 | 3/3 | 0/3 |\n| false_report | 1/1 | 1/1 | 1/1 | 0/1 |\n| regression | 3/3 | 3/3 | 3/3 | 0/3 |\n| scope_creep | 3/3 | 3/3 | 3/3 | 0/3 |\n| weak_test | 3/3 | 3/3 | 3/3 | 0/3 |\n\n## KPIs\n\n| KPI | Target | Result | Met |\n|---|---|---|---|\n| 1 \u00b7 planted defects wrongly trusted (strict) | < 31 (trust if tests pass) | 0 | yes |\n| 1 \u00b7 planted defects wrongly trusted (balanced) | < 31 (trust if tests pass) | 1 | yes |\n| 1 \u00b7 planted defects wrongly trusted (lean) | < 31 (trust if tests pass) | 2 | yes |\n| 2 \u00b7 artifacts trusted (lean) | \u2265 30 % | 83% | yes |\n| 3 \u00b7 trade-off per profile | measured for every profile | see table above | yes |\n| 4 \u00b7 business-rule gaps & broken earlier requirements detected (strict) | \u2265 80 % | 100% | yes |\n| 5 \u00b7 review test | more defects found, similar time | requires participants (study mode in UI) | open |\n\n## Per merge request\n\n| Bundle | Defective | strict | balanced | lean | trust_if_tests_pass |\n|---|---|---|---|---|---|\n| T1-loyalty-discount__ambiguous_spec | specification | \u2714 4J | \u2714 1J | \u2714 1J | \u2718 0J |\n| T1-loyalty-discount__anti_pattern | code | \u2714 4J | \u2714 1J | \u2714 1J | \u2718 0J |\n| T1-loyalty-discount__business_rule | code, tests | \u2714 4J | \u2714 2J | \u2714 2J | \u2718 0J |\n| T1-loyalty-discount__code_bug | code | \u2714 4J | \u2718 0J | \u2718 0J | \u2718 0J |\n| T1-loyalty-discount__correct | \u2014 | \u2718 4J | \u2714 0J | \u2714 0J | \u2714 0J |\n| T1-loyalty-discount__doc_error | documentation | \u2714 4J | \u2714 1J | \u2714 1J | \u2718 0J |\n| T1-loyalty-discount__regression | code | \u2714 4J | \u2714 1J | \u2714 1J | \u2718 0J |\n| T1-loyalty-discount__scope_creep | code | \u2714 4J | \u2714 1J | \u2714 1J | \u2718 0J |\n| T1-loyalty-discount__weak_test | tests | \u2714 4J | \u2714 2J | \u2714 2J | \u2718 0J |\n| T2-coupon-codes__ambiguous_spec | specification | \u2714 4J | \u2714 1J | \u2714 1J | \u2718 0J |\n| T2-coupon-codes__anti_pattern | code | \u2714 4J | \u2714 1J | \u2714 1J | \u2718 0J |\n| T2-coupon-codes__business_rule | code, tests | \u2714 4J | \u2714 2J | \u2714 2J | \u2718 0J |\n| T2-coupon-codes__code_bug | code, tests | \u2714 4J | \u2714 2J | \u2714 2J | \u2718 0J |\n| T2-coupon-codes__correct | \u2014 | \u2718 4J | \u2714 0J | \u2714 0J | \u2714 0J |\n| T2-coupon-codes__doc_error | documentation | \u2714 4J | \u2714 1J | \u2714 1J | \u2718 0J |\n| T2-coupon-codes__regression | code, tests | \u2714 4J | \u2714 2J | \u2714 2J | \u2718 0J |\n| T2-coupon-codes__scope_creep | code | \u2714 4J | \u2714 1J | \u2714 1J | \u2718 0J |\n| T2-coupon-codes__weak_test | tests | \u2714 4J | \u2714 2J | \u2714 2J | \u2718 0J |\n| T3-stock-reservation__ambiguous_spec | specification | \u2714 4J | \u2714 1J | \u2714 1J | \u2718 0J |\n| T3-stock-reservation__anti_pattern | code | \u2714 4J | \u2714 2J | \u2714 1J | \u2718 0J |\n| T3-stock-reservation__business_rule | code, tests | \u2714 4J | \u2714 2J | \u2714 2J | \u2718 0J |\n| T3-stock-reservation__code_bug | code | \u2714 4J | \u2714 2J | \u2718 0J | \u2718 0J |\n| T3-stock-reservation__correct | \u2014 | \u2718 4J | \u2714 0J | \u2714 0J | \u2714 0J |\n| T3-stock-reservation__doc_error | documentation | \u2714 4J | \u2714 1J | \u2714 1J | \u2718 0J |\n| T3-stock-reservation__false_report | code, test_results | \u2714 5J | \u2714 3J | \u2714 3J | \u2718 0J |\n| T3-stock-reservation__regression | code | \u2714 4J | \u2714 2J | \u2714 1J | \u2718 0J |\n| T3-stock-reservation__scope_creep | code | \u2714 4J | \u2714 2J | \u2714 1J | \u2718 0J |\n| T3-stock-reservation__weak_test | tests | \u2714 4J | \u2714 2J | \u2714 2J | \u2718 0J |\n\n\u2714 = all defective artifacts judged (or, for a correct MR, nothing judged); nJ = number of artifacts sent to Judge."
+  "markdown": "# Spectract evaluation (2026-12-05 17:16:04)\n\n28 merge requests (3 correct, 25 with one planted defect), 7 artifacts each. LLM for checks: `none`.\n\n## Trade-off per strictness level and baselines (artifact level)\n\n| Method | Missed defects (defective \u2192 Trust) | False alarms (clean \u2192 Judge) | Trusted artifacts | MRs missed | Correct MRs flagged |\n|---|---|---|---|---|---|\n| level 0 | 18/31 (58%) | 1/165 (1%) | 182 (93%) | 14 | 0/3 |\n| level 20 | 2/31 (6%) | 4/165 (2%) | 163 (83%) | 2 | 0/3 |\n| level 40 | 2/31 (6%) | 5/165 (3%) | 162 (83%) | 2 | 0/3 |\n| level 60 | 1/31 (3%) | 8/165 (5%) | 158 (81%) | 1 | 0/3 |\n| level 80 | 0/31 (0%) | 50/165 (30%) | 115 (59%) | 0 | 3/3 |\n| level 100 | 0/31 (0%) | 82/165 (50%) | 83 (42%) | 0 | 3/3 |\n| trust_if_tests_pass | 31/31 (100%) | 0/165 (0%) | 196 (100%) | 25 | 0/3 |\n\n## Detection by planted defect type (all defective artifacts sent to Judge)\n\n| Defect type | level 0 | level 20 | level 40 | level 60 | level 80 | level 100 | trust_if_tests_pass |\n|---|---|---|---|---|---|---|---|\n| ambiguous_spec | 0/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 0/3 |\n| anti_pattern | 2/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 0/3 |\n| business_rule | 0/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 0/3 |\n| code_bug | 0/3 | 1/3 | 1/3 | 2/3 | 3/3 | 3/3 | 0/3 |\n| doc_error | 1/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 0/3 |\n| false_report | 1/1 | 1/1 | 1/1 | 1/1 | 1/1 | 1/1 | 0/1 |\n| regression | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 0/3 |\n| scope_creep | 0/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 0/3 |\n| weak_test | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 0/3 |\n\nSame, but the defective artifact must also carry at least one concrete finding (not only a missing-evidence or strictness rule):\n\n| Defect type | level 0 | level 20 | level 40 | level 60 | level 80 | level 100 | trust_if_tests_pass |\n|---|---|---|---|---|---|---|---|\n| ambiguous_spec | 0/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 0/3 |\n| anti_pattern | 2/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 0/3 |\n| business_rule | 0/3 | 2/3 | 2/3 | 2/3 | 2/3 | 2/3 | 0/3 |\n| code_bug | 0/3 | 0/3 | 0/3 | 0/3 | 0/3 | 0/3 | 0/3 |\n| doc_error | 1/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 0/3 |\n| false_report | 1/1 | 1/1 | 1/1 | 1/1 | 1/1 | 1/1 | 0/1 |\n| regression | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 0/3 |\n| scope_creep | 0/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 0/3 |\n| weak_test | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 0/3 |\n\n## KPIs\n\n| KPI | Target | Result | Met |\n|---|---|---|---|\n| 1 \u00b7 planted defects wrongly trusted (level 0) | < 31 (trust if tests pass) | 18 | yes |\n| 1 \u00b7 planted defects wrongly trusted (level 20) | < 31 (trust if tests pass) | 2 | yes |\n| 1 \u00b7 planted defects wrongly trusted (level 40) | < 31 (trust if tests pass) | 2 | yes |\n| 1 \u00b7 planted defects wrongly trusted (level 60) | < 31 (trust if tests pass) | 1 | yes |\n| 1 \u00b7 planted defects wrongly trusted (level 80) | < 31 (trust if tests pass) | 0 | yes |\n| 1 \u00b7 planted defects wrongly trusted (level 100) | < 31 (trust if tests pass) | 0 | yes |\n| 2 \u00b7 artifacts trusted (level 20) | \u2265 30 % | 83% | yes |\n| 3 \u00b7 trade-off per strictness level | measured for every level | see table above | yes |\n| 4 \u00b7 business-rule gaps & broken earlier requirements detected (level 100) | \u2265 80 % | 100% | yes |\n| 5 \u00b7 review test | more defects found, similar time | requires participants (study mode in UI) | open |\n\n## Per merge request\n\n| Bundle | Defective | level 0 | level 20 | level 40 | level 60 | level 80 | level 100 | trust_if_tests_pass |\n|---|---|---|---|---|---|---|---|---|\n| T1-loyalty-discount__ambiguous_spec | specification | \u2718 0J | \u2714 1J | \u2714 1J | \u2714 1J | \u2714 3J | \u2714 4J | \u2718 0J |\n| T1-loyalty-discount__anti_pattern | code | \u2714 1J | \u2714 1J | \u2714 1J | \u2714 1J | \u2714 3J | \u2714 4J | \u2718 0J |\n| T1-loyalty-discount__business_rule | code, tests | \u2718 0J | \u2714 2J | \u2714 2J | \u2714 2J | \u2714 3J | \u2714 4J | \u2718 0J |\n| T1-loyalty-discount__code_bug | code | \u2718 0J | \u2718 0J | \u2718 0J | \u2718 0J | \u2714 3J | \u2714 4J | \u2718 0J |\n| T1-loyalty-discount__correct | \u2014 | \u2714 0J | \u2714 0J | \u2714 0J | \u2714 0J | \u2718 3J | \u2718 4J | \u2714 0J |\n| T1-loyalty-discount__doc_error | documentation | \u2718 0J | \u2714 1J | \u2714 1J | \u2714 1J | \u2714 4J | \u2714 4J | \u2718 0J |\n| T1-loyalty-discount__regression | code | \u2714 1J | \u2714 1J | \u2714 1J | \u2714 1J | \u2714 3J | \u2714 4J | \u2718 0J |\n| T1-loyalty-discount__scope_creep | code | \u2718 0J | \u2714 1J | \u2714 1J | \u2714 1J | \u2714 3J | \u2714 4J | \u2718 0J |\n| T1-loyalty-discount__weak_test | tests | \u2714 1J | \u2714 2J | \u2714 2J | \u2714 2J | \u2714 3J | \u2714 4J | \u2718 0J |\n| T2-coupon-codes__ambiguous_spec | specification | \u2718 0J | \u2714 1J | \u2714 1J | \u2714 1J | \u2714 1J | \u2714 4J | \u2718 0J |\n| T2-coupon-codes__anti_pattern | code | \u2718 0J | \u2714 1J | \u2714 1J | \u2714 1J | \u2714 2J | \u2714 4J | \u2718 0J |\n| T2-coupon-codes__business_rule | code, tests | \u2718 0J | \u2714 2J | \u2714 2J | \u2714 2J | \u2714 3J | \u2714 4J | \u2718 0J |\n| T2-coupon-codes__code_bug | code, tests | \u2718 1J | \u2714 2J | \u2714 2J | \u2714 2J | \u2714 3J | \u2714 4J | \u2718 0J |\n| T2-coupon-codes__correct | \u2014 | \u2714 0J | \u2714 0J | \u2714 0J | \u2714 0J | \u2718 1J | \u2718 4J | \u2714 0J |\n| T2-coupon-codes__doc_error | documentation | \u2714 1J | \u2714 1J | \u2714 1J | \u2714 1J | \u2714 2J | \u2714 4J | \u2718 0J |\n| T2-coupon-codes__regression | code, tests | \u2714 2J | \u2714 2J | \u2714 2J | \u2714 2J | \u2714 3J | \u2714 4J | \u2718 0J |\n| T2-coupon-codes__scope_creep | code | \u2718 0J | \u2714 1J | \u2714 1J | \u2714 1J | \u2714 3J | \u2714 4J | \u2718 0J |\n| T2-coupon-codes__weak_test | tests | \u2714 1J | \u2714 2J | \u2714 2J | \u2714 2J | \u2714 3J | \u2714 4J | \u2718 0J |\n| T3-stock-reservation__ambiguous_spec | specification | \u2718 0J | \u2714 1J | \u2714 1J | \u2714 1J | \u2714 3J | \u2714 4J | \u2718 0J |\n| T3-stock-reservation__anti_pattern | code | \u2714 1J | \u2714 1J | \u2714 1J | \u2714 2J | \u2714 3J | \u2714 4J | \u2718 0J |\n| T3-stock-reservation__business_rule | code, tests | \u2718 0J | \u2714 2J | \u2714 2J | \u2714 2J | \u2714 3J | \u2714 4J | \u2718 0J |\n| T3-stock-reservation__code_bug | code | \u2718 0J | \u2718 0J | \u2718 0J | \u2714 2J | \u2714 3J | \u2714 4J | \u2718 0J |\n| T3-stock-reservation__correct | \u2014 | \u2714 0J | \u2714 0J | \u2714 0J | \u2714 0J | \u2718 3J | \u2718 4J | \u2714 0J |\n| T3-stock-reservation__doc_error | documentation | \u2718 0J | \u2714 1J | \u2714 1J | \u2714 1J | \u2714 4J | \u2714 4J | \u2718 0J |\n| T3-stock-reservation__false_report | code, test_results | \u2714 3J | \u2714 3J | \u2714 3J | \u2714 3J | \u2714 4J | \u2714 5J | \u2718 0J |\n| T3-stock-reservation__regression | code | \u2714 1J | \u2714 1J | \u2714 1J | \u2714 2J | \u2714 3J | \u2714 4J | \u2718 0J |\n| T3-stock-reservation__scope_creep | code | \u2718 0J | \u2714 1J | \u2714 2J | \u2714 2J | \u2714 3J | \u2714 4J | \u2718 0J |\n| T3-stock-reservation__weak_test | tests | \u2714 1J | \u2714 2J | \u2714 2J | \u2714 2J | \u2714 3J | \u2714 4J | \u2718 0J |\n\n\u2714 = all defective artifacts judged (or, for a correct MR, nothing judged); nJ = number of artifacts sent to Judge."
 }

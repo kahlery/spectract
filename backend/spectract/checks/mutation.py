@@ -152,6 +152,74 @@ def _sample(mutants: list[Mutant], limit: int) -> list[Mutant]:
     return [mutants[int(i * step)] for i in range(limit)]
 
 
+sample_mutants = _sample
+
+
+def _nodes_in_order(tree: ast.AST) -> list[ast.AST]:
+    """Nodes in the order _Collector numbers them (pre-order generic_visit)."""
+    out: list[ast.AST] = []
+
+    class _V(ast.NodeVisitor):
+        def generic_visit(self, node):
+            out.append(node)
+            super().generic_visit(node)
+
+    _V().visit(tree)
+    return out
+
+
+def _offset(lines: list[str], lineno: int, col: int) -> int:
+    """Character offset of (1-based line, UTF-8 byte column) in the joined text."""
+    before = sum(len(ln) for ln in lines[: lineno - 1])
+    return before + len(lines[lineno - 1].encode("utf-8")[:col].decode("utf-8", errors="ignore"))
+
+
+def generate_text_mutants(path: str, source: str, lines: set[int]) -> list[Mutant]:
+    """Like generate_mutants, but only the mutated expression or statement is rewritten in the original text.
+
+    The rest of the file stays byte-identical, so a mutant also runs on an older Python than the one that
+    generated it (ast.unparse of a whole module may use newer syntax, e.g. in f-strings).
+    """
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        return []
+    lines = lines - _skip_lines(tree)
+    collector = _Collector(lines)
+    collector.visit(tree)
+    nodes = _nodes_in_order(tree)
+    parents = {id(child): node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
+    text_lines = source.splitlines(keepends=True)
+    mutants: list[Mutant] = []
+    seen: set[str] = set()
+    for idx, desc, line in collector.points:
+        node = nodes[idx]
+        if isinstance(parents.get(id(node)), (ast.JoinedStr, ast.FormattedValue)) or not hasattr(node, "end_lineno"):
+            continue  # pieces of f-strings have no reliable source positions
+        if isinstance(node, ast.Return):
+            replacement = "return None"
+        elif isinstance(node, ast.Raise):
+            replacement = "pass"
+        else:
+            mutated = _Applier(0)._mutate(copy.deepcopy(node))
+            try:
+                replacement = "(" + ast.unparse(mutated) + ")"
+            except Exception:  # pragma: no cover - unparse failure on exotic syntax
+                continue
+        start = _offset(text_lines, node.lineno, node.col_offset)
+        end = _offset(text_lines, node.end_lineno, node.end_col_offset)
+        new_source = source[:start] + replacement + source[end:]
+        if new_source == source or new_source in seen:
+            continue
+        try:
+            ast.parse(new_source)
+        except SyntaxError:
+            continue
+        seen.add(new_source)
+        mutants.append(Mutant(path=path, line=line, description=desc, source=new_source))
+    return mutants
+
+
 def run_mutation(ctx: CheckContext) -> None:
     b = ctx.bundle
     targets = [p for p in b.changed_files() if b.is_source_file(p) and p in b.repo_files]

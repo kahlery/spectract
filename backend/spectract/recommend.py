@@ -1,11 +1,11 @@
-"""Recommended profile and KPI targets, derived from evaluation scores instead of being written by hand.
+"""Recommended strictness level and KPI targets, derived from evaluation scores instead of being written by hand.
 
 The rule is deliberately simple and shown to the user:
 
-* Recommended profile: the one with the lowest review cost, where one missed defect (a defective artifact marked
+* Recommended level: the one with the lowest review cost, where one missed defect (a defective artifact marked
   Trust) costs as much as reviewing MISS_COST clean artifacts by hand (a false alarm costs 1). Ties go to the
-  profile that misses fewer defects. A missed defect reaches production; a false alarm costs a few minutes.
-* Suggested targets: what the recommended profile achieved, minus a generalisation margin, rounded to 5 %. The
+  level that misses fewer defects. A missed defect reaches production; a false alarm costs a few minutes.
+* Suggested targets: what the recommended level achieved, minus a generalisation margin, rounded to 5 %. The
   margin exists because the checks were tuned on the planted set; on new code the results will be lower, and a
   target that only the tuning set can meet is not useful.
 """
@@ -26,6 +26,10 @@ def _floor5(x: float) -> float:
 
 def _ceil5(x: float) -> float:
     return math.ceil(x * 20 - 1e-9) / 20  # to the 5 % above
+
+
+def _label(method: str) -> str:
+    return f"Level {method}" if method.isdigit() else method.capitalize()
 
 
 def review_cost(score: dict, miss_cost: int = MISS_COST) -> int:
@@ -52,15 +56,15 @@ def recommend(scores: dict, profiles: list[str], miss_cost: int = MISS_COST) -> 
         "value": f"{round(s['miss_rate'] * 100)} % ({s['missed_defects']}/{s['defective_artifacts']})",
         "met": s["miss_rate"] <= miss_target and (baseline is None or s["missed_defects"] < baseline["missed_defects"]
                                                   or baseline["missed_defects"] == 0),
-        "why": f"{best.capitalize()} missed {round(s['miss_rate'] * 100)} %; allow 5 points more on unseen code.",
+        "why": f"{_label(best)} missed {round(s['miss_rate'] * 100)} %; allow 5 points more on unseen code.",
     })
     # KPI 2: artifacts trusted = review effort saved (higher is better)
     trust_target = max(0.05, _floor5(s["trust_rate"] * (1 - MARGIN)))
     targets.append({
         "kpi": "kpi2", "label": "Artifacts marked Trust (review effort saved)", "profile": best,
-        "kickoff": "≥ 30 % (Lean)", "suggested": f"≥ {round(trust_target * 100)} %",
+        "kickoff": "≥ 30 % (level 20)", "suggested": f"≥ {round(trust_target * 100)} %",
         "value": f"{round(s['trust_rate'] * 100)} %", "met": s["trust_rate"] >= trust_target,
-        "why": f"{best.capitalize()} trusted {round(s['trust_rate'] * 100)} %; 20 % margin for unseen code.",
+        "why": f"{_label(best)} trusted {round(s['trust_rate'] * 100)} %; 20 % margin for unseen code.",
     })
     # KPI 4: business-rule gaps and broken earlier requirements caught (higher is better)
     k4 = s.get("kpi4_detection_rate")
@@ -68,7 +72,7 @@ def recommend(scores: dict, profiles: list[str], miss_cost: int = MISS_COST) -> 
         k4_target = max(0.5, _floor5(k4 * (1 - MARGIN / 2)))
         targets.append({
             "kpi": "kpi4", "label": "Business-rule gaps and regressions caught", "profile": best,
-            "kickoff": "≥ 80 % (Strict)", "suggested": f"≥ {round(k4_target * 100)} %",
+            "kickoff": "≥ 80 % (level 100)", "suggested": f"≥ {round(k4_target * 100)} %",
             "value": f"{round(k4 * 100)} %", "met": k4 >= k4_target,
             "why": "These are the defects the project exists to catch, so the margin is halved (10 %).",
         })
@@ -79,12 +83,12 @@ def recommend(scores: dict, profiles: list[str], miss_cost: int = MISS_COST) -> 
         "why": f"{SUS_AVERAGE} is the published average SUS score; a review tool should be above average.",
     })
 
-    others = ", ".join(f"{p} {costs[p]}" for p in available if p != best)
+    others = ", ".join(f"{_label(p)} {costs[p]}" for p in available if p != best)
     return {
         "profile": best,
         "miss_cost": miss_cost,
         "costs": costs,
-        "reason": (f"Lowest review cost: {best} {costs[best]}" + (f" vs {others}" if others else "")
+        "reason": (f"Lowest review cost: {_label(best)} {costs[best]}" + (f" vs {others}" if others else "")
                    + f". Cost = missed defects × {miss_cost} + false alarms."),
         "targets": targets,
     }

@@ -62,6 +62,7 @@ export interface Analysis {
   mr_id: string;
   title: string;
   profile: string;
+  level?: number;
   verdicts: Verdict[];
   merge_recommendation: Decision;
   summary_markdown: string;
@@ -142,14 +143,21 @@ export interface Artifacts {
   regression_tests: string[];
 }
 
+/** One strictness level (0, 20, ..., 100) as /api/profiles returns it, keyed by its string value. */
 export interface Profile {
+  level: number;
+  name: string;
   label: string;
   description: string;
-  judge_severity: string;
+  judge_severity: string | null;
+  judge_severity_reproducible: string | null;
   min_mutation_score: number;
   min_changed_line_coverage: number;
+  missing_evidence: boolean;
+  failing_evidence: "proof" | "all";
   require_regression: boolean;
-  require_llm_checks: boolean;
+  distrust_code_if_tests_judged: boolean;
+  require_llm_checks: string[];
   always_judge: string[];
 }
 

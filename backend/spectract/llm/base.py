@@ -131,6 +131,10 @@ def get_llm(provider: str | None = None) -> LLMClient | None:
         from .ollama_client import OllamaClient
 
         return OllamaClient()
+    if provider == "file":  # prompts to disk, answers from disk (SPECTRACT_LLM_FILE_DIR)
+        from .file_client import FileLLMClient
+
+        return FileLLMClient()
     raise ValueError(f"Unknown LLM provider: {provider}")
 
 

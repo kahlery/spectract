@@ -1,4 +1,4 @@
-"""FastAPI service: import merge requests, run the checks, serve analyses per profile, record review decisions."""
+"""FastAPI service: import merge requests, run the checks, serve analyses per strictness level, record review decisions."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ from .config import settings
 from . import auth, google_auth, jobs, workspace
 from .db import (EmbeddingRow, MergeRequestRow, RepoRow, ReviewRow, SettingRow, UserRow, init_db, search_embeddings,
                  session)
-from .decision import decide, load_profiles
+from .decision import DEFAULT_LEVEL, decide, level_aliases, load_profiles, resolve_level
 from .linking import embedder
 from .llm.base import build_client
 from .models import CheckReport
@@ -175,7 +175,20 @@ def health() -> dict:
 
 @app.get("/api/profiles")
 def profiles() -> dict:
+    """The strictness levels keyed "0" ... "100" (the former profile names lean/balanced/strict are 20/60/100)."""
     return load_profiles()
+
+
+@app.get("/api/levels")
+def levels() -> dict:
+    return {"levels": list(load_profiles().values()), "default": DEFAULT_LEVEL, "aliases": level_aliases()}
+
+
+def _level_or_400(value: int | str | None) -> int:
+    try:
+        return resolve_level(value)
+    except KeyError as exc:
+        raise HTTPException(400, str(exc.args[0])) from None
 
 
 # --------------------------------------------------------------------------- merge requests
@@ -332,13 +345,13 @@ def _source(r: MergeRequestRow) -> dict:
 
 
 @app.get("/api/mrs/{mr_id}")
-def get_mr(mr_id: str, request: Request, profile: str = "balanced") -> dict:
-    if profile not in load_profiles():
-        raise HTTPException(400, "unknown profile")
+def get_mr(mr_id: str, request: Request, level: str | None = None, profile: str | None = None) -> dict:
+    """`level` is 0, 20, ..., 100; `profile` is the older name for it and also accepts lean, balanced, strict."""
+    lvl = _level_or_400(level if level not in (None, "") else profile)
     row = _get_mr(mr_id, me(request))
     analysis = None
     if row.report_json:
-        analysis = decide(CheckReport.model_validate_json(row.report_json), profile).model_dump(mode="json")
+        analysis = decide(CheckReport.model_validate_json(row.report_json), lvl).model_dump(mode="json")
     return {"id": row.id, "title": row.title, "status": row.status, "error": row.error, "analysis": analysis,
             "answer_key": _answer_key(row), **_source(row)}
 
@@ -449,7 +462,7 @@ class ArtifactDecision(BaseModel):
 class ReviewIn(BaseModel):
     reviewer: str = ""
     mode: Literal["with_spectract", "without_spectract"]
-    profile: str = "balanced"
+    profile: int | str = DEFAULT_LEVEL  # strictness level; lean/balanced/strict are accepted as 20/60/100
     merge_decision: Literal["approve", "request_changes"]
     decisions: dict[str, ArtifactDecision]
     defects_found: str = ""
@@ -461,7 +474,8 @@ def add_review(mr_id: str, review: ReviewIn, request: Request) -> dict:
     user = me(request)
     _get_mr(mr_id, user)
     with session() as db:
-        row = ReviewRow(mr_id=mr_id, reviewer=review.reviewer.strip() or user.name, user_id=user.id, mode=review.mode, profile=review.profile,
+        row = ReviewRow(mr_id=mr_id, reviewer=review.reviewer.strip() or user.name, user_id=user.id, mode=review.mode,
+                        profile=str(_level_or_400(review.profile)),
                         merge_decision=review.merge_decision,
                         decisions={k: v.model_dump() for k, v in review.decisions.items()},
                         defects_found=review.defects_found, seconds=review.seconds)
@@ -480,8 +494,17 @@ def list_reviews(mr_id: str, request: Request) -> list[dict]:
         return [_review_dict(r) for r in rows]
 
 
+def _stored_level(value: str) -> int | None:
+    """Reviews stored before strictness levels hold lean/balanced/strict."""
+    try:
+        return resolve_level(value)
+    except KeyError:
+        return None
+
+
 def _review_dict(r: ReviewRow) -> dict:
     return {"id": r.id, "mr_id": r.mr_id, "reviewer": r.reviewer, "mode": r.mode, "profile": r.profile,
+            "level": _stored_level(r.profile),
             "merge_decision": r.merge_decision, "decisions": r.decisions, "defects_found": r.defects_found,
             "seconds": r.seconds, "created_at": r.created_at}
 
@@ -527,7 +550,7 @@ def export_reviews(request: Request) -> str:
 
     out = io.StringIO()
     writer = csv.writer(out)
-    writer.writerow(["review_id", "mr_id", "reviewer_hash", "mode", "profile", "merge_decision", "seconds",
+    writer.writerow(["review_id", "mr_id", "reviewer_hash", "mode", "level", "merge_decision", "seconds",
                      "defective_artifacts", "rejected_artifacts", "defects_found_by_reviewer", "all_defects_rejected"])
     with session() as db:
         rows = db.query(ReviewRow).order_by(ReviewRow.id).all()
@@ -538,8 +561,8 @@ def export_reviews(request: Request) -> str:
         truth_file = Path(mrs[r.mr_id].bundle_path) / "ground_truth.yaml" if r.mr_id in mrs else None
         defective = yaml.safe_load(truth_file.read_text())["defective"] if truth_file and truth_file.exists() else []
         rejected = sorted(a for a, d in r.decisions.items() if d.get("decision") == "reject")
-        writer.writerow([r.id, r.mr_id, hashlib.sha256(r.reviewer.encode()).hexdigest()[:10], r.mode, r.profile,
-                         r.merge_decision, round(r.seconds, 1), ";".join(defective), ";".join(rejected),
+        writer.writerow([r.id, r.mr_id, hashlib.sha256(r.reviewer.encode()).hexdigest()[:10], r.mode,
+                         _stored_level(r.profile), r.merge_decision, round(r.seconds, 1), ";".join(defective), ";".join(rejected),
                          r.defects_found.replace("\n", " "), all(a in rejected for a in defective)])
     return out.getvalue()
 
@@ -869,8 +892,10 @@ def get_eval() -> dict:
         raise HTTPException(404, "no evaluation yet; run `spectract evaluate`")
     data = json.loads(path.read_text())
     data.pop("markdown", None)
+    from .evaluation import normalize_result
     from .recommend import recommend
 
+    data = normalize_result(data)
     data["recommendation"] = recommend(data.get("scores", {}), data.get("profiles", []))
     return data
 

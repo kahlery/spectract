@@ -11,6 +11,7 @@ A bundle is a directory with the whole spec-driven chain of one AI-generated mer
     repo/              the repository after the change (src/, tests/, README.md, docs/)
     base/              (optional) the repository before the change, used to compute the diff
     regression/        (optional) tests of earlier requirements owned by Spectract, never shown to the agent
+    swebench.yaml      (optional) SWE-bench harness metadata; with it, tests run in the instance's Docker image
 """
 
 from __future__ import annotations
@@ -47,6 +48,7 @@ class Bundle:
     base_files: dict[str, str] | None
     regression_files: dict[str, str]
     requirements: list[Requirement] = field(default_factory=list)
+    harness: dict | None = None  # swebench.yaml: Docker image, test command, PASS_TO_PASS ids (no answer key)
 
     @property
     def id(self) -> str:
@@ -194,6 +196,9 @@ def load_bundle(path: str | Path) -> Bundle:
         base_files=_read_tree(base_dir) if base_dir.is_dir() else None,
         regression_files=_read_tree(root / "regression"),
     )
+    harness_path = root / "swebench.yaml"
+    if harness_path.exists():
+        bundle.harness = yaml.safe_load(harness_path.read_text()) or None
     reqs = parse_requirements(texts["requirements"], "requirements.md")
     reqs += [r for r in parse_requirements(texts["spec"], "spec.md") if r.kind != "BR"]
     bundle.requirements = reqs

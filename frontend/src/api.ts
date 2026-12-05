@@ -76,7 +76,7 @@ export const api = {
   reanalyzeAll: (project?: string) =>
     req<QueueState & { requeued: number }>("/api/mrs/reanalyze", { method: "POST", body: JSON.stringify({ project }) }),
   analyze: (id: string) => req<{ status: string }>(`/api/mrs/${encodeURIComponent(id)}/analyze`, { method: "POST" }),
-  get: (id: string, profile: string) => req<MRDetail>(`/api/mrs/${encodeURIComponent(id)}?profile=${profile}`),
+  get: (id: string, level: number) => req<MRDetail>(`/api/mrs/${encodeURIComponent(id)}?level=${level}`),
   artifacts: (id: string) => req<Artifacts>(`/api/mrs/${encodeURIComponent(id)}/artifacts`),
   search: (id: string, q: string) =>
     req<{ artifact: string; location: string; content: string; score: number }[]>(

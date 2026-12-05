@@ -21,6 +21,7 @@ from .checks.llm_checks import run_llm_checks
 from .checks.mutation import run_mutation
 from .checks.spec import run_spec_checks
 from .checks.static import run_static
+from .checks.swebench_exec import DockerLimits, run_mutation_docker, run_tests_docker, uses_docker
 from .checks.tests_run import run_tests
 from .config import settings
 from .linking import build_trace
@@ -68,6 +69,9 @@ def _tests(state: State):
         for artifact, check in ((A.TEST_RESULTS, "test_rerun"), (A.CODE, "coverage"), (A.CODE, "regression")):
             ctx.skip(artifact, check, NO_EXEC)
         return
+    if uses_docker(ctx.bundle):
+        run_tests_docker(ctx)  # SWE-bench bundle: tests run in the official instance image
+        return
     run_tests(ctx)
 
 
@@ -77,6 +81,9 @@ def _mutation(state: State):
         from .models import ArtifactType as A
 
         ctx.skip(A.TESTS, "mutation", NO_EXEC)
+        return
+    if uses_docker(ctx.bundle):
+        run_mutation_docker(ctx)
         return
     run_mutation(ctx)
 
@@ -154,6 +161,11 @@ def bundle_fingerprint(bundle: Bundle, llm_name: str) -> str:
         for k in sorted(files):
             h.update(k.encode() + files[k].encode())
     h.update(json.dumps(bundle.meta, sort_keys=True, default=str).encode())
+    if bundle.harness is not None:
+        h.update(json.dumps(bundle.harness, sort_keys=True, default=str).encode())
+        patch = bundle.root / "agent.patch"
+        if patch.exists():
+            h.update(patch.read_bytes())
     return h.hexdigest()[:24]
 
 
@@ -172,7 +184,10 @@ def analyze(path: str | Path, llm_provider: str | None = None, use_cache: bool =
     llm_name = f"{llm.name}:{llm.check_model}" if llm else "none"
     if not execute_code:
         llm_name += ":noexec"
+    elif uses_docker(bundle):
+        llm_name += ":" + DockerLimits.from_env().cache_key()
     cache_file = settings.cache_dir / f"{bundle.id}-{bundle_fingerprint(bundle, llm_name)}.json"
+    use_cache = use_cache and getattr(llm, "cacheable", True)
     if use_cache and cache_file.exists():
         return CheckReport.model_validate_json(cache_file.read_text())
 
@@ -182,10 +197,11 @@ def analyze(path: str | Path, llm_provider: str | None = None, use_cache: bool =
     report = CheckReport(
         mr_id=bundle.id, title=bundle.title, requirements=bundle.requirements, trace=ctx.trace,
         findings=ctx.findings, evidence=ctx.evidence, not_checked=ctx.not_checked,
-        changed_files=bundle.changed_files(), llm_provider=llm_name.removesuffix(":noexec"),
+        changed_files=bundle.changed_files(), llm_provider=llm_name.split(":noexec")[0].split(":docker")[0],
         llm_checks_ran=bool(state.get("llm_ran")), code_executed=execute_code,
         timings=state.get("timings", {}),
     )
-    settings.cache_dir.mkdir(parents=True, exist_ok=True)
-    cache_file.write_text(report.model_dump_json())
+    if use_cache:
+        settings.cache_dir.mkdir(parents=True, exist_ok=True)
+        cache_file.write_text(report.model_dump_json())
     return report

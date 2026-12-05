@@ -7,14 +7,15 @@ import { useState, type ReactNode } from "react";
 import { ARTIFACT_LABEL } from "./common";
 
 export const C = {
-  series: ["#008a7c", "#0041d6", "#7c40ff", "#b74e2a"],
-  judge: "#f9ab00",
-  trust: "#1a73e8",
-  critical: "#d72332",
-  warn: "#e8710a",
-  neutral: "#c8cbcf",
-  low: "#92979b",
-  track: "#e2e4e6",
+  // every colour is an MD3-derived stylesheet token, so marks follow the light / dark scheme
+  series: ["var(--chart-series-1)", "var(--chart-series-2)", "var(--chart-series-3)", "var(--chart-series-4)", "var(--chart-series-5)", "var(--chart-series-6)"],
+  judge: "var(--chart-judge)",
+  trust: "var(--chart-trust)",
+  critical: "var(--chart-critical)",
+  warn: "var(--chart-warn)",
+  neutral: "var(--chart-neutral)",
+  low: "var(--chart-low)",
+  track: "var(--chart-track)",
 };
 
 // --------------------------------------------------------------------- tooltip
@@ -57,7 +58,7 @@ export function VerdictStrip({ verdicts, size = 14 }: { verdicts?: Record<string
     <div className="strip" aria-label="Decision per artifact">
       {STRIP_ORDER.map((a) => {
         const d = verdicts?.[a];
-        const color = d === "JUDGE" ? C.judge : d === "TRUST" ? C.trust : C.neutral;
+        const color = d === "JUDGE" ? C.judge : d === "TRUST" ? "var(--trust-soft)" : C.neutral;
         return (
           <span
             key={a}
@@ -265,7 +266,7 @@ export function Heatmap({
             {cols.map((c) => {
               const x = cell(r, c);
               return (
-                <span key={c} className="heat-cell" style={{ background: x.color, color: x.ink ?? "#111" }} {...bind(x.tip)}>
+                <span key={c} className="heat-cell" style={{ background: x.color, color: x.ink ?? "var(--heat-ink)" }} {...bind(x.tip)}>
                   {x.text}
                 </span>
               );
@@ -301,8 +302,8 @@ export function Scatter({
     <div className="chart">
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ maxWidth: W, height: "auto", display: "block" }} role="img" aria-label={`${yLabel} against ${xLabel}`}>
         {/* the ideal corner: few misses and few false alarms */}
-        <rect x={sx(0)} y={sy(max * 0.25)} width={sx(max * 0.25) - sx(0)} height={sy(0) - sy(max * 0.25)} rx={14} fill="#eaf3e5" />
-        <text x={sx(0) + 8} y={sy(max * 0.25) + 16} style={{ fontSize: 11, fill: "#2c8500" }}>
+        <rect x={sx(0)} y={sy(max * 0.25)} width={sx(max * 0.25) - sx(0)} height={sy(0) - sy(max * 0.25)} rx={14} style={{ fill: "var(--rate-1)" }} />
+        <text x={sx(0) + 8} y={sy(max * 0.25) + 16} style={{ fontSize: 11, fill: "var(--ix-success)" }}>
           better
         </text>
         {ticks.map((t) => (
@@ -315,17 +316,17 @@ export function Scatter({
             </text>
           </g>
         ))}
-        <text x={(sx(0) + sx(max)) / 2} y={H - 6} textAnchor="middle" style={{ fill: "rgba(0,10,20,.6)" }}>
+        <text x={(sx(0) + sx(max)) / 2} y={H - 6} textAnchor="middle" style={{ fill: "var(--ink-2)" }}>
           {xLabel}
         </text>
-        <text x={16} y={(sy(0) + sy(max)) / 2} textAnchor="middle" transform={`rotate(-90 16 ${(sy(0) + sy(max)) / 2})`} style={{ fill: "rgba(0,10,20,.6)" }}>
+        <text x={16} y={(sy(0) + sy(max)) / 2} textAnchor="middle" transform={`rotate(-90 16 ${(sy(0) + sy(max)) / 2})`} style={{ fill: "var(--ink-2)" }}>
           {yLabel}
         </text>
         {placeLabels(points.map((p) => ({ ...p, px: sx(p.x), py: sy(p.y) }))).map((p) => (
           <g key={p.label} {...bind(<span>{p.label}: {yLabel.toLowerCase()} <b>{Math.round(p.y * 100)}%</b>, {xLabel.toLowerCase()} <b>{Math.round(p.x * 100)}%</b></span>)}>
             <circle cx={p.px} cy={p.py} r={14} fill="transparent" />
-            <circle cx={p.px} cy={p.py} r={7} fill={p.color} stroke="#fff" strokeWidth={2} />
-            <text x={p.px + 13} y={p.ly + 4} style={{ fill: "rgba(0,10,20,.9)", fontWeight: 500 }}>
+            <circle cx={p.px} cy={p.py} r={7} fill={p.color} strokeWidth={2} style={{ stroke: "var(--surface)" }} />
+            <text x={p.px + 13} y={p.ly + 4} style={{ fill: "var(--ink)", fontWeight: 500 }}>
               {p.label}
             </text>
           </g>

@@ -139,23 +139,24 @@ def _tests(ctx: CheckContext) -> None:
     # weakened or deleted tests compared to the base version
     if b.base_files is not None:
         for path, old_text in b.base_files.items():
-            if not b.is_test_file(path) or not path.endswith(".py"):
-                continue
+            if not b.is_test_file(path) or not path.endswith(".py") or b.repo_files.get(path) == old_text:
+                continue  # unchanged files cannot have weakened tests
             old_tree = pyutil.parse(old_text)
             if old_tree is None:
                 continue
             new_tree = pyutil.parse(b.repo_files.get(path, ""))
-            new_fns = {f.name: f for f in pyutil.test_functions(new_tree)} if new_tree else {}
-            for fn in pyutil.test_functions(old_tree):
-                if fn.name not in new_fns:
+            # Keyed by Class.test_name: real test modules reuse the same test name in several classes.
+            new_fns = _qualified_tests(new_tree) if new_tree else {}
+            for key, fn in _qualified_tests(old_tree).items():
+                if key not in new_fns:
                     ctx.flag("weakened_test", A.TESTS, Q.ANTI_PATTERNS, K.REPRODUCIBLE, "high",
                              f"Existing test {fn.name} was deleted by this change.",
                              quote=pyutil.line_of(old_text, fn.lineno), location=f"{path} (base):{fn.lineno}")
-                elif len(pyutil.asserts_in(new_fns[fn.name])) < len(pyutil.asserts_in(fn)):
+                elif len(pyutil.asserts_in(new_fns[key])) < len(pyutil.asserts_in(fn)):
                     ctx.flag("weakened_test", A.TESTS, Q.ANTI_PATTERNS, K.REPRODUCIBLE, "high",
                              f"Existing test {fn.name} now makes fewer assertions than before.",
-                             quote=pyutil.line_of(b.repo_files[path], new_fns[fn.name].lineno),
-                             location=f"{path}:{new_fns[fn.name].lineno}")
+                             quote=pyutil.line_of(b.repo_files[path], new_fns[key].lineno),
+                             location=f"{path}:{new_fns[key].lineno}")
 
 
 # --------------------------------------------------------------------------- code
@@ -229,3 +230,20 @@ def _scope(ctx: CheckContext) -> None:
         if not b.in_scope(path):
             ctx.flag("out_of_scope", A.CODE, Q.ANTI_PATTERNS, K.REPRODUCIBLE, "medium",
                      f"{path} was changed although no task names it.", quote=b.unified_diff(path)[:300], location=path)
+
+
+def _qualified_tests(tree: ast.Module) -> dict[str, ast.AST]:
+    """Test functions keyed by their qualified name (Class.test_x); a redefinition keeps the last one, as Python does."""
+    out: dict[str, ast.AST] = {}
+
+    def visit(node: ast.AST, prefix: str) -> None:
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, ast.ClassDef):
+                visit(child, f"{prefix}{child.name}.")
+            elif isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                if child.name.startswith("test"):
+                    out[prefix + child.name] = child
+                visit(child, f"{prefix}{child.name}.")
+
+    visit(tree, "")
+    return out
