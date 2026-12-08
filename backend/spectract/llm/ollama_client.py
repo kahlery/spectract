@@ -7,7 +7,7 @@ import json
 import httpx
 
 from ..config import settings
-from .base import LLMClient
+from .base import LLMClient, note_usage
 
 
 class OllamaClient(LLMClient):
@@ -27,4 +27,6 @@ class OllamaClient(LLMClient):
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
         })
         resp.raise_for_status()
-        return json.loads(resp.json()["message"]["content"])
+        data = resp.json()
+        note_usage({"prompt_tokens": data.get("prompt_eval_count"), "completion_tokens": data.get("eval_count")})
+        return json.loads(data["message"]["content"])

@@ -36,6 +36,8 @@ services:
       SPECTRACT_SIGNUP_CODE: ${SPECTRACT_SIGNUP_CODE:-}
       # Never run pull-request code on this shared server (static and LLM evidence only)
       SPECTRACT_EXECUTE_CODE: ${SPECTRACT_EXECUTE_CODE:-false}
+      # Custom LLM endpoints entered by users must be public addresses (SSRF protection); not overridable here
+      SPECTRACT_ALLOW_PRIVATE_LLM_URLS: "false"
       # Google sign-in (optional): add these two lines to deploy/.env and run deploy/setup.sh again
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}

@@ -68,16 +68,40 @@ class MergeRequestRow(Base):
     head_sha: Mapped[str | None] = mapped_column(String(64), nullable=True)
     pr_state: Mapped[str | None] = mapped_column(String(20), nullable=True)
     pr_created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)  # opened on GitHub
+    # answer key for the evaluation: proposed by an LLM, confirmed by a human (only confirmed keys are scored)
+    truth_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    truth_status: Mapped[str | None] = mapped_column(String(20), nullable=True)  # proposed | confirmed
     owner_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)  # None = shared demo
+    # which LLM configuration the last analysis used (JSON: scope project|user, provider, model); no secrets
+    llm_source: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
 class SettingRow(Base):
-    """Per-user settings ("llm:<user id>", "github:<user id>"). Secret values are stored encrypted."""
+    """Settings ("llm:<user id>", "llm:project:<project>", "github:<user id>"). Secret values are stored encrypted."""
 
     __tablename__ = "settings"
     key: Mapped[str] = mapped_column(String(100), primary_key=True)
     value: Mapped[dict] = mapped_column(JSON, default=dict)
     secret: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # extra HTTP headers of a custom LLM endpoint (encrypted JSON object), e.g. a gateway's api-key
+    secret_headers: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class LLMQualificationRow(Base):
+    """A model qualification run: one LLM configuration on a fixed slice of the planted-defect set."""
+
+    __tablename__ = "llm_qualifications"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    config_key: Mapped[str] = mapped_column(String(100), index=True)  # the SettingRow key it qualified
+    fingerprint: Mapped[str] = mapped_column(String(32))  # provider, endpoint, models, JSON mode at the time
+    model: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    user_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    status: Mapped[str] = mapped_column(String(20), default="running")  # running | done | error
+    progress: Mapped[dict] = mapped_column(JSON, default=dict)
+    result_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class RepoRow(Base):

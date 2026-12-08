@@ -1,4 +1,4 @@
-"""FastAPI service: import merge requests, run the checks, serve analyses per profile, record review decisions."""
+"""FastAPI service: import merge requests, run the checks, serve analyses per strictness level, record review decisions."""
 
 from __future__ import annotations
 
@@ -20,9 +20,9 @@ from . import __version__
 from .bundle import load_bundle
 from .config import settings
 from . import auth, google_auth, jobs, workspace
-from .db import (EmbeddingRow, MergeRequestRow, RepoRow, ReviewRow, SettingRow, UserRow, init_db, search_embeddings,
-                 session)
-from .decision import decide, load_profiles
+from .db import (EmbeddingRow, LLMQualificationRow, MergeRequestRow, RepoRow, ReviewRow, SettingRow, UserRow, init_db,
+                 search_embeddings, session)
+from .decision import DEFAULT_LEVEL, decide, level_aliases, load_profiles, resolve_level
 from .linking import embedder
 from .llm.base import build_client
 from .models import CheckReport
@@ -175,7 +175,20 @@ def health() -> dict:
 
 @app.get("/api/profiles")
 def profiles() -> dict:
+    """The strictness levels keyed "0" ... "100" (the former profile names lean/balanced/strict are 20/60/100)."""
     return load_profiles()
+
+
+@app.get("/api/levels")
+def levels() -> dict:
+    return {"levels": list(load_profiles().values()), "default": DEFAULT_LEVEL, "aliases": level_aliases()}
+
+
+def _level_or_400(value: int | str | None) -> int:
+    try:
+        return resolve_level(value)
+    except KeyError as exc:
+        raise HTTPException(400, str(exc.args[0])) from None
 
 
 # --------------------------------------------------------------------------- merge requests
@@ -266,7 +279,7 @@ def _counts(report_json: str | None) -> dict:
     return out
 
 
-LOCAL_PROJECT = "local"
+LOCAL_PROJECT = workspace.LOCAL_PROJECT
 
 
 def _scoped(query, user: UserRow, project: str | None):
@@ -332,15 +345,93 @@ def _source(r: MergeRequestRow) -> dict:
 
 
 @app.get("/api/mrs/{mr_id}")
-def get_mr(mr_id: str, request: Request, profile: str = "balanced") -> dict:
-    if profile not in load_profiles():
-        raise HTTPException(400, "unknown profile")
+def get_mr(mr_id: str, request: Request, level: str | None = None, profile: str | None = None) -> dict:
+    """`level` is 0, 20, ..., 100; `profile` is the older name for it and also accepts lean, balanced, strict."""
+    lvl = _level_or_400(level if level not in (None, "") else profile)
     row = _get_mr(mr_id, me(request))
     analysis = None
     if row.report_json:
-        analysis = decide(CheckReport.model_validate_json(row.report_json), profile).model_dump(mode="json")
+        analysis = decide(CheckReport.model_validate_json(row.report_json), lvl).model_dump(mode="json")
     return {"id": row.id, "title": row.title, "status": row.status, "error": row.error, "analysis": analysis,
+            "answer_key": _answer_key(row), "llm_source": json.loads(row.llm_source) if row.llm_source else None,
             **_source(row)}
+
+
+def _answer_key(row: MergeRequestRow) -> dict | None:
+    """The merge request's answer key: from the planted test set (read-only) or proposed/confirmed in the UI."""
+    if row.truth_json:
+        return {**json.loads(row.truth_json), "status": row.truth_status, "editable": row.owner_id is not None}
+    truth_file = Path(row.bundle_path) / "ground_truth.yaml"
+    if row.owner_id is None and truth_file.exists():
+        import yaml
+
+        t = yaml.safe_load(truth_file.read_text()) or {}
+        return {"defective": t.get("defective", []), "defect_type": t.get("defect_type", "none"),
+                "description": t.get("description", ""), "status": "test_set", "editable": False}
+    return None
+
+
+def _own_mr(db, mr_id: str, user: UserRow) -> MergeRequestRow:
+    row = db.get(MergeRequestRow, mr_id)
+    if row is None or row.owner_id != user.id:
+        raise HTTPException(404, "merge request not found in your workspace")
+    return row
+
+
+@app.post("/api/mrs/{mr_id}/answer-key/propose")
+def propose_answer_key(mr_id: str, request: Request) -> dict:
+    """Ask the user's LLM to draft the answer key. It stays a proposal until a human confirms it."""
+    from .labeling import propose_answer_key as propose
+    from .llm.base import get_llm_for_user
+
+    user = me(request)
+    with session() as db:
+        row = _own_mr(db, mr_id, user)
+        path = row.bundle_path
+    llm = get_llm_for_user(user.id)
+    if llm is None:
+        raise HTTPException(400, "Add your LLM key in Settings first.")
+    try:
+        key = propose(load_bundle(path), llm)
+    except Exception as exc:  # noqa: BLE001 - shown to the user
+        raise HTTPException(502, f"The LLM could not propose an answer key: {str(exc)[:300]}") from exc
+    with session() as db:
+        row = _own_mr(db, mr_id, user)
+        row.truth_json, row.truth_status = json.dumps(key), "proposed"
+        db.commit()
+        return _answer_key(row)
+
+
+class AnswerKeyIn(BaseModel):
+    defective: list[str]
+    defect_type: str
+    description: str = ""
+
+
+@app.put("/api/mrs/{mr_id}/answer-key")
+def confirm_answer_key(mr_id: str, body: AnswerKeyIn, request: Request) -> dict:
+    """A human confirms (or edits and confirms) the answer key; only confirmed keys count in the evaluation."""
+    from .labeling import clean_answer_key
+
+    user = me(request)
+    with session() as db:
+        row = _own_mr(db, mr_id, user)
+        previous = json.loads(row.truth_json) if row.truth_json else {}
+        key = {**clean_answer_key(body.model_dump()), "evidence": previous.get("evidence", []),
+               "proposed_by": previous.get("model"), "confirmed_by": user.email}
+        row.truth_json, row.truth_status = json.dumps(key), "confirmed"
+        db.commit()
+        return _answer_key(row)
+
+
+@app.delete("/api/mrs/{mr_id}/answer-key")
+def clear_answer_key(mr_id: str, request: Request) -> dict:
+    user = me(request)
+    with session() as db:
+        row = _own_mr(db, mr_id, user)
+        row.truth_json, row.truth_status = None, None
+        db.commit()
+    return {"answer_key": None}
 
 
 @app.get("/api/mrs/{mr_id}/artifacts")
@@ -372,7 +463,7 @@ class ArtifactDecision(BaseModel):
 class ReviewIn(BaseModel):
     reviewer: str = ""
     mode: Literal["with_spectract", "without_spectract"]
-    profile: str = "balanced"
+    profile: int | str = DEFAULT_LEVEL  # strictness level; lean/balanced/strict are accepted as 20/60/100
     merge_decision: Literal["approve", "request_changes"]
     decisions: dict[str, ArtifactDecision]
     defects_found: str = ""
@@ -384,7 +475,8 @@ def add_review(mr_id: str, review: ReviewIn, request: Request) -> dict:
     user = me(request)
     _get_mr(mr_id, user)
     with session() as db:
-        row = ReviewRow(mr_id=mr_id, reviewer=review.reviewer.strip() or user.name, user_id=user.id, mode=review.mode, profile=review.profile,
+        row = ReviewRow(mr_id=mr_id, reviewer=review.reviewer.strip() or user.name, user_id=user.id, mode=review.mode,
+                        profile=str(_level_or_400(review.profile)),
                         merge_decision=review.merge_decision,
                         decisions={k: v.model_dump() for k, v in review.decisions.items()},
                         defects_found=review.defects_found, seconds=review.seconds)
@@ -403,8 +495,17 @@ def list_reviews(mr_id: str, request: Request) -> list[dict]:
         return [_review_dict(r) for r in rows]
 
 
+def _stored_level(value: str) -> int | None:
+    """Reviews stored before strictness levels hold lean/balanced/strict."""
+    try:
+        return resolve_level(value)
+    except KeyError:
+        return None
+
+
 def _review_dict(r: ReviewRow) -> dict:
     return {"id": r.id, "mr_id": r.mr_id, "reviewer": r.reviewer, "mode": r.mode, "profile": r.profile,
+            "level": _stored_level(r.profile),
             "merge_decision": r.merge_decision, "decisions": r.decisions, "defects_found": r.defects_found,
             "seconds": r.seconds, "created_at": r.created_at}
 
@@ -450,7 +551,7 @@ def export_reviews(request: Request) -> str:
 
     out = io.StringIO()
     writer = csv.writer(out)
-    writer.writerow(["review_id", "mr_id", "reviewer_hash", "mode", "profile", "merge_decision", "seconds",
+    writer.writerow(["review_id", "mr_id", "reviewer_hash", "mode", "level", "merge_decision", "seconds",
                      "defective_artifacts", "rejected_artifacts", "defects_found_by_reviewer", "all_defects_rejected"])
     with session() as db:
         rows = db.query(ReviewRow).order_by(ReviewRow.id).all()
@@ -461,25 +562,33 @@ def export_reviews(request: Request) -> str:
         truth_file = Path(mrs[r.mr_id].bundle_path) / "ground_truth.yaml" if r.mr_id in mrs else None
         defective = yaml.safe_load(truth_file.read_text())["defective"] if truth_file and truth_file.exists() else []
         rejected = sorted(a for a, d in r.decisions.items() if d.get("decision") == "reject")
-        writer.writerow([r.id, r.mr_id, hashlib.sha256(r.reviewer.encode()).hexdigest()[:10], r.mode, r.profile,
-                         r.merge_decision, round(r.seconds, 1), ";".join(defective), ";".join(rejected),
+        writer.writerow([r.id, r.mr_id, hashlib.sha256(r.reviewer.encode()).hexdigest()[:10], r.mode,
+                         _stored_level(r.profile), r.merge_decision, round(r.seconds, 1), ";".join(defective), ";".join(rejected),
                          r.defects_found.replace("\n", " "), all(a in rejected for a in defective)])
     return out.getvalue()
 
 
-# --------------------------------------------------------------------------- settings (bring your own key)
+# --------------------------------------------------------------------------- settings (bring your own key / model)
 class LLMSettingsIn(BaseModel):
-    enabled: bool
+    enabled: bool = True
     provider: str
     check_model: str | None = None
     link_model: str | None = None
     api_key: str | None = None  # None keeps the stored key, "" removes it
+    # custom OpenAI-compatible endpoint only
+    base_url: str | None = None
+    json_mode: Literal["json_schema", "json_object", "prompt"] | None = None
+    headers: dict[str, str] | None = None  # None keeps the stored headers, {} removes them
 
 
 class LLMTestIn(BaseModel):
     provider: str | None = None
     api_key: str | None = None
     check_model: str | None = None
+    base_url: str | None = None
+    json_mode: Literal["json_schema", "json_object", "prompt"] | None = None
+    headers: dict[str, str] | None = None
+    project: str | None = None  # test with the stored secrets of this project's configuration instead of the user's
 
 
 class GitHubSettingsIn(BaseModel):
@@ -492,46 +601,188 @@ def get_settings(request: Request) -> dict:
     return {"llm": workspace.llm_settings_public(uid), "github": workspace.github_settings_public(uid)}
 
 
+def _requeue_waiting(user: UserRow, project: str | None) -> None:
+    """Everything this user sees that was waiting for an LLM (the shared demo set included) is analysed now."""
+    with session() as db:
+        waiting = [m.id for m in _scoped(db.query(MergeRequestRow), user, project)
+                   .filter(MergeRequestRow.status == "needs_llm")]
+    for mr_id in waiting:
+        jobs.enqueue(mr_id, user.id)
+
+
 @app.put("/api/settings/llm")
 def put_llm_settings(body: LLMSettingsIn, request: Request) -> dict:
     uid = me(request).id
-    if body.api_key is not None and not body.api_key.strip():
+    if body.api_key is not None and not body.api_key.strip() and body.provider != "custom":
         raise HTTPException(400, "Spectract needs an LLM key; replace it instead of removing it")
     try:
-        workspace.save_llm_settings(uid, True, body.provider, body.check_model, body.link_model, body.api_key)
+        workspace.save_llm_settings(uid, True, body.provider, body.check_model, body.link_model, body.api_key,
+                                    body.base_url, body.json_mode, body.headers)
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
     public = workspace.llm_settings_public(uid)
-    if public["has_key"]:
-        with session() as db:
-            waiting = [m.id for m in db.query(MergeRequestRow).filter(MergeRequestRow.status == "needs_llm",
-                                                                      MergeRequestRow.owner_id == uid)]
-        for mr_id in waiting:
-            jobs.enqueue(mr_id, uid)
+    if public["ready"]:
+        _requeue_waiting(me(request), None)
     return public
+
+
+def _stored_llm(user: UserRow, project: str | None) -> dict:
+    if project:
+        if not workspace.can_manage_project(project, user):
+            raise HTTPException(403, "only project members can use this project's LLM settings")
+        key = workspace.project_key_for(project, user.id)
+        return (workspace.project_llm_config(key) if key else None) or {}
+    return workspace.llm_config(user.id) or {}
 
 
 @app.post("/api/settings/llm/test")
 def test_llm(body: LLMTestIn, request: Request) -> dict:
     """One tiny structured call with the given (or stored) key, so the user knows the key and model work."""
-    stored = workspace.llm_config(me(request).id) or {}
+    from urllib.parse import urlsplit
+
+    from .llm.openrouter_client import normalize_base_url
+
+    stored = _stored_llm(me(request), body.project)
     provider = body.provider or stored.get("provider") or "openrouter"
     if provider not in workspace.LLM_PROVIDERS:
         raise HTTPException(400, f"unknown provider {provider}")
-    key = body.api_key or (stored.get("api_key") if stored.get("provider") == provider else None)
-    if not key:
+    same = stored.get("provider") == provider
+    base_url = None
+    if provider == "custom":
+        try:
+            base_url = normalize_base_url(body.base_url or stored.get("base_url") or "")
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        # stored secrets are only ever sent to the server they were saved for
+        same = same and urlsplit(stored.get("base_url") or "").netloc == urlsplit(base_url).netloc
+    key = body.api_key or (stored.get("api_key") if same else None)
+    headers = body.headers if body.headers is not None else (stored.get("headers") if same else None)
+    if not key and provider != "custom":
         raise HTTPException(400, "no API key given or stored for this provider")
     defaults = workspace.LLM_PROVIDERS[provider]
-    model = body.check_model or (stored.get("check_model") if stored.get("provider") == provider else None) \
-        or defaults["check_model"]
+    model = body.check_model or (stored.get("check_model") if same else None) or defaults["check_model"]
+    if not model:
+        raise HTTPException(400, "enter a model name")
     schema = {"type": "object", "properties": {"ok": {"type": "boolean"}}, "required": ["ok"],
               "additionalProperties": False}
     try:
-        client = build_client(provider, key, model, model)
+        client = build_client(provider, key, model, model, base_url=base_url, headers=headers,
+                              json_mode=body.json_mode or (stored.get("json_mode") if same else None))
         result = client.structured("Reply with ok=true.", "Connectivity check.", schema, model, purpose="key_test")
     except Exception as exc:  # noqa: BLE001 - shown to the user
         return {"ok": False, "error": str(exc)[:400]}
     return {"ok": bool(result.get("ok")), "model": model}
+
+
+# ------------------------------------------------------------------ per-project LLM
+def _project_or_404(project: str, user: UserRow) -> str:
+    key = workspace.project_key_for(project, user.id)
+    if key is None:
+        raise HTTPException(404, "unknown project")
+    return key
+
+
+def _project_llm_state(project: str, user: UserRow) -> dict:
+    key = _project_or_404(project, user)
+    config = workspace.project_llm_public(key)
+    _cfg, effective = workspace.effective_llm_config(key, user.id)
+    return {"project": project, "can_manage": workspace.can_manage_project(project, user), "config": config,
+            "effective": effective}
+
+
+@app.get("/api/project-llm")
+def get_project_llm(project: str, request: Request) -> dict:
+    """The project's own LLM configuration (no secrets) and which configuration its analyses use."""
+    return _project_llm_state(project, me(request))
+
+
+@app.put("/api/project-llm")
+def put_project_llm(project: str, body: LLMSettingsIn, request: Request) -> dict:
+    user = me(request)
+    key = _project_or_404(project, user)
+    if not workspace.can_manage_project(project, user):
+        raise HTTPException(403, "only project members can change this project's LLM")
+    existing = workspace.project_llm_config(key)
+    if body.provider != "custom" and not (body.api_key or "").strip() and not (
+            existing and existing.get("provider") == body.provider and existing.get("api_key")):
+        raise HTTPException(400, "enter an API key for the project's LLM")
+    try:
+        workspace.save_project_llm(key, user, body.provider, body.check_model, body.link_model, body.api_key,
+                                   body.base_url, body.json_mode, body.headers)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    state = _project_llm_state(project, user)
+    if state["config"] and state["config"]["ready"]:
+        _requeue_waiting(user, project)
+    return state
+
+
+@app.delete("/api/project-llm")
+def delete_project_llm(project: str, request: Request) -> dict:
+    user = me(request)
+    key = _project_or_404(project, user)
+    if not workspace.can_manage_project(project, user):
+        raise HTTPException(403, "only project members can change this project's LLM")
+    workspace.delete_project_llm(key)
+    return _project_llm_state(project, user)
+
+
+# ------------------------------------------------------------------ model qualification
+class QualifyIn(BaseModel):
+    project: str | None = None  # qualify this project's configuration instead of the user's
+
+
+@app.post("/api/llm/qualify")
+def start_qualify(body: QualifyIn, request: Request) -> dict:
+    """Run the configured model on a fixed slice of the planted-defect set (background job; poll the result)."""
+    from .qualify import start_qualification
+
+    user = me(request)
+    if body.project:
+        if not workspace.can_manage_project(body.project, user):
+            raise HTTPException(403, "only project members can qualify this project's LLM")
+        pkey = _project_or_404(body.project, user)
+        cfg = workspace.project_llm_config(pkey)
+        config_key = workspace.project_llm_key(pkey)
+    else:
+        cfg = workspace.llm_config(user.id)
+        config_key = workspace.user_llm_key(user.id)
+    if not cfg or not cfg.get("ready"):
+        raise HTTPException(400, "Save a complete LLM configuration first.")
+    try:
+        qid = start_qualification(config_key, cfg, user.id)
+    except (ValueError, FileNotFoundError) as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return _qualification(qid, user)
+
+
+def _may_see_config(config_key: str, user: UserRow) -> bool:
+    """The user's own configuration, the shared demo workspace's, or that of a repository the user connected."""
+    if config_key == workspace.user_llm_key(user.id):
+        return True
+    project_key = config_key.removeprefix("llm:project:")
+    if project_key == config_key:
+        return False
+    if project_key == workspace.LOCAL_PROJECT:
+        return True
+    if project_key.startswith("repo:") and project_key[5:].isdigit():
+        with session() as db:
+            repo = db.get(RepoRow, int(project_key[5:]))
+            return repo is not None and repo.owner_id == user.id
+    return False
+
+
+def _qualification(qid: int, user: UserRow) -> dict:
+    with session() as db:
+        row = db.get(LLMQualificationRow, qid)
+        if row is None or not _may_see_config(row.config_key, user):
+            raise HTTPException(404, "unknown qualification")
+        return workspace.qualification_dict(row)
+
+
+@app.get("/api/llm/qualify/{qid}")
+def get_qualify(qid: int, request: Request) -> dict:
+    return _qualification(qid, me(request))
 
 
 @app.put("/api/settings/github")
@@ -665,9 +916,68 @@ def delete_repo(repo_id: int, request: Request) -> dict:
         row = _own_repo(db, repo_id, me(request))
         db.query(MergeRequestRow).filter(MergeRequestRow.repo == row.full_name,
                                          MergeRequestRow.owner_id == row.owner_id).delete()
+        project_setting = db.get(SettingRow, workspace.project_llm_key(f"repo:{row.id}"))
+        if project_setting is not None:
+            db.delete(project_setting)
         db.delete(row)
         db.commit()
     return {"deleted": repo_id}
+
+
+# --------------------------------------------------------------------------- analysis queue controls
+class QueueScope(BaseModel):
+    project: str | None = None
+
+
+def _queue_state(user: UserRow, project: str | None) -> dict:
+    with session() as db:
+        rows = _scoped(db.query(MergeRequestRow), user, project).all()
+        counts: dict[str, int] = {}
+        for r in rows:
+            counts[r.status] = counts.get(r.status, 0) + 1
+    return {"paused": workspace.queue_paused(user.id), "queued": counts.get("queued", 0) + counts.get("imported", 0),
+            "analyzing": counts.get("analyzing", 0), "parked": counts.get("paused", 0),
+            "needs_llm": counts.get("needs_llm", 0), "done": counts.get("done", 0), "error": counts.get("error", 0)}
+
+
+@app.get("/api/queue")
+def queue_state(request: Request, project: str | None = None) -> dict:
+    return _queue_state(me(request), project)
+
+
+@app.post("/api/queue/pause")
+def queue_pause(body: QueueScope, request: Request) -> dict:
+    """Stop starting new analyses for this user. Running ones finish; waiting ones are parked as paused."""
+    user = me(request)
+    workspace.set_queue_paused(user.id, True)
+    with session() as db:
+        for r in _scoped(db.query(MergeRequestRow), user, None).filter(MergeRequestRow.status == "queued"):
+            r.status = "paused"
+        db.commit()
+    return _queue_state(user, body.project)
+
+
+@app.post("/api/queue/resume")
+def queue_resume(body: QueueScope, request: Request) -> dict:
+    user = me(request)
+    workspace.set_queue_paused(user.id, False)
+    with session() as db:
+        parked = [r.id for r in _scoped(db.query(MergeRequestRow), user, None).filter(MergeRequestRow.status == "paused")]
+    for mr_id in parked:
+        jobs.enqueue(mr_id, user.id)
+    return _queue_state(user, body.project)
+
+
+@app.post("/api/mrs/reanalyze")
+def reanalyze_all(body: QueueScope, request: Request) -> dict:
+    """Analyse every merge request in the current project again (those already waiting or running are left alone)."""
+    user = me(request)
+    with session() as db:
+        ids = [r.id for r in _scoped(db.query(MergeRequestRow), user, body.project)
+               .filter(MergeRequestRow.status.notin_(("queued", "analyzing")))]
+    for mr_id in ids:
+        jobs.enqueue(mr_id, user.id)
+    return {**_queue_state(user, body.project), "requeued": len(ids)}
 
 
 class ResetIn(BaseModel):
@@ -691,7 +1001,14 @@ def reset_workspace(body: ResetIn, request: Request) -> dict:
             db.query(EmbeddingRow).filter(EmbeddingRow.mr_id.in_(mr_ids)).delete(synchronize_session=False)
             db.query(ReviewRow).filter(ReviewRow.mr_id.in_(mr_ids)).delete(synchronize_session=False)
         reviews = db.query(ReviewRow).filter(ReviewRow.user_id == user.id).delete(synchronize_session=False)
+        repo_keys = [workspace.project_llm_key(f"repo:{r.id}") for r in db.query(RepoRow).filter(RepoRow.owner_id == user.id)]
         repos = db.query(RepoRow).filter(RepoRow.owner_id == user.id).delete(synchronize_session=False)
+        own_keys = [*repo_keys, workspace.user_llm_key(user.id)]
+        db.query(LLMQualificationRow).filter(LLMQualificationRow.config_key.in_(own_keys)).delete(synchronize_session=False)
+        for key in repo_keys:
+            row = db.get(SettingRow, key)
+            if row is not None:
+                db.delete(row)
         db.query(MergeRequestRow).filter(MergeRequestRow.owner_id == user.id).delete(synchronize_session=False)
         for key in (f"llm:{user.id}", f"github:{user.id}"):
             row = db.get(SettingRow, key)
@@ -736,7 +1053,31 @@ def get_eval() -> dict:
         raise HTTPException(404, "no evaluation yet; run `spectract evaluate`")
     data = json.loads(path.read_text())
     data.pop("markdown", None)
+    from .evaluation import normalize_result
+    from .recommend import recommend
+
+    data = normalize_result(data)
+    data["recommendation"] = recommend(data.get("scores", {}), data.get("profiles", []))
     return data
+
+
+@app.get("/api/eval/live")
+def get_live_eval(request: Request, project: str | None = None) -> dict:
+    """Evaluation on the user's own analysed pull requests that have a human-confirmed answer key."""
+    from .evaluation import live_evaluation
+
+    user = me(request)
+    with session() as db:
+        rows = _scoped(db.query(MergeRequestRow), user, project).filter(
+            MergeRequestRow.truth_status == "confirmed", MergeRequestRow.report_json.isnot(None)).all()
+        items = [{"id": r.id, "title": r.title, "report_json": r.report_json, "bundle_path": r.bundle_path,
+                  "truth": json.loads(r.truth_json)} for r in rows]
+        pending = _scoped(db.query(MergeRequestRow), user, project).filter(
+            MergeRequestRow.truth_status == "proposed").count()
+        unlabelled = _scoped(db.query(MergeRequestRow), user, project).filter(
+            MergeRequestRow.status == "done", MergeRequestRow.truth_status.is_(None),
+            MergeRequestRow.owner_id == user.id).count()
+    return {**live_evaluation(items), "proposed_waiting": pending, "unlabelled": unlabelled}
 
 
 # --------------------------------------------------------------------------- the UI (single-service deploy)

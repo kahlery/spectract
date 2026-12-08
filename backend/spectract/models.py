@@ -165,7 +165,7 @@ class ImpactRadius(BaseModel):
 
 
 class CheckReport(BaseModel):
-    """Everything the checks produced for one merge request. Independent of the strictness profile."""
+    """Everything the checks produced for one merge request. Independent of the strictness level."""
 
     mr_id: str
     title: str
@@ -185,11 +185,12 @@ class CheckReport(BaseModel):
 
 
 class Analysis(BaseModel):
-    """A check report combined with a strictness profile."""
+    """A check report combined with a strictness level (0, 20, ..., 100)."""
 
     mr_id: str
     title: str
-    profile: str
+    profile: str  # the level as a string ("60"); kept for older clients
+    level: int | None = None
     verdicts: list[ArtifactVerdict]
     merge_recommendation: Literal["JUDGE", "TRUST"]
     summary_markdown: str

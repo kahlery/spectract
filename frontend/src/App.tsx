@@ -81,13 +81,19 @@ export default function App() {
 
   // The LLM is not optional: the chip shows which model reads the merge requests, or asks for a key.
   const model = llm?.check_model.split("/").pop()?.replace(":free", "") ?? "";
-  const llmLabel = !llm ? "LLM" : !llm.has_key ? "Add LLM key" : model;
+  const llmLabel = !llm ? "LLM" : !llm.ready ? "Add LLM key" : model;
+
+  const NAV = [
+    { id: "mrs", href: "#/mrs", label: "Merge requests", short: "MRs", icon: <IconPullRequest /> },
+    { id: "eval", href: "#/eval", label: "Evaluation", short: "Evaluation", icon: <IconChart /> },
+    { id: "settings", href: "#/settings", label: "Settings", short: "Settings", icon: <IconSliders /> },
+  ];
 
   return (
     <UserContext.Provider value={user}>
     <ProjectProvider>
       <header className="navbar">
-        <div className="column">
+        <div className="bar">
           <a href="#/mrs" className="brand">
             <img src="/icon.svg" alt="" width={22} height={22} />
             <span className="brand-text">
@@ -95,25 +101,20 @@ export default function App() {
               <span className="brand-sub">for Siemens AG</span>
             </span>
           </a>
-          <nav className="nav">
-            <a href="#/mrs" className={section === "mrs" ? "active" : ""}>
-              <IconPullRequest />
-              <span>Merge requests</span>
-            </a>
-            <a href="#/eval" className={section === "eval" ? "active" : ""}>
-              <IconChart />
-              <span>Evaluation</span>
-            </a>
-            <a href="#/settings" className={section === "settings" ? "active" : ""}>
-              <IconSliders />
-              <span>Settings</span>
-            </a>
+          {/* phones only: wider screens have everything in the side menu */}
+          <nav className="nav nav-top" aria-label="Sections">
+            {NAV.map((n) => (
+              <a key={n.id} href={n.href} className={section === n.id ? "active" : ""} aria-label={n.label}>
+                {n.icon}
+                <span>{n.label}</span>
+              </a>
+            ))}
           </nav>
           <div className="nav-end">
           <a
             href="#/settings"
-            className={`nav-toggle ${llm?.has_key ? "on" : "missing"}`}
-            title={llm?.has_key ? `Merge requests are read by ${llm.check_model} (${llm.providers[llm.provider]?.label})` : "Add your LLM key"}
+            className={`nav-toggle ${llm?.ready ? "on" : "missing"}`}
+            title={llm?.ready ? `Merge requests are read by ${llm.check_model} (${llm.providers[llm.provider]?.label})` : "Add your LLM key"}
             aria-label={llmLabel}
           >
             <span className="dot" />
@@ -124,7 +125,37 @@ export default function App() {
           </div>
         </div>
       </header>
-      {llm && !llm.has_key && (
+      <div className="app-shell">
+      <aside className="sidebar" aria-label="Main menu">
+        <div className="side-panel">
+          <a href="#/mrs" className="side-item side-brand" aria-label="spectract for Siemens AG" title="spectract · for Siemens AG">
+            <span className="side-icon"><img src="/icon.svg" alt="" width={28} height={28} /></span>
+          </a>
+          <nav className="side-nav">
+            {NAV.map((n) => (
+              <a key={n.id} href={n.href} className={`side-item${section === n.id ? " active" : ""}`} title={n.label}>
+                <span className="side-icon">{n.icon}</span>
+                <span className="side-name">{n.short}</span>
+              </a>
+            ))}
+          </nav>
+          <div className="side-foot">
+            <a
+              href="#/settings"
+              className={`side-item side-llm ${llm?.ready ? "on" : "missing"}`}
+              aria-label={llmLabel}
+              title={llm?.ready ? `Merge requests are read by ${llm.check_model} (${llm.providers[llm.provider]?.label ?? llm.provider})` : "Add your LLM key"}
+            >
+              <span className="side-icon"><span className="dot" /></span>
+              <span className="side-name">LLM</span>
+            </a>
+            <ProjectPicker side />
+            <UserMenu user={user} side />
+          </div>
+        </div>
+      </aside>
+      <div className="app-main">
+      {llm && !llm.ready && (
         <div className="notice">
           <div className="column">
             <span>Spectract reads every merge request with your own LLM. Add a key from OpenRouter, Claude, OpenAI, Gemini or another provider to start analysing.</span>
@@ -143,6 +174,8 @@ export default function App() {
           <span>MIT licence</span>
         </div>
       </footer>
+      </div>
+      </div>
       {teamOpen && <TeamDialog onClose={() => setTeamOpen(false)} />}
     </ProjectProvider>
     </UserContext.Provider>

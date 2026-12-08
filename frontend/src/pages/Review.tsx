@@ -1,19 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
-import type { Analysis, Artifacts, MRDetail, Profile, Verdict } from "../types";
+import type { Analysis, AnswerKey, Artifacts, MRDetail, Profile, Verdict } from "../types";
 import Overview from "../components/Overview";
 import { useUser } from "../auth";
 import { Skeleton, VerdictStrip } from "../components/charts";
 import { ARTIFACT_LABEL, Diff, formatSeconds, KindTag, QUESTION_HINT, QUESTION_LABEL, VerdictBadge } from "../components/common";
+import StrictnessSlider from "../components/StrictnessSlider";
+import { atLevel, LEVEL_DESCRIPTION, levelName, useLevel } from "../levels";
 
-const PROFILES = ["strict", "balanced", "lean"];
 const QUESTIONS = ["business_fit", "technical_soundness", "anti_patterns", "long_term_health"];
 const TRACE_COLUMNS = ["specification", "plan", "tasks", "code", "tests", "documentation"];
 
 type Mode = "with_spectract" | "without_spectract";
 
 export default function Review({ id }: { id: string }) {
-  const [profile, setProfile] = useState("balanced");
+  const [level, setLevel] = useLevel();
   const [mode, setMode] = useState<Mode>("with_spectract");
   const [detail, setDetail] = useState<MRDetail | null>(null);
   const [artifacts, setArtifacts] = useState<Artifacts | null>(null);
@@ -32,7 +33,7 @@ export default function Review({ id }: { id: string }) {
     let timer: ReturnType<typeof setTimeout>;
     const load = () =>
       api
-        .get(id, profile)
+        .get(id, level)
         .then((d) => {
           setDetail(d);
           if (d.status !== "done" && d.status !== "error") timer = setTimeout(load, 2000);
@@ -40,7 +41,7 @@ export default function Review({ id }: { id: string }) {
         .catch((e) => setError(String(e)));
     load();
     return () => clearTimeout(timer);
-  }, [id, profile, tick]);
+  }, [id, level, tick]);
 
   const analysis = detail?.analysis ?? null;
   const verdicts = useMemo(() => {
@@ -107,20 +108,14 @@ export default function Review({ id }: { id: string }) {
           </div>
           {mode === "with_spectract" && (
             <div className="row" style={{ justifyContent: "flex-end" }}>
-              <span className="muted small">Strictness profile</span>
-              <div className="segmented">
-                {PROFILES.map((p) => (
-                  <button key={p} className={profile === p ? "on" : ""} onClick={() => setProfile(p)}>
-                    {profiles[p]?.label ?? p}
-                  </button>
-                ))}
-              </div>
+              <StrictnessSlider value={level} onChange={setLevel} profiles={profiles} />
             </div>
           )}
         </div>
       </div>
 
       {artifacts && <MRDescription text={artifacts.texts.mr ?? ""} title={detail.title} />}
+      <AnswerKeyCard id={id} answerKey={detail.answer_key ?? null} analysed={detail.status === "done"} onChange={() => setTick((t) => t + 1)} />
 
       {detail.status !== "done" && (
         <div className="card muted">
@@ -135,7 +130,7 @@ export default function Review({ id }: { id: string }) {
 
       {mode === "with_spectract" && analysis && (
         <>
-          <MergeBanner analysis={analysis} profile={profiles[profile]} />
+          <MergeBanner analysis={analysis} level={level} profile={atLevel(profiles, level)} />
           <div className="tabs">
             {(["overview", "artifacts", "trace", "summary", "search"] as const).map((t) => (
               <button key={t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
@@ -187,12 +182,12 @@ export default function Review({ id }: { id: string }) {
 
       {mode === "without_spectract" && <PlainArtifacts artifacts={artifacts} />}
 
-      <ReviewForm key={`${id}-${mode}`} id={id} mode={mode} profile={profile} artifacts={allArtifacts} verdicts={mode === "with_spectract" ? verdicts : []} />
+      <ReviewForm key={`${id}-${mode}`} id={id} mode={mode} level={level} artifacts={allArtifacts} verdicts={mode === "with_spectract" ? verdicts : []} />
     </main>
   );
 }
 
-function MergeBanner({ analysis, profile }: { analysis: Analysis; profile?: Profile }) {
+function MergeBanner({ analysis, level, profile }: { analysis: Analysis; level: number; profile?: Profile }) {
   const judge = analysis.verdicts.filter((v) => v.decision === "JUDGE").length;
   const trust = analysis.verdicts.length - judge;
   const kind = analysis.merge_recommendation === "JUDGE" ? "judge" : "trust";
@@ -203,15 +198,20 @@ function MergeBanner({ analysis, profile }: { analysis: Analysis; profile?: Prof
         <VerdictBadge decision={analysis.merge_recommendation} />
         <strong style={{ fontSize: 15 }}>
           {judge === 0
-            ? "Every artifact is backed by reproducible evidence."
+            ? level === 0
+              ? "No proven failure in any artifact."
+              : "Every artifact is backed by reproducible evidence."
             : `${judge} of ${analysis.verdicts.length} artifacts need your judgment; ${trust} can be trusted.`}
         </strong>
         <div className="spacer" />
         <VerdictStrip verdicts={verdicts} size={18} />
       </div>
       <div className="small soft" style={{ marginTop: 8 }}>
-        {profile?.label} profile: {profile?.description} AI checks can only flag; trust always rests on evidence Spectract reproduced
-        itself. You make the merge decision.
+        Strictness {level} ({profile?.name ?? levelName(level)}): {profile?.description ?? LEVEL_DESCRIPTION[level]} AI checks can only flag;{" "}
+        {level === 0
+          ? "at this level trust only means that no proven failure was found."
+          : "trust always rests on evidence Spectract reproduced itself."}{" "}
+        You make the merge decision.
       </div>
     </div>
   );
@@ -463,7 +463,7 @@ function Search({ id }: { id: string }) {
   );
 }
 
-function ReviewForm({ id, mode, profile, artifacts, verdicts }: { id: string; mode: Mode; profile: string; artifacts: string[]; verdicts: Verdict[] }) {
+function ReviewForm({ id, mode, level, artifacts, verdicts }: { id: string; mode: Mode; level: number; artifacts: string[]; verdicts: Verdict[] }) {
   const start = useRef(Date.now());
   const [now, setNow] = useState(Date.now());
   const account = useUser();
@@ -484,7 +484,7 @@ function ReviewForm({ id, mode, profile, artifacts, verdicts }: { id: string; mo
     const body = {
       reviewer,
       mode,
-      profile,
+      profile: level,
       merge_decision: merge,
       defects_found: defects,
       seconds: (Date.now() - start.current) / 1000,
@@ -659,4 +659,180 @@ function inline(text: string): (string | JSX.Element)[] {
   }
   if (last < text.length) out.push(text.slice(last));
   return out;
+}
+
+const DECIDED = ["specification", "plan", "tasks", "code", "tests", "test_results", "documentation"];
+const DEFECT_TYPES: Record<string, string> = {
+  none: "No defect",
+  business_rule: "Misread business rule",
+  ambiguous_spec: "Ambiguous specification",
+  weak_test: "Weak tests",
+  anti_pattern: "AI anti-pattern",
+  regression: "Broken earlier requirement",
+  code_bug: "Code bug",
+  doc_error: "Documentation error",
+  scope_creep: "Scope creep",
+  false_report: "False test report",
+  other: "Other",
+};
+
+/**
+ * The answer key the evaluation scores Spectract against. The user's LLM proposes it (every defect quoted from
+ * the artifacts); only a human-confirmed key counts, so AI never grades AI on its own.
+ */
+function AnswerKeyCard({ id, answerKey, analysed, onChange }: { id: string; answerKey: AnswerKey | null; analysed: boolean; onChange: () => void }) {
+  const [editing, setEditing] = useState(false);
+  const [defective, setDefective] = useState<string[]>(answerKey?.defective ?? []);
+  const [type, setType] = useState(answerKey?.defect_type ?? "none");
+  const [desc, setDesc] = useState(answerKey?.description ?? "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    setDefective(answerKey?.defective ?? []);
+    setType(answerKey?.defect_type ?? "none");
+    setDesc(answerKey?.description ?? "");
+  }, [answerKey]);
+
+  const run = async (fn: () => Promise<unknown>) => {
+    setBusy(true);
+    setError("");
+    try {
+      await fn();
+      setEditing(false);
+      onChange();
+    } catch (e) {
+      setError(String(e).replace(/^Error: \d+: /, ""));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const toggle = (a: string) => setDefective((d) => (d.includes(a) ? d.filter((x) => x !== a) : [...d, a]));
+  const confirm = () => run(() => api.confirmAnswerKey(id, { defective, defect_type: defective.length ? (type === "none" ? "other" : type) : "none", description: desc }));
+
+  if (answerKey?.status === "test_set")
+    return (
+      <section className="card answer-key">
+        <div className="row">
+          <h3>Answer key</h3>
+          <span className="chip">from the planted test set</span>
+        </div>
+        <AnswerSummary k={answerKey} />
+      </section>
+    );
+
+  const showForm = editing || answerKey?.status === "proposed";
+  return (
+    <section className="card answer-key stack-sm">
+      <div className="row">
+        <h3>Answer key</h3>
+        {answerKey?.status === "confirmed" && <span className="chip ok">confirmed{answerKey.confirmed_by ? ` by ${answerKey.confirmed_by}` : ""}</span>}
+        {answerKey?.status === "proposed" && <span className="chip warn">proposed by {answerKey.model ?? "your LLM"} · check and confirm</span>}
+        <span className="spacer" />
+        {!answerKey && !editing && (
+          <>
+            <button onClick={() => setEditing(true)} disabled={busy}>
+              Label manually
+            </button>
+            <button className="primary" disabled={busy || !analysed} onClick={() => run(() => api.proposeAnswerKey(id))} title={analysed ? "" : "Analyse this merge request first"}>
+              {busy ? "Asking your LLM…" : "Propose with LLM"}
+            </button>
+          </>
+        )}
+        {answerKey?.status === "confirmed" && !editing && (
+          <button onClick={() => setEditing(true)} disabled={busy}>
+            Edit
+          </button>
+        )}
+      </div>
+      {!answerKey && !editing && (
+        <p className="soft small">
+          Which artifacts of this pull request are really defective? Your LLM drafts the answer, quoting each defect; you confirm or correct it.
+          Confirmed pull requests count in the Evaluation and set the recommended strictness level and KPI targets.
+        </p>
+      )}
+      {answerKey?.status === "confirmed" && !editing && <AnswerSummary k={answerKey} />}
+      {showForm && (
+        <>
+          <div className="small muted">Defective artifacts (none checked = this pull request is correct)</div>
+          <div className="ak-artifacts">
+            {DECIDED.map((a) => (
+              <label key={a} className={`ak-artifact${defective.includes(a) ? " on" : ""}`}>
+                <input type="checkbox" checked={defective.includes(a)} onChange={() => toggle(a)} />
+                {ARTIFACT_LABEL[a]}
+              </label>
+            ))}
+          </div>
+          <div className="row">
+            <select value={defective.length ? type : "none"} onChange={(e) => setType(e.target.value)} disabled={!defective.length} aria-label="Defect type">
+              {Object.entries(DEFECT_TYPES)
+                .filter(([k]) => (defective.length ? k !== "none" : k === "none"))
+                .map(([k, label]) => (
+                  <option key={k} value={k}>
+                    {label}
+                  </option>
+                ))}
+            </select>
+            <input style={{ flex: 1, minWidth: 220 }} value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="What is wrong, in one sentence" />
+          </div>
+          {(answerKey?.evidence?.length ?? 0) > 0 && (
+            <div className="stack-sm">
+              <div className="small muted">Evidence quoted by the LLM</div>
+              {answerKey!.evidence!.map((e, i) => (
+                <div key={i} className="finding">
+                  <b>{ARTIFACT_LABEL[e.artifact] ?? e.artifact}</b> · <span className="soft">{e.reason}</span>
+                  <div className="quote">{e.quote}</div>
+                </div>
+              ))}
+              {(answerKey?.dropped_without_quote ?? 0) > 0 && (
+                <div className="muted small">{answerKey!.dropped_without_quote} proposed defect(s) dropped: their quote was not found in the pull request.</div>
+              )}
+            </div>
+          )}
+          <div className="row">
+            <button className="primary" onClick={confirm} disabled={busy}>
+              Confirm answer key
+            </button>
+            {answerKey?.status === "proposed" && (
+              <button onClick={() => run(() => api.proposeAnswerKey(id))} disabled={busy}>
+                Propose again
+              </button>
+            )}
+            {editing && (
+              <button onClick={() => setEditing(false)} disabled={busy}>
+                Cancel
+              </button>
+            )}
+            {answerKey && (
+              <button className="linklike small" onClick={() => run(() => api.clearAnswerKey(id))} disabled={busy}>
+                Discard
+              </button>
+            )}
+          </div>
+        </>
+      )}
+      {error && <span className="status-chip error">{error}</span>}
+    </section>
+  );
+}
+
+function AnswerSummary({ k }: { k: AnswerKey }) {
+  return (
+    <div className="stack-sm">
+      <div>
+        {k.defective.length === 0 ? (
+          <span className="badge trust">No defect</span>
+        ) : (
+          <span className="row" style={{ gap: 6 }}>
+            <span className="badge judge">{DEFECT_TYPES[k.defect_type] ?? k.defect_type}</span>
+            {k.defective.map((a) => (
+              <span key={a} className="kind">
+                {ARTIFACT_LABEL[a] ?? a}
+              </span>
+            ))}
+          </span>
+        )}
+      </div>
+      {k.description && <p className="soft small">{k.description}</p>}
+    </div>
+  );
 }

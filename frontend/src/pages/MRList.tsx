@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { api } from "../api";
+import React, { useEffect, useMemo, useState } from "react";
+import { api, type QueueState } from "../api";
 import type { MRSummary } from "../types";
 import { ARTIFACT_LABEL } from "../components/common";
 
@@ -12,18 +12,20 @@ const SHORT_LABEL: Record<string, string> = {
   test_results: "Results",
   documentation: "Docs",
 };
-import { C, ColumnChart, Skeleton, StackedBar, StatTile, VerdictStrip } from "../components/charts";
+import { C, Skeleton, VerdictStrip } from "../components/charts";
 import { useProject } from "../project";
 import { useUser } from "../auth";
+import ProjectPicker from "../components/ProjectPicker";
+import StrictnessSlider from "../components/StrictnessSlider";
+import { atLevel, useLevel } from "../levels";
 
-const PROFILES = ["strict", "balanced", "lean"] as const;
 const ARTIFACTS = ["specification", "plan", "tasks", "code", "tests", "test_results", "documentation"];
 type Filter = "all" | "judge" | "trusted" | "pending";
 
 type Counts = { judge: number; trust: number; verdicts: Record<string, string> };
 
-function countsFor(m: MRSummary, profile: string): Counts | null {
-  const c = (m.counts as unknown as Record<string, Counts>)[profile];
+function countsFor(m: MRSummary, level: number): Counts | null {
+  const c = atLevel(m.counts as unknown as Record<string, Counts>, level);
   return c && c.verdicts ? c : null;
 }
 
@@ -50,6 +52,7 @@ export function StatusChip({ status, error, duration }: { status: string; error?
         analysed{duration != null ? ` · ${formatDuration(duration)}` : ""}
       </span>
     );
+  if (status === "paused") return <span className="chip" title="Analysis is paused. Resume to continue.">paused</span>;
   if (status === "needs_llm")
     return (
       <span className="chip warn" title={error ?? ""}>
@@ -78,7 +81,7 @@ export default function MRList() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [path, setPath] = useState("");
-  const [profile, setProfile] = useState<(typeof PROFILES)[number]>("balanced");
+  const [level, setLevel] = useLevel();
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
 
@@ -138,7 +141,7 @@ export default function MRList() {
   };
 
   const stats = useMemo(() => {
-    const done = (mrs ?? []).map((m) => ({ m, c: countsFor(m, profile) })).filter((x) => x.c);
+    const done = (mrs ?? []).map((m) => ({ m, c: countsFor(m, level) })).filter((x) => x.c);
     const judge = done.reduce((a, x) => a + x.c!.judge, 0);
     const trust = done.reduce((a, x) => a + x.c!.trust, 0);
     const byArtifact = ARTIFACTS.map((a) => ({
@@ -150,54 +153,38 @@ export default function MRList() {
     }));
     const allTrusted = done.filter((x) => x.c!.judge === 0).length;
     return { analysed: done.length, judge, trust, byArtifact, allTrusted };
-  }, [mrs, profile]);
+  }, [mrs, level]);
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     return (mrs ?? []).filter((m) => {
       if (q && !`${m.title} ${m.id} ${m.repo ?? ""}`.toLowerCase().includes(q)) return false;
-      const c = countsFor(m, profile);
+      const c = countsFor(m, level);
       if (filter === "judge") return !!c && c.judge > 0;
       if (filter === "trusted") return !!c && c.judge === 0;
       if (filter === "pending") return m.status !== "done";
       return true;
     });
-  }, [mrs, query, filter, profile]);
-
-  const pending = mrs?.filter((m) => !["done", "needs_llm", "error"].includes(m.status)).length ?? 0;
+  }, [mrs, query, filter, level]);
 
   return (
     <main className="page stack">
       <div className="row" style={{ alignItems: "flex-end" }}>
         <div>
-          <h1>{isGitHub ? project!.name : "Merge requests"}</h1>
-          <p className="muted title-sub">
-            {isGitHub ? (
-              <>
-                Open pull requests, pulled automatically ·{" "}
-                {project!.last_synced ? `last checked ${new Date(project!.last_synced).toLocaleTimeString()}` : "not checked yet"} ·{" "}
-                <button className="linklike" onClick={checkNow}>
-                  check now
-                </button>
-              </>
-            ) : (
-              "Demo test set and bundles imported by hand. What a human must judge, per merge request and artifact."
-            )}
-          </p>
+          <ProjectPicker title />
+          {isGitHub && (
+            <p className="muted small title-sub">
+              {project!.last_synced ? `Checked ${new Date(project!.last_synced).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : "Not checked yet"} ·{" "}
+              <button className="linklike" onClick={checkNow}>
+                check now
+              </button>
+            </p>
+          )}
           {syncMsg && <div className="small soft">{syncMsg}</div>}
           {isGitHub && project!.last_error && <div className="small error">{project!.last_error}</div>}
         </div>
         <div className="spacer" />
-        <div className="stack-sm" style={{ textAlign: "right" }}>
-          <div className="small muted">Strictness profile</div>
-          <div className="segmented">
-            {PROFILES.map((p) => (
-              <button key={p} className={profile === p ? "on" : ""} onClick={() => setProfile(p)} style={{ textTransform: "capitalize" }}>
-                {p}
-              </button>
-            ))}
-          </div>
-        </div>
+        <StrictnessSlider value={level} onChange={setLevel} />
       </div>
 
       {error && <div className="error">{error}</div>}
@@ -247,51 +234,21 @@ export default function MRList() {
         </div>
       ) : (
         <>
-          <div className="kpis">
-            <StatTile label="Merge requests" value={mrs.length} sub={pending ? `${pending} still being analysed` : "all analysed"} />
-            <StatTile label="Artifacts to judge" value={stats.judge} sub={`of ${stats.judge + stats.trust} artifacts in ${stats.analysed} analysed MRs`} />
-            <StatTile
-              label="Review effort saved"
-              value={`${stats.judge + stats.trust ? Math.round((stats.trust / (stats.judge + stats.trust)) * 100) : 0}%`}
-              sub="artifacts trusted on reproducible evidence"
-            />
-            <StatTile label="Ready to merge" value={stats.allTrusted} sub="merge requests with nothing to judge" />
-          </div>
-
-          <div className="grid-2 equal">
-            <section className="card">
-              <div className="section-title">
-                <h2>Judge or trust</h2>
-                <p>all artifacts · {profile}</p>
-              </div>
-              <StackedBar
-                height={18}
-                segments={[
-                  { label: "Judge", value: stats.judge, color: C.judge },
-                  { label: "Trust", value: stats.trust, color: C.trust },
-                ]}
-              />
-              <div className="small muted" style={{ marginTop: 14 }}>
-                Switch the profile above to see how strictness moves work between the two.
-              </div>
-            </section>
-            <section className="card">
-              <div className="section-title">
-                <h2>Where judgment is needed</h2>
-                <p>merge requests in which each artifact goes to Judge</p>
-              </div>
-              <ColumnChart items={stats.byArtifact} max={Math.max(1, stats.analysed)} />
-            </section>
+          <div className="summary">
+            <Stat value={stats.judge} label="to judge" />
+            <Stat value={stats.allTrusted} label="ready to merge" />
+            <Stat value={`${stats.judge + stats.trust ? Math.round((stats.trust / (stats.judge + stats.trust)) * 100) : 0}%`} label="trusted" />
+            <Stat value={mrs.length} label="merge requests" />
           </div>
 
           <div className="row">
-            <input placeholder="Search title, id or repository" value={query} onChange={(e) => setQuery(e.target.value)} style={{ flex: 1, minWidth: 220 }} />
+            <input placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} style={{ flex: 1, minWidth: 200 }} />
             <div className="segmented">
               {(
                 [
                   ["all", "All"],
-                  ["judge", "Needs judgment"],
-                  ["trusted", "All trusted"],
+                  ["judge", "To judge"],
+                  ["trusted", "Ready"],
                   ["pending", "In progress"],
                 ] as [Filter, string][]
               ).map(([f, label]) => (
@@ -300,6 +257,7 @@ export default function MRList() {
                 </button>
               ))}
             </div>
+            <QueueControls project={project?.id} onChange={load} />
           </div>
 
           <div className="card flush table-wrap">
@@ -307,79 +265,64 @@ export default function MRList() {
               <thead>
                 <tr>
                   <th>Merge request</th>
-                  <th>Received</th>
-                  <th>Decision per artifact</th>
-                  <th>Judge / trust</th>
-                  <th title="Analysis is the same for every profile; this is where each profile sends the artifacts">Strictness</th>
+                  <th>Artifacts</th>
                   <th>Findings</th>
-                  <th>Status</th>
+                  <th>Received</th>
                 </tr>
               </thead>
               <tbody>
                 {visible.length === 0 && (
                   <tr>
-                    <td colSpan={7} className="muted">
+                    <td colSpan={4} className="muted">
                       Nothing matches this filter.
                     </td>
                   </tr>
                 )}
                 {visible.map((m) => {
-                  const c = countsFor(m, profile);
+                  const c = countsFor(m, level);
                   const sev = (m.counts as unknown as Record<string, Record<string, number>>)._findings ?? {};
+                  const total = (sev.high ?? 0) + (sev.medium ?? 0) + (sev.low ?? 0) + (sev.info ?? 0);
                   return (
                     <tr key={m.id} className="click" onClick={() => (window.location.hash = `#/mr/${encodeURIComponent(m.id)}`)}>
                       <td>
-                        <div style={{ fontWeight: 600 }}>{m.title}</div>
+                        <div className="mr-title">{m.title}</div>
                         <div className="muted small">
                           {m.source === "github" ? (
-                            <>
-                              {m.repo} · {m.pr_state === "closed" ? "closed" : "open"} ·{" "}
-                              <a href={m.pr_url ?? "#"} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
-                                GitHub
-                              </a>
-                            </>
+                            <a href={m.pr_url ?? "#"} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="muted">
+                              {m.repo}
+                              {m.pr_state === "closed" ? " · closed" : ""}
+                            </a>
                           ) : (
                             m.id
                           )}
                         </div>
                       </td>
-                      <td style={{ verticalAlign: "middle", whiteSpace: "nowrap" }} className="small soft">
-                        <div title="When Spectract received this merge request">{formatDate(m.created_at)}</div>
-                        {m.source === "github" && (
-                          <div className="muted" title="When the pull request was opened on GitHub">
-                            PR opened {m.pr_created_at ? formatDate(m.pr_created_at) : "—"}
-                          </div>
-                        )}
-                      </td>
-                      <td style={{ verticalAlign: "middle" }}>
-                        <VerdictStrip verdicts={c?.verdicts} />
-                      </td>
-                      <td style={{ verticalAlign: "middle" }}>
-                        {c ? (
-                          <span className="row" style={{ gap: 6 }}>
-                            <span className="badge judge">{c.judge}</span>
-                            <span className="badge trust">{c.trust}</span>
-                          </span>
-                        ) : (
-                          <span className="muted">—</span>
-                        )}
-                      </td>
-                      <td style={{ verticalAlign: "middle" }}>
-                        <ProfileOutcome m={m} current={profile} />
-                      </td>
-                      <td style={{ verticalAlign: "middle" }} className="small">
+                      <td className="mid">
                         {m.status === "done" ? (
-                          <span className="row" style={{ gap: 10 }}>
-                            <span className="sev high">{sev.high ?? 0} high</span>
-                            <span className="sev medium">{sev.medium ?? 0} med</span>
-                            <span className="sev low">{(sev.low ?? 0) + (sev.info ?? 0)} low</span>
+                          <span className="row" style={{ gap: 10, flexWrap: "nowrap" }}>
+                            <VerdictStrip verdicts={c?.verdicts} />
+                            <span className="small soft">{c && c.judge === 0 ? "ready" : c ? `${c.judge} to judge` : ""}</span>
                           </span>
                         ) : (
-                          <span className="muted">—</span>
+                          <StatusChip status={m.status} error={m.error} duration={m.duration} />
                         )}
                       </td>
-                      <td style={{ verticalAlign: "middle" }}>
-                        <StatusChip status={m.status} error={m.error} duration={m.duration} />
+                      <td className="mid small soft">
+                        {m.status !== "done" ? (
+                          ""
+                        ) : total === 0 ? (
+                          <span className="muted">none</span>
+                        ) : sev.high ? (
+                          <>
+                            <span className="sev-high">{sev.high} high</span>
+                            {total > sev.high ? ` · ${total - sev.high} other` : ""}
+                          </>
+                        ) : (
+                          `${total}`
+                        )}
+                      </td>
+                      <td className="mid small muted nowrap" title={m.source === "github" && m.pr_created_at ? `PR opened ${formatDate(m.pr_created_at)}` : undefined}>
+                        {formatDate(m.created_at)}
                       </td>
                     </tr>
                   );
@@ -410,25 +353,73 @@ export default function MRList() {
   );
 }
 
-/** For an analysed merge request: how many artifacts each strictness profile sends to Judge (current one highlighted). */
-function ProfileOutcome({ m, current }: { m: MRSummary; current: string }) {
-  const rows = PROFILES.map((p) => ({ p, c: countsFor(m, p) })).filter((x) => x.c);
-  if (!rows.length) return <span className="muted">—</span>;
+/** Queue controls next to the search: status only while something is waiting or running, plus Pause / Resume and Re-analyse all. */
+function QueueControls({ project, onChange }: { project?: string; onChange: () => void }) {
+  const [q, setQ] = useState<QueueState | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const refresh = () => api.queue(project).then(setQ).catch(() => undefined);
+  useEffect(() => {
+    refresh();
+    const t = setInterval(refresh, 4000);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [project]);
+
+  const act = async (fn: () => Promise<QueueState & { requeued?: number }>, done: (r: QueueState & { requeued?: number }) => string) => {
+    setBusy(true);
+    try {
+      const r = await fn();
+      setQ(r);
+      setMsg(done(r));
+      onChange();
+    } catch (e) {
+      setMsg(String(e).replace(/^Error: \d+: /, ""));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!q) return null;
+  const working = q.queued + q.analyzing;
   return (
-    <span className="profile-outcome">
-      {rows.map(({ p, c }) => {
-        const ready = c!.judge === 0;
-        return (
-          <span
-            key={p}
-            className={`po${p === current ? " current" : ""}${ready ? " ready" : ""}`}
-            title={`${p[0].toUpperCase() + p.slice(1)}: ${ready ? "nothing to judge, ready to merge" : `${c!.judge} artifact(s) to judge`}`}
-          >
-            <span className="po-name">{p[0].toUpperCase()}</span>
-            {ready ? "✓" : c!.judge}
-          </span>
-        );
-      })}
-    </span>
+    <>
+      {q.paused ? (
+        <span className="small soft">Paused · {q.parked + q.queued} waiting</span>
+      ) : working ? (
+        <span className="small soft">
+          <span className="dot live-dot" /> {q.analyzing} analysing · {q.queued} queued
+        </span>
+      ) : null}
+      {q.needs_llm > 0 && <a className="small" href="#/settings">{q.needs_llm} need an LLM key</a>}
+      {q.error > 0 && <span className="small error">{q.error} failed</span>}
+      {msg && <span className="small muted">{msg}</span>}
+      {q.paused ? (
+        <button className="primary" disabled={busy} onClick={() => act(() => api.resumeQueue(project), () => "")}>
+          Resume
+        </button>
+      ) : (
+        <button className="ghost" disabled={busy} onClick={() => act(() => api.pauseQueue(project), () => "")} title="Running analyses finish, nothing new starts">
+          Pause
+        </button>
+      )}
+      <button
+        className="ghost"
+        disabled={busy}
+        onClick={() => act(() => api.reanalyzeAll(project), (r) => `${r.requeued ?? 0} queued`)}
+        title="Analyse every merge request in this project again"
+      >
+        Re-analyse all
+      </button>
+    </>
+  );
+}
+
+function Stat({ value, label }: { value: React.ReactNode; label: string }) {
+  return (
+    <div className="stat">
+      <span className="stat-value">{value}</span>
+      <span className="stat-label">{label}</span>
+    </div>
   );
 }

@@ -1,30 +1,103 @@
-# Strictness profiles. Every profile shares the fixed rule: AI-based and heuristic checks can only send an
-# artifact to JUDGE; TRUST always requires reproducible evidence (re-run tests, mutation score, static analysis,
-# deterministic tracing) that Spectract produced itself.
-strict:
-  label: Strict
-  description: Fewer missed defects, more items to judge. Any finding forces a human review.
-  judge_severity: low          # findings at or above this severity force JUDGE
-  min_mutation_score: 0.90
-  min_changed_line_coverage: 1.0
-  require_regression: true     # tests of earlier requirements must exist and pass
-  require_llm_checks: true     # semantic checks must have run (otherwise JUDGE)
-  always_judge: [specification]  # human judgment stays indispensable for the spec's meaning
-balanced:
-  label: Balanced
-  description: Middle ground. Medium and high findings force a human review.
-  judge_severity: medium
-  min_mutation_score: 0.75
-  min_changed_line_coverage: 0.90
-  require_regression: true
-  require_llm_checks: false
-  always_judge: []
-lean:
-  label: Lean
-  description: Fewer false alarms, less review effort. Only high-severity findings force a human review.
-  judge_severity: high
-  min_mutation_score: 0.60
-  min_changed_line_coverage: 0.80
-  require_regression: false
-  require_llm_checks: false
-  always_judge: []
+# Strictness levels 0-100 in steps of 20. Every level shares the fixed rule: AI-based and heuristic checks can
+# only send an artifact to JUDGE; they never grant TRUST. From level 20 up, TRUST also requires reproducible
+# evidence (re-run tests, mutation score, static analysis, deterministic tracing) that Spectract produced itself.
+# Level 0 only judges on proven failures, so missing evidence alone does not send an artifact to JUDGE there.
+#
+# Every setting only gets stricter as the level rises, so raising the level can never turn JUDGE into TRUST.
+#
+#   judge_severity              heuristic and AI findings at or above this severity force JUDGE (null: ignored)
+#   judge_severity_reproducible findings of reproducible checks at or above this severity force JUDGE
+#   min_mutation_score          mutation score the tests need
+#   min_changed_line_coverage   share of changed lines the tests must cover
+#   missing_evidence            missing reproducible evidence forces JUDGE (false: only proven failures count)
+#   failing_evidence            proof: only failing tests and broken earlier requirements force JUDGE;
+#                               all: any failed reproducible check does
+#   require_regression          tests of earlier requirements must exist (failing ones always force JUDGE)
+#   distrust_code_if_tests_judged  untrustworthy tests cannot vouch for the code
+#   require_llm_checks          artifacts whose semantic (LLM) checks must have run before they can be trusted
+#   always_judge                artifacts that always go to a human
+levels:
+  0:
+    name: Proven failures only
+    description: Judge only on proven failures such as failing tests or broken earlier requirements; missing evidence is accepted.
+    judge_severity: null
+    judge_severity_reproducible: high
+    min_mutation_score: 0.0
+    min_changed_line_coverage: 0.0
+    missing_evidence: false
+    failing_evidence: proof
+    require_regression: false
+    distrust_code_if_tests_judged: false
+    require_llm_checks: []
+    always_judge: []
+  20:
+    name: Lean
+    description: Fewest false alarms. Trust needs reproducible evidence; only high-severity findings force a review.
+    judge_severity: high
+    judge_severity_reproducible: high
+    min_mutation_score: 0.60
+    min_changed_line_coverage: 0.80
+    missing_evidence: true
+    failing_evidence: all
+    require_regression: false
+    distrust_code_if_tests_judged: true
+    require_llm_checks: []
+    always_judge: []
+  40:
+    name: Moderate
+    description: Between Lean and Balanced. Medium findings of reproducible checks also force a review.
+    judge_severity: high
+    judge_severity_reproducible: medium
+    min_mutation_score: 0.70
+    min_changed_line_coverage: 0.85
+    missing_evidence: true
+    failing_evidence: all
+    require_regression: false
+    distrust_code_if_tests_judged: true
+    require_llm_checks: []
+    always_judge: []
+  60:
+    name: Balanced
+    description: Middle ground. Medium and high findings force a review; earlier requirements must be re-verified.
+    judge_severity: medium
+    judge_severity_reproducible: medium
+    min_mutation_score: 0.75
+    min_changed_line_coverage: 0.90
+    missing_evidence: true
+    failing_evidence: all
+    require_regression: true
+    distrust_code_if_tests_judged: true
+    require_llm_checks: []
+    always_judge: []
+  80:
+    name: Thorough
+    description: Between Balanced and Strict. Low findings of reproducible checks count; the spec needs AI checks.
+    judge_severity: medium
+    judge_severity_reproducible: low
+    min_mutation_score: 0.85
+    min_changed_line_coverage: 0.95
+    missing_evidence: true
+    failing_evidence: all
+    require_regression: true
+    distrust_code_if_tests_judged: true
+    require_llm_checks: [specification]
+    always_judge: []
+  100:
+    name: Strict
+    description: Fewest missed defects. Any finding forces a review, AI checks are required, the spec is always judged.
+    judge_severity: low
+    judge_severity_reproducible: low
+    min_mutation_score: 0.90
+    min_changed_line_coverage: 1.0
+    missing_evidence: true
+    failing_evidence: all
+    require_regression: true
+    distrust_code_if_tests_judged: true
+    require_llm_checks: [specification, code, tests, documentation]
+    always_judge: [specification]
+
+# The former named profiles, still accepted wherever a level is (CLI, API, stored reviews, old evaluation results).
+aliases:
+  lean: 20
+  balanced: 60
+  strict: 100

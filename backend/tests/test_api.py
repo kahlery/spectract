@@ -244,6 +244,8 @@ def test_openai_compatible_providers(monkeypatch):
     from spectract.workspace import LLM_PROVIDERS
 
     for provider, info in LLM_PROVIDERS.items():
+        if provider == "custom":
+            continue  # needs a base URL; covered in test_byom.py
         client = build_client(provider, "test-key", info["check_model"], info["link_model"])
         assert client.check_model == info["check_model"]
         if provider != "anthropic":
@@ -271,3 +273,138 @@ def test_pr_opened_date_is_parsed():
     t = _parse_time("2026-11-20T09:12:44Z")
     assert t is not None and t.year == 2026 and t.hour == 9 and t.utcoffset().total_seconds() == 0
     assert _parse_time(None) is None and _parse_time("not a date") is None
+
+
+def test_saving_a_key_requeues_shared_demo_and_queue_controls(monkeypatch):
+    from spectract import auth, jobs
+
+    queued = []
+    monkeypatch.setattr(jobs, "enqueue", lambda mr_id, user_id=None: queued.append((mr_id, user_id)))
+    auth._attempts.clear()
+    with TestClient(app) as a:
+        _signup(a, "queue-user@example.org")
+        uid = a.get("/api/auth/me").json()["id"]
+        with session() as db:
+            db.add(MergeRequestRow(id="demo-waiting-1", title="demo", bundle_path="/x", owner_id=None, status="needs_llm"))
+            db.add(MergeRequestRow(id=f"mine-waiting-{uid}", title="mine", bundle_path="/x", owner_id=uid, status="needs_llm"))
+            db.commit()
+        a.put("/api/settings/llm", json={"enabled": True, "provider": "openrouter", "api_key": "sk-or-v1-queue-test-1"})
+        ids = {m for m, _ in queued}
+        assert "demo-waiting-1" in ids and f"mine-waiting-{uid}" in ids  # the shared demo set too
+
+        with session() as db:
+            db.get(MergeRequestRow, "demo-waiting-1").status = "queued"
+            db.commit()
+        assert a.post("/api/queue/pause", json={}).json()["paused"] is True
+        with session() as db:
+            assert db.get(MergeRequestRow, "demo-waiting-1").status == "paused"
+        queued.clear()
+        state = a.post("/api/queue/resume", json={}).json()
+        assert state["paused"] is False and ("demo-waiting-1", uid) in queued
+
+        queued.clear()
+        r = a.post("/api/mrs/reanalyze", json={}).json()
+        assert r["requeued"] >= 1 and all(u == uid for _, u in queued)
+        with session() as db:
+            db.query(MergeRequestRow).filter(MergeRequestRow.id.in_(["demo-waiting-1", f"mine-waiting-{uid}"])).delete()
+            db.commit()
+
+
+def test_recommendation_from_planted_scores():
+    from spectract.recommend import recommend
+
+    def sc(missed, fa, defective=31, clean=165, k4=1.0):
+        return {"missed_defects": missed, "false_alarms": fa, "defective_artifacts": defective, "clean_artifacts": clean,
+                "miss_rate": missed / defective, "trust_rate": (missed + clean - fa) / (defective + clean),
+                "kpi4_detection_rate": k4}
+
+    scores = {"0": sc(18, 1), "20": sc(2, 4), "40": sc(2, 5), "60": sc(1, 8), "80": sc(0, 50), "100": sc(0, 82),
+              "trust_if_tests_pass": sc(31, 0, k4=0.0)}
+    r = recommend(scores, ["0", "20", "40", "60", "80", "100"])
+    assert r["profile"] == "60" and r["costs"] == {"0": 181, "20": 24, "40": 25, "60": 18, "80": 50, "100": 82}
+    t = {x["kpi"]: x for x in r["targets"]}
+    assert t["kpi1"]["suggested"].startswith("≤ 10 %") and t["kpi1"]["met"]
+    assert t["kpi2"]["suggested"] == "≥ 60 %" and t["kpi2"]["met"]
+    assert t["kpi4"]["suggested"] == "≥ 90 %"
+
+
+def test_old_evaluation_results_are_renamed_to_levels():
+    from spectract.evaluation import normalize_result
+
+    old = {"profiles": ["strict", "balanced", "lean"], "scores": {"strict": 1, "balanced": 2, "lean": 3, "trust_if_tests_pass": 4},
+           "rows": [{"methods": {"lean": {}, "trust_if_tests_pass": {}}}],
+           "kpis": {"kpi1_missed_defects_vs_tests_pass_baseline": {"strict": 0}, "kpi3_tradeoff_measured": {"lean": 0}}}
+    new = normalize_result(old)
+    assert new["profiles"] == ["100", "60", "20"] and new["scores"] == {"100": 1, "60": 2, "20": 3, "trust_if_tests_pass": 4}
+    assert set(new["rows"][0]["methods"]) == {"20", "trust_if_tests_pass"}
+    assert new["kpis"]["kpi1_missed_defects_vs_tests_pass_baseline"] == {"100": 0}
+
+
+def test_answer_key_propose_confirm_and_live_evaluation(monkeypatch, tmp_path):
+    from spectract import auth
+    from spectract.bundle import load_bundle
+    from spectract.config import settings as cfg
+    from spectract.labeling import propose_answer_key
+    from spectract.pipeline import analyze
+
+    demo = Path(__file__).resolve().parents[2] / "dataset" / "generated" / "T1-loyalty-discount__business_rule"
+
+    class FakeLLM:
+        name, check_model = "fake", "fake-model"
+
+        def structured(self, system, user, schema, model=None, purpose=""):
+            return {"defect_type": "business_rule", "description": "Silver discount misread.",
+                    "defects": [{"artifact": "code", "quote": "def loyalty_discount", "reason": "wrong rate"},
+                                {"artifact": "tests", "quote": "this text is not in the merge request", "reason": "x"}]}
+
+    key = propose_answer_key(load_bundle(demo), FakeLLM())
+    assert key["defective"] == ["code"] and key["dropped_without_quote"] == 1  # unquotable defect dropped
+
+    import shutil
+    bundle = cfg.data_dir / "bundles" / "answer-key-test"
+    if bundle.exists():
+        shutil.rmtree(bundle)
+    shutil.copytree(demo, bundle)
+    auth._attempts.clear()
+    with TestClient(app) as a:
+        _signup(a, "labeller@example.org")
+        uid = a.get("/api/auth/me").json()["id"]
+        report = analyze(bundle, llm=None, use_cache=False)
+        with session() as db:
+            db.add(MergeRequestRow(id=f"gh-label-{uid}", title="label me", bundle_path=str(bundle), owner_id=uid,
+                                   source="github", status="done", report_json=report.model_dump_json()))
+            db.commit()
+        from spectract.llm import base as llm_base
+        monkeypatch.setattr(llm_base, "get_llm_for_user", lambda user_id: FakeLLM())
+        proposed = a.post(f"/api/mrs/gh-label-{uid}/answer-key/propose").json()
+        assert proposed["status"] == "proposed" and proposed["defective"] == ["code"]
+        assert a.get("/api/eval/live").json()["bundles"] == 0  # a proposal alone does not count
+
+        confirmed = a.put(f"/api/mrs/gh-label-{uid}/answer-key",
+                          json={"defective": ["code", "tests"], "defect_type": "business_rule", "description": "ok"}).json()
+        assert confirmed["status"] == "confirmed" and confirmed["defective"] == ["code", "tests"]
+        live = a.get("/api/eval/live").json()
+        assert live["bundles"] == 1 and live["recommendation"]["profile"] in ("0", "20", "40", "60", "80", "100")
+        assert set(live["scores"]) >= {"0", "20", "40", "60", "80", "100"}
+        assert a.get(f"/api/mrs/T1-loyalty-discount__business_rule").json().get("answer_key", {}).get("status") in (None, "test_set")
+        # strictness levels: ?level=, the older ?profile= with names, and bad values
+        for query, level in (("level=40", 40), ("profile=strict", 100), ("profile=lean", 20), ("", 60)):
+            got = a.get(f"/api/mrs/gh-label-{uid}?{query}").json()["analysis"]
+            assert got["level"] == level and got["profile"] == str(level)
+        assert a.get(f"/api/mrs/gh-label-{uid}?level=50").status_code == 400
+        assert list(a.get("/api/profiles").json()) == ["0", "20", "40", "60", "80", "100"]
+        listed = next(m for m in a.get("/api/mrs").json() if m["id"] == f"gh-label-{uid}")
+        assert {"0", "20", "40", "60", "80", "100"} <= set(listed["counts"])
+        # the MR list's per-level verdict strip (counts["60"]) must agree with the detail page at ?level=60
+        for level in ("0", "20", "40", "60", "80", "100"):
+            detail = a.get(f"/api/mrs/gh-label-{uid}?level={level}").json()["analysis"]["verdicts"]
+            row = listed["counts"][level]
+            assert row["verdicts"] == {v["artifact"]: v["decision"] for v in detail}
+            assert row["judge"] + row["trust"] == len(detail) == 7
+        review = {"mode": "with_spectract", "profile": "balanced", "merge_decision": "approve", "decisions": {}, "seconds": 1}
+        assert a.post(f"/api/mrs/gh-label-{uid}/reviews", json=review).status_code == 200
+        assert a.post(f"/api/mrs/gh-label-{uid}/reviews", json={**review, "profile": 80}).status_code == 200
+        assert [r["level"] for r in a.get(f"/api/mrs/gh-label-{uid}/reviews").json()][-2:] == [60, 80]
+        with session() as db:
+            db.query(MergeRequestRow).filter(MergeRequestRow.id == f"gh-label-{uid}").delete()
+            db.commit()

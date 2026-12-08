@@ -9,7 +9,7 @@ import time
 from datetime import datetime, timezone
 
 from .config import settings
-from .db import MergeRequestRow, RepoRow, session, store_embeddings
+from .db import LLMQualificationRow, MergeRequestRow, RepoRow, session, store_embeddings
 
 log = logging.getLogger("spectract.jobs")
 _queue: "queue.Queue[tuple[str, int | None]]" = queue.Queue()
@@ -34,25 +34,40 @@ def enqueue(mr_id: str, user_id: int | None = None) -> None:
 
 
 def run_analysis(mr_id: str, user_id: int | None = None) -> None:
+    import json
+
     from .bundle import load_bundle
     from .linking import all_units, embedder
-    from .llm.base import get_llm_for_user
+    from .llm.base import get_llm_for_project
     from .pipeline import analyze
+    from .workspace import project_key_for_mr, queue_paused
 
     with session() as db:
         row = db.get(MergeRequestRow, mr_id)
         if row is None:
             return
+        llm_user = user_id if user_id is not None else row.owner_id
+        if queue_paused(llm_user):
+            # the user paused analysis: park it; Resume puts it back in the queue
+            row.status, row.error = "paused", None
+            db.commit()
+            return
         row.status, row.error = "analyzing", None
         db.commit()
         path = row.bundle_path
-        llm_user = user_id if user_id is not None else row.owner_id
-    llm = get_llm_for_user(llm_user)
+        project_key = project_key_for_mr(row)
+    try:
+        # the project's own LLM configuration if a member set one, else the user's
+        llm, source = get_llm_for_project(project_key, llm_user)
+    except Exception as exc:
+        llm, source = None, {"scope": "error", "error": str(exc)[:300]}
     if llm is None:
-        # Spectract is an LLM product: without the user's own key there is no analysis.
+        # Spectract is an LLM product: without a configured model there is no analysis.
         with session() as db:
             row = db.get(MergeRequestRow, mr_id)
-            row.status, row.error = "needs_llm", "Add your OpenRouter or Claude API key in Settings to analyse this merge request."
+            row.status = "needs_llm"
+            row.error = (f"The configured LLM cannot be used: {source['error']}" if source.get("error") else
+                         "Add your LLM API key in Settings (or a project LLM) to analyse this merge request.")
             db.commit()
         return
     try:
@@ -64,9 +79,10 @@ def run_analysis(mr_id: str, user_id: int | None = None) -> None:
             store_embeddings(db, mr_id, units, [emb.embed(u.text) for u in units])
             row = db.get(MergeRequestRow, mr_id)
             row.report_json = report.model_dump_json()
+            row.llm_source = json.dumps(source)
             row.status, row.analyzed_at = "done", datetime.now(timezone.utc)
             db.commit()
-    except Exception as exc:  # noqa: BLE001 - surfaced in the UI
+    except Exception as exc:
         log.exception("analysis of %s failed", mr_id)
         with session() as db:
             row = db.get(MergeRequestRow, mr_id)
@@ -96,7 +112,7 @@ def _poller() -> None:
         for repo_id in repo_ids:
             try:
                 sync_repo(repo_id, enqueue)
-            except Exception:  # noqa: BLE001 - recorded on the repo row
+            except Exception:
                 log.warning("GitHub sync of repo %s failed", repo_id, exc_info=True)
 
 
@@ -107,8 +123,11 @@ def start_background() -> None:
     _started = True
     for _ in range(ANALYSIS_WORKERS):
         threading.Thread(target=_worker, daemon=True, name="spectract-analysis").start()
-    # Re-queue work interrupted by a restart.
+    # Re-queue work interrupted by a restart; qualification runs cannot be resumed.
     with session() as db:
+        for q in db.query(LLMQualificationRow).filter(LLMQualificationRow.status == "running"):
+            q.status, q.error = "error", "interrupted by a server restart"
+        db.commit()
         stale = [(r.id, r.owner_id) for r in db.query(MergeRequestRow).filter(
             MergeRequestRow.status.in_(("queued", "analyzing", "imported")), MergeRequestRow.owner_id.isnot(None))]
     for mr_id, owner in stale:

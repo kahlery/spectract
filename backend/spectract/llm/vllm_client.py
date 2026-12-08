@@ -12,7 +12,7 @@ import time
 from typing import Any
 
 from ..config import settings
-from .base import LLMClient, TokenUsage, ToolCall, ToolStepResult
+from .base import InvalidOutput, LLMClient, TokenUsage, ToolCall, ToolStepResult, note_usage
 from .openrouter_client import _extract_json
 
 
@@ -75,10 +75,12 @@ class VLLMClient(LLMClient):
                 extra_body={"guided_json": schema},
             )
         usage = _usage_from_completion(resp)
+        if getattr(resp, "usage", None) is not None:
+            note_usage({"prompt_tokens": usage.input_tokens, "completion_tokens": usage.output_tokens})
         content = resp.choices[0].message.content or ""
         parsed = _extract_json(content)
         if parsed is None:
-            raise RuntimeError(f"vllm returned non-JSON output ({model}): {content[:200]!r}")
+            raise InvalidOutput(f"vllm returned non-JSON output ({model}): {content[:200]!r}", content[:2000])
         return parsed, usage
 
     def tool_step(

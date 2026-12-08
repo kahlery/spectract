@@ -18,7 +18,10 @@ def parse(text: str) -> ast.Module | None:
 def numeric_value(node: ast.AST) -> float | None:
     """Numbers written as literals, Decimal("1.50") or float("1.5")."""
     if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)) and not isinstance(node.value, bool):
-        return float(node.value)
+        try:
+            return float(node.value)
+        except OverflowError:  # integer literals beyond float range (e.g. in SymPy) are no business constants
+            return None
     if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
         inner = numeric_value(node.operand)
         return -inner if inner is not None else None
@@ -27,7 +30,7 @@ def numeric_value(node: ast.AST) -> float | None:
         if name in ("Decimal", "float", "int"):
             try:
                 return float(str(node.args[0].value))
-            except ValueError:
+            except (ValueError, OverflowError):
                 return None
     return None
 

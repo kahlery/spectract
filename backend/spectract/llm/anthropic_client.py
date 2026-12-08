@@ -7,7 +7,7 @@ import json
 import anthropic
 
 from ..config import settings
-from .base import LLMClient, TokenUsage, estimate_cost
+from .base import LLMClient, TokenUsage, estimate_cost, note_usage
 
 # Server-side fallback on refusals is supported for the Opus/Sonnet/Fable lines, not for Haiku.
 _FALLBACK_MODELS = ("claude-opus", "claude-sonnet", "claude-fable")
@@ -54,6 +54,9 @@ class AnthropicClient(LLMClient):
         inp = int(getattr(u, "input_tokens", 0) or 0) if u else 0
         out = int(getattr(u, "output_tokens", 0) or 0) if u else 0
         cached = int(getattr(u, "cache_read_input_tokens", 0) or 0) if u else 0
+        if u is not None:
+            note_usage({"prompt_tokens": getattr(u, "input_tokens", None),
+                        "completion_tokens": getattr(u, "output_tokens", None)})
         usage = TokenUsage(
             input_tokens=inp, output_tokens=out, cached_tokens=cached,
             estimated_cost_usd=estimate_cost(model, inp, out, cached, provider="anthropic"),

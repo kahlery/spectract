@@ -41,11 +41,16 @@ def run_business_checks(ctx: CheckContext) -> None:
             ctx.flag("ac_tested", A.TESTS, Q.BUSINESS_FIT, K.REPRODUCIBLE, "high",
                      f"No test can be traced to {ac.id}.", quote=ac.text,
                      location=f"spec.md:{find_line(b.texts['spec'], ac.id)}", requirement_ids=[ac.id])
-    ctx.record("ac_tested", A.TESTS, Q.BUSINESS_FIT, K.REPRODUCIBLE, not untested and bool(acs),
-               f"{len(acs) - len(untested)}/{len(acs)} acceptance criteria are covered by a traced test.",
-               traced=len(acs) - len(untested), total=len(acs))
-    if not acs:
-        ctx.skip(A.TESTS, "ac_tested", "The specification defines no acceptance criteria.")
+    if not acs and not b.texts.get("spec", "").strip():
+        # No specification at all (e.g. a SWE-bench issue): there is nothing to trace, which is not a gap in the tests.
+        ctx.skip(A.TESTS, "ac_tested", "Not applicable: the merge request has no specification, so there are no "
+                                       "acceptance criteria to trace to tests.")
+    else:
+        ctx.record("ac_tested", A.TESTS, Q.BUSINESS_FIT, K.REPRODUCIBLE, not untested and bool(acs),
+                   f"{len(acs) - len(untested)}/{len(acs)} acceptance criteria are covered by a traced test.",
+                   traced=len(acs) - len(untested), total=len(acs))
+        if not acs:
+            ctx.skip(A.TESTS, "ac_tested", "The specification defines no acceptance criteria.")
 
     # ---- every acceptance criterion is implemented ---------------------------
     unimplemented = []

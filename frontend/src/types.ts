@@ -119,6 +119,7 @@ export interface Analysis {
   mr_id: string;
   title: string;
   profile: string;
+  level?: number;
   verdicts: Verdict[];
   merge_recommendation: Decision;
   summary_markdown: string;
@@ -166,20 +167,103 @@ export interface MRDetail extends PRSource {
   status: string;
   error: string | null;
   analysis: Analysis | null;
+  answer_key?: AnswerKey | null;
+}
+
+export interface Qualification {
+  id: number;
+  status: "running" | "done" | "error";
+  progress: { done?: number; total?: number; current?: string };
+  error: string | null;
+  model: string | null;
+  created_at: string | null;
+  finished_at: string | null;
+  stale: boolean;
+  result: QualificationResult | null;
+}
+
+export type LevelStatus = "recommended" | "noisy" | "not_recommended";
+
+export interface QualificationResult {
+  generated_at: string;
+  provider: string;
+  check_model: string;
+  link_model: string;
+  bundles: string[];
+  metrics: {
+    calls: number;
+    first_try_compliance: number | null;
+    compliance_after_repair: number | null;
+    repaired_calls: number;
+    invalid_after_repair: number;
+    request_errors: number;
+    quotes_kept: number;
+    quotes_dropped: number;
+    quote_validity: number | null;
+    llm_checks_ran: number;
+    llm_checks_total: number;
+    defective_artifacts: number;
+    caught: number;
+    catch_rate: number | null;
+    clean_artifacts: number;
+    false_alarms: number;
+    false_alarm_rate: number | null;
+    latency: { mean: number | null; median: number | null; p95: number | null; max: number | null };
+    tokens: { prompt: number; completion: number; calls_reporting: number } | null;
+  };
+  recommendation: { max_level: number; summary: string; levels: Record<string, { status: LevelStatus; reasons: string[] }> };
+  sample_errors: string[];
+}
+
+/** One LLM configuration (a user's own, or a project's), as the server shows it: secrets only as hints. */
+export interface LLMConfig {
+  configured: boolean;
+  enabled: boolean;
+  provider: string;
+  check_model: string;
+  link_model: string;
+  base_url: string | null;
+  json_mode: string | null;
+  has_key: boolean;
+  key_hint: string | null;
+  header_names: string[];
+  header_hints: Record<string, string | null>;
+  ready: boolean;
+  config_key: string;
+  fingerprint: string;
+  qualification: Qualification | null;
+  set_by?: string | null;
+  updated_at?: number | null;
+}
+
+export interface ProviderInfo {
+  label: string;
+  check_model: string;
+  link_model: string;
+  key_prefix?: string;
+  help?: string;
+  custom?: boolean;
 }
 
 export interface Settings {
-  llm: {
-    configured: boolean;
-    enabled: boolean;
-    provider: string;
-    check_model: string;
-    link_model: string;
-    has_key: boolean;
-    key_hint: string | null;
-    providers: Record<string, { label: string; check_model: string; link_model: string; key_prefix?: string; help?: string }>;
-  };
+  llm: LLMConfig & { providers: Record<string, ProviderInfo>; json_modes: Record<string, string> };
   github: { has_token: boolean; token_hint: string | null };
+}
+
+export interface LLMSource {
+  scope: "project" | "user" | "none" | "error";
+  project?: string | null;
+  provider?: string;
+  check_model?: string;
+  label?: string;
+  error?: string;
+}
+
+export interface ProjectLLM {
+  project: string;
+  can_manage: boolean;
+  config: LLMConfig | null;
+  effective: LLMSource;
 }
 
 export interface Repo {
@@ -200,14 +284,21 @@ export interface Artifacts {
   regression_tests: string[];
 }
 
+/** One strictness level (0, 20, ..., 100) as /api/profiles returns it, keyed by its string value. */
 export interface Profile {
+  level: number;
+  name: string;
   label: string;
   description: string;
-  judge_severity: string;
+  judge_severity: string | null;
+  judge_severity_reproducible: string | null;
   min_mutation_score: number;
   min_changed_line_coverage: number;
+  missing_evidence: boolean;
+  failing_evidence: "proof" | "all";
   require_regression: boolean;
-  require_llm_checks: boolean;
+  distrust_code_if_tests_judged: boolean;
+  require_llm_checks: string[];
   always_judge: string[];
 }
 
@@ -229,7 +320,50 @@ export interface Score {
   kpi4_detection_rate: number | null;
 }
 
+export interface KpiTarget {
+  kpi: string;
+  label: string;
+  profile: string | null;
+  kickoff: string;
+  suggested: string;
+  value: string;
+  met: boolean | null;
+  why: string;
+}
+
+export interface Recommendation {
+  profile: string | null;
+  reason: string;
+  miss_cost?: number;
+  costs: Record<string, number>;
+  targets: KpiTarget[];
+}
+
+export interface AnswerKey {
+  defective: string[];
+  defect_type: string;
+  description: string;
+  status: "proposed" | "confirmed" | "test_set";
+  editable: boolean;
+  evidence?: { artifact: string; quote: string; reason: string }[];
+  dropped_without_quote?: number;
+  model?: string | null;
+  confirmed_by?: string;
+}
+
+export interface LiveEval {
+  bundles: number;
+  defective_merge_requests: number;
+  profiles: string[];
+  scores: Record<string, Score>;
+  rows: { bundle: string; title: string; defect_type: string; defective: string[]; description: string; methods: Record<string, Record<string, Decision>> }[];
+  recommendation: Recommendation;
+  proposed_waiting: number;
+  unlabelled: number;
+}
+
 export interface EvalResult {
+  recommendation?: Recommendation;
   generated_at: string;
   bundles: number;
   llm: string;

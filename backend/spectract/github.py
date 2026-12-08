@@ -234,6 +234,7 @@ def sync_repo(repo_id: int, enqueue) -> dict:
                 row.bundle_path, row.source, row.repo, row.owner_id = str(path), "github", full_name, owner_id
                 row.pr_number, row.pr_url, row.head_sha, row.pr_state = pr["number"], pr.get("html_url"), pr["head"]["sha"], "open"
                 row.status, row.report_json, row.error = "queued", None, None
+                row.truth_json, row.truth_status = None, None  # new commits: the old answer key no longer applies
                 db.commit()
             enqueue(mr_id, owner_id)
         opened = {bundle_id(full_name, pr["number"], owner_id): _parse_time(pr.get("created_at")) for pr in pulls}

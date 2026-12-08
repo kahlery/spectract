@@ -13,7 +13,7 @@ import time
 from typing import Any
 
 from ..config import settings
-from .base import LLMClient, TokenUsage, ToolCall, ToolStepResult, estimate_cost
+from .base import InvalidOutput, LLMClient, TokenUsage, ToolCall, ToolStepResult, estimate_cost, note_usage
 from .openrouter_client import ENDPOINTS, _extract_json
 
 
@@ -111,10 +111,12 @@ class OpenAIClient(LLMClient):
                 raise
 
         usage = _usage_from_response(resp, model)
+        if getattr(resp, "usage", None) is not None:
+            note_usage({"prompt_tokens": usage.input_tokens, "completion_tokens": usage.output_tokens})
         raw = _output_text(resp)
         parsed = _extract_json(raw)
         if parsed is None:
-            raise RuntimeError(f"openai returned non-JSON output ({model}): {raw[:200]!r}")
+            raise InvalidOutput(f"openai returned non-JSON output ({model}): {raw[:200]!r}", raw[:2000])
         return parsed, usage
 
     def tool_step(

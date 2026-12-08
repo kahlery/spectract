@@ -61,6 +61,12 @@ class Settings:
     probe_max_wall_seconds: int = field(default_factory=lambda: int(_env("SPECTRACT_PROBE_MAX_WALL_SECONDS", "90")))
     probe_timeout: int = field(default_factory=lambda: int(_env("SPECTRACT_PROBE_TIMEOUT", "15")))
     sandbox_mode: str = field(default_factory=lambda: _env("SPECTRACT_SANDBOX_MODE", "subprocess"))
+    # Custom OpenAI-compatible server for the CLI / evaluation (provider "custom"); the web app uses Settings.
+    custom_llm_url: str = field(default_factory=lambda: _env("SPECTRACT_CUSTOM_LLM_URL", ""))
+    custom_llm_key: str = field(default_factory=lambda: _env("SPECTRACT_CUSTOM_LLM_KEY", ""))
+    custom_llm_model: str = field(default_factory=lambda: _env("SPECTRACT_CUSTOM_LLM_MODEL", ""))
+    custom_llm_link_model: str = field(default_factory=lambda: _env("SPECTRACT_CUSTOM_LLM_LINK_MODEL", ""))
+    custom_llm_json_mode: str = field(default_factory=lambda: _env("SPECTRACT_CUSTOM_LLM_JSON_MODE", "json_object"))
     embeddings: str = field(default_factory=lambda: _env("SPECTRACT_EMBEDDINGS", "hashing"))
     mutation_max: int = field(default_factory=lambda: int(_env("SPECTRACT_MUTATION_MAX", "60")))
     workers: int = field(default_factory=lambda: int(_env("SPECTRACT_WORKERS", "4")))
