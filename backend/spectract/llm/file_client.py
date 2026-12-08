@@ -40,10 +40,18 @@ class FileLLMClient(LLMClient):
         self.check_model = self.link_model = model or MODEL_NAME
         self._purpose = threading.local()
 
-    def structured(self, system: str, user: str, schema: dict, model: str | None = None, purpose: str = "") -> dict:
+    def structured(
+        self,
+        system: str,
+        user: str,
+        schema: dict,
+        model: str | None = None,
+        purpose: str = "",
+        reasoning_effort: str | None = None,
+    ) -> dict:
         self._purpose.value = purpose  # checks run in a thread pool: the purpose is per thread
         try:
-            return super().structured(system, user, schema, model, purpose)
+            return super().structured(system, user, schema, model, purpose, reasoning_effort=reasoning_effort)
         finally:
             self._purpose.value = ""
 

@@ -16,6 +16,10 @@ dependencies = [
   "mypy>=1.11",
   "httpx>=0.27",
   "anthropic>=0.70",
+  "openai>=1.70",
+  "pytest-timeout>=2.3",
+  "pytest-socket>=0.7",
+  "hypothesis>=6.100",
   "langgraph>=0.2",
   "cryptography>=43",
 ]

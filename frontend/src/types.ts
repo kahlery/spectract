@@ -12,6 +12,63 @@ export interface Finding {
   quote: string | null;
   location: string | null;
   requirement_ids: string[];
+  evidence_type?: "quote" | "probe" | "static" | "execution" | null;
+  probe_code?: string | null;
+  probe_output?: string | null;
+}
+
+export interface ChangedSymbol {
+  path: string;
+  symbol: string;
+  kind: "function" | "method" | "class" | "constant" | "module" | "deleted_symbol" | "config";
+  added_lines: number[];
+  removed_lines: number[];
+  declared: boolean;
+  declared_via: string[];
+}
+
+export interface ImpactedTest {
+  nodeid: string;
+  file: string;
+  name: string;
+  source: "repo" | "regression";
+  detection: "dynamic" | "static" | "both";
+  phases: string[];
+  is_new_or_modified: boolean;
+  requirement_ids: string[];
+  covered_symbols: string[];
+}
+
+export interface UndeclaredImpact {
+  path: string;
+  symbol: string;
+  reason: string;
+  evidence_kind: Kind;
+  impacted_tests: string[];
+  impacted_requirements: string[];
+  downstream_modules: string[];
+}
+
+export interface ImpactRadius {
+  mode: "hybrid" | "static";
+  changed_symbols: ChangedSymbol[];
+  impacted_tests: ImpactedTest[];
+  recommended_tests: string[];
+  downstream_modules: string[];
+  impacted_earlier_requirements: string[];
+  declared_earlier_requirements: string[];
+  undeclared_impacts: UndeclaredImpact[];
+  blind_spots: string[];
+}
+
+export interface LLMUsage {
+  input_tokens: number;
+  output_tokens: number;
+  cached_tokens: number;
+  reasoning_tokens: number;
+  total_tokens: number;
+  estimated_cost_usd: number;
+  calls: number;
 }
 
 export interface Evidence {
@@ -77,6 +134,8 @@ export interface Analysis {
     llm_checks_ran: boolean;
     code_executed?: boolean;
     timings: Record<string, number>;
+    impact?: ImpactRadius | null;
+    llm_usage?: LLMUsage | null;
   };
 }
 

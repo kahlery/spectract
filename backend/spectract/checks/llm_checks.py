@@ -159,7 +159,7 @@ def run_llm_checks(ctx: CheckContext) -> bool:
                 continue
             kept += 1
             ctx.flag(name, artifact, question, K.LLM, f.get("severity", "medium"), f.get("message", ""),
-                     quote=f.get("quote"), requirement_ids=f.get("requirement_ids") or [])
+                     quote=f.get("quote"), requirement_ids=f.get("requirement_ids") or [], evidence_type="quote")
         ctx.record(name, A.MERGE_REQUEST, Q.BUSINESS_FIT, K.LLM, kept == 0,
                    f"{name}: {kept} finding(s) kept, {dropped} discarded (no verifiable quote).",
                    kept=kept, dropped=dropped, model=llm.check_model)

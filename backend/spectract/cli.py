@@ -149,7 +149,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("bundle")
     p.add_argument("--level", "--profile", dest="level", default="60", type=_level,
                    help="strictness 0, 20, 40, 60, 80 or 100 (default 60); lean, balanced, strict mean 20, 60, 100")
-    p.add_argument("--llm", default=None, help="none | anthropic | ollama | file | auto (default: env SPECTRACT_LLM_PROVIDER)")
+    p.add_argument("--llm", default=None,
+                   help="none | openai | vllm | custom | openrouter | anthropic | ollama | file | auto (default: env SPECTRACT_LLM_PROVIDER)")
     p.add_argument("--json", action="store_true")
     p.add_argument("--no-cache", action="store_true")
     p.add_argument("--fail-on-judge", action="store_true", help="exit code 2 if any artifact must be judged (CI)")

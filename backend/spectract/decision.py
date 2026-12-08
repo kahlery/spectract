@@ -169,6 +169,9 @@ def decide(report: CheckReport, level: int | str = DEFAULT_LEVEL) -> Analysis:
                 (basis if e.passed else reasons).append(e.summary)
             elif rules["require_regression"]:
                 reasons.append("Earlier requirements were not re-verified (no regression tests registered).")
+            imp = _evidence(report, "impact_radius", A.CODE)
+            if imp is not None and imp.kind == EvidenceKind.REPRODUCIBLE and imp.passed:
+                basis.append(imp.summary)
 
         if (rules["distrust_code_if_tests_judged"] and artifact == A.CODE
                 and verdicts.get(A.TESTS) and verdicts[A.TESTS].decision == "JUDGE"):

@@ -21,7 +21,7 @@ from urllib.parse import urlsplit, urlunsplit
 import httpx
 
 from ..config import settings
-from .base import InvalidOutput, LLMClient, note_usage
+from .base import InvalidOutput, LLMClient, TokenUsage, estimate_cost, note_usage
 
 API_URL = "https://openrouter.ai/api/v1/chat/completions"
 
@@ -144,6 +144,12 @@ class OpenAICompatibleClient(LLMClient):
         return None
 
     def _complete_json(self, system: str, user: str, schema: dict, model: str) -> dict:
+        parsed, _ = self._complete_json_with_usage(system, user, schema, model)
+        return parsed
+
+    def _complete_json_with_usage(
+        self, system: str, user: str, schema: dict, model: str, purpose: str = "", reasoning_effort: str | None = None
+    ) -> tuple[dict, TokenUsage]:
         # The schema is always in the prompt too: servers differ in how much of response_format they honour.
         system = (system + "\n\nAnswer with one JSON object only, no prose and no code fences. It must follow this "
                   "JSON schema:\n" + json.dumps(schema))
@@ -190,7 +196,14 @@ class OpenAICompatibleClient(LLMClient):
             parsed = _extract_json(content)
             if parsed is None:
                 raise InvalidOutput(f"no JSON object in the reply: {content[:200]!r}", content[:2000])
-            return parsed  # the schema is checked by LLMClient.structured, which repairs once if needed
+            raw_u = data.get("usage") or {}
+            inp = int(raw_u.get("prompt_tokens") or 0)
+            out = int(raw_u.get("completion_tokens") or 0)
+            usage = TokenUsage(
+                input_tokens=inp, output_tokens=out,
+                estimated_cost_usd=estimate_cost(model, inp, out, provider=self.name),
+            )
+            return parsed, usage  # the schema is checked by LLMClient.structured, which repairs once if needed
         raise RuntimeError(f"{self.name} request failed after retries ({model}): {last_error}")
 
 

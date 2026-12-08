@@ -31,12 +31,16 @@ class CheckContext:
         quote: str | None = None,
         location: str | None = None,
         requirement_ids: list[str] | None = None,
+        evidence_type: str | None = None,
+        probe_code: str | None = None,
+        probe_output: str | None = None,
     ) -> None:
         self.findings.append(
             Finding(
                 check=check, artifact=artifact, question=question, kind=kind, severity=severity,  # type: ignore[arg-type]
                 message=message, quote=(quote.strip()[:400] if quote else None), location=location,
-                requirement_ids=requirement_ids or [],
+                requirement_ids=requirement_ids or [], evidence_type=evidence_type,  # type: ignore[arg-type]
+                probe_code=probe_code, probe_output=(probe_output[:2000] if probe_output else None),
             )
         )
 

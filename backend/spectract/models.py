@@ -55,6 +55,9 @@ class Finding(BaseModel):
     quote: str | None = None
     location: str | None = None
     requirement_ids: list[str] = Field(default_factory=list)
+    evidence_type: Literal["quote", "probe", "static", "execution"] | None = None
+    probe_code: str | None = None
+    probe_output: str | None = None
 
 
 class Evidence(BaseModel):
@@ -103,6 +106,64 @@ class ArtifactVerdict(BaseModel):
     not_checked: list[NotChecked] = Field(default_factory=list)
 
 
+class ChangedSymbol(BaseModel):
+    """A changed Python symbol or configuration file in the merge request."""
+
+    path: str
+    symbol: str
+    kind: Literal["function", "method", "class", "constant", "module", "deleted_symbol", "config"]
+    added_lines: list[int] = Field(default_factory=list)
+    removed_lines: list[int] = Field(default_factory=list)
+    declared: bool = False
+    declared_via: list[str] = Field(default_factory=list)
+
+
+class ImpactedTest(BaseModel):
+    """A test impacted by the merge request's changed symbols (dynamically and/or statically)."""
+
+    nodeid: str
+    file: str
+    name: str
+    source: Literal["repo", "regression"]
+    detection: Literal["dynamic", "static", "both"]
+    phases: list[str] = Field(default_factory=list)
+    is_new_or_modified: bool = False
+    requirement_ids: list[str] = Field(default_factory=list)
+    covered_symbols: list[str] = Field(default_factory=list)
+
+
+class UndeclaredImpact(BaseModel):
+    """A changed symbol not declared in the MR spec/tasks that impacts existing tests or requirements."""
+
+    path: str
+    symbol: str
+    reason: Literal[
+        "untraced_symbol_hits_earlier_requirement",
+        "untraced_symbol_hits_existing_tests",
+        "out_of_scope_ripple",
+        "deleted_symbol_still_referenced",
+        "changed_config_with_consumers",
+    ]
+    evidence_kind: EvidenceKind
+    impacted_tests: list[str] = Field(default_factory=list)
+    impacted_requirements: list[str] = Field(default_factory=list)
+    downstream_modules: list[str] = Field(default_factory=list)
+
+
+class ImpactRadius(BaseModel):
+    """Hybrid (dynamic per-test coverage + static AST graph) change impact analysis for one MR."""
+
+    mode: Literal["hybrid", "static"]
+    changed_symbols: list[ChangedSymbol] = Field(default_factory=list)
+    impacted_tests: list[ImpactedTest] = Field(default_factory=list)
+    recommended_tests: list[str] = Field(default_factory=list)
+    downstream_modules: list[str] = Field(default_factory=list)
+    impacted_earlier_requirements: list[str] = Field(default_factory=list)
+    declared_earlier_requirements: list[str] = Field(default_factory=list)
+    undeclared_impacts: list[UndeclaredImpact] = Field(default_factory=list)
+    blind_spots: list[str] = Field(default_factory=list)
+
+
 class CheckReport(BaseModel):
     """Everything the checks produced for one merge request. Independent of the strictness level."""
 
@@ -119,6 +180,8 @@ class CheckReport(BaseModel):
     code_executed: bool = True  # False: tests, coverage, mutation and regression were not run (static evidence only)
     timings: dict[str, float] = Field(default_factory=dict)
     llm_summary: str | None = None
+    impact: ImpactRadius | None = None
+    llm_usage: dict[str, Any] | None = None
 
 
 class Analysis(BaseModel):

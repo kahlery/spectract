@@ -33,10 +33,24 @@ REF_ID = re.compile(r"\b(?:BR|FR|AC|NFR)-\d+\b")
 TEXT_SUFFIXES = {".py", ".md", ".txt", ".rst", ".toml", ".cfg", ".ini", ".yaml", ".yml", ".json"}
 
 
+CONFIG_SUFFIXES = {".yaml", ".yml", ".json", ".toml", ".ini", ".cfg"}
+
+
 @dataclass
 class RepoFile:
     path: str  # relative to repo root, posix
     text: str
+
+
+@dataclass
+class FileDiff:
+    """Line-level base -> head diff that preserves deletions and anchor lines."""
+
+    path: str
+    status: str  # added | modified | deleted
+    added_lines: set[int] = field(default_factory=set)
+    removed_lines: set[int] = field(default_factory=set)
+    anchor_lines: set[int] = field(default_factory=set)
 
 
 @dataclass
@@ -83,6 +97,12 @@ class Bundle:
             return False  # spec-driven artifacts (spec/plan/tasks) are checked as such, not as documentation
         return path.endswith((".md", ".rst", ".txt")) and not self.is_test_file(path)
 
+    def is_config_file(self, path: str) -> bool:
+        spec_dirs = ("specs/", ".specify/", str(self.meta.get("spec_dir", "specs")).rstrip("/") + "/")
+        if path.startswith(spec_dirs) or Path(path).name in (".spectract.yml", "mr.yaml", "ground_truth.yaml"):
+            return False
+        return Path(path).suffix.lower() in CONFIG_SUFFIXES and not self.is_test_file(path)
+
     # ------------------------------------------------------------------ diff
     def changed_files(self) -> list[str]:
         if self.base_files is None:
@@ -102,18 +122,35 @@ class Bundle:
 
     def changed_lines(self, path: str) -> set[int]:
         """1-based line numbers in the new file that were added or modified."""
+        return self.file_diff(path).added_lines
+
+    def file_diff(self, path: str) -> FileDiff:
+        """Structured base -> head diff preserving added lines, removed base lines, and head anchors for deletions."""
         new = self.repo_files.get(path)
+        old = (self.base_files or {}).get(path) if self.base_files is not None else None
         if new is None:
-            return set()
-        old = (self.base_files or {}).get(path)
+            removed = set(range(1, (old or "").count("\n") + 2)) if old is not None else set()
+            return FileDiff(path=path, status="deleted", removed_lines=removed)
         if old is None:
-            return set(range(1, new.count("\n") + 2))
-        result: set[int] = set()
-        matcher = difflib.SequenceMatcher(a=old.splitlines(), b=new.splitlines(), autojunk=False)
-        for tag, _i1, _i2, j1, j2 in matcher.get_opcodes():
+            added = set(range(1, new.count("\n") + 2))
+            return FileDiff(path=path, status="added", added_lines=added)
+        old_lines = old.splitlines()
+        new_lines = new.splitlines()
+        added: set[int] = set()
+        removed: set[int] = set()
+        anchors: set[int] = set()
+        matcher = difflib.SequenceMatcher(a=old_lines, b=new_lines, autojunk=False)
+        for tag, i1, i2, j1, j2 in matcher.get_opcodes():
             if tag in ("replace", "insert"):
-                result.update(range(j1 + 1, j2 + 1))
-        return result
+                added.update(range(j1 + 1, j2 + 1))
+            if tag in ("replace", "delete"):
+                removed.update(range(i1 + 1, i2 + 1))
+            if tag == "delete" and new_lines:
+                if j1 > 0:
+                    anchors.add(min(j1, len(new_lines)))
+                if j1 < len(new_lines):
+                    anchors.add(j1 + 1)
+        return FileDiff(path=path, status="modified", added_lines=added, removed_lines=removed, anchor_lines=anchors)
 
     def unified_diff(self, path: str) -> str:
         old = (self.base_files or {}).get(path, "")

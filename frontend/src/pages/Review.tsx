@@ -279,10 +279,20 @@ function ArtifactPanel({ verdict, artifacts, analysis }: { verdict: Verdict; art
                   <div className="row" style={{ gap: 6 }}>
                     <span className={`sev ${f.severity}`}>{f.severity}</span>
                     <KindTag kind={f.kind} />
+                    {f.evidence_type === "probe" && <span className="kind">failing probe</span>}
                     {f.location && <span className="mono small muted">{f.location}</span>}
                   </div>
                   <div>{f.message}</div>
                   {f.quote && <div className="quote">{f.quote}</div>}
+                  {f.probe_code && (
+                    <details style={{ marginTop: 6 }}>
+                      <summary className="small" style={{ cursor: "pointer" }}>View failing probe test</summary>
+                      <pre className="code" style={{ marginTop: 6, overflowX: "auto" }}>{f.probe_code}</pre>
+                      {f.probe_output && (
+                        <pre className="code" style={{ marginTop: 6, overflowX: "auto" }}>{f.probe_output}</pre>
+                      )}
+                    </details>
+                  )}
                 </div>
               ))}
             </div>
