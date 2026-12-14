@@ -21,8 +21,8 @@ from . import __version__
 from .bundle import load_bundle
 from .config import settings
 from . import auth, google_auth, jobs, workspace
-from .db import (EmbeddingRow, LLMQualificationRow, MergeRequestRow, RepoRow, ReviewRow, SettingRow, UserRow, init_db,
-                 search_embeddings, session)
+from .db import (CommitCommentRow, EmbeddingRow, LLMQualificationRow, MergeRequestRow, RepoRow, ReviewRow, SettingRow,
+                 UserRow, init_db, search_embeddings, session)
 from .decision import DEFAULT_LEVEL, decide, level_aliases, load_profiles, resolve_level
 from .linking import embedder
 from .llm.base import build_client
@@ -60,13 +60,16 @@ async def require_session(request: Request, call_next):
 # The demo account may read, (re)run analyses (within its daily allowance) and submit reviews - nothing else.
 # An allowlist: routes added later stay closed to it until they are added here.
 _DEMO_WRITES = [re.compile(p) for p in (r"/api/mrs/[^/]+/analyze", r"/api/mrs/reanalyze",
-                                         r"/api/mrs/[^/]+/reviews")]
+                                         r"/api/mrs/[^/]+/reviews", r"/api/mrs/[^/]+/comments")]
+_DEMO_DELETES = [re.compile(p) for p in (r"/api/mrs/[^/]+/comments/\d+",)]
 _DEMO_HIDDEN_READS = [re.compile(p) for p in (r"/api/github/suggest", r"/api/reviews/export")]
 
 
 def _demo_may(method: str, path: str) -> bool:
     if method in ("GET", "HEAD", "OPTIONS"):
         return not any(p.fullmatch(path) for p in _DEMO_HIDDEN_READS)
+    if method == "DELETE":
+        return any(p.fullmatch(path) for p in _DEMO_DELETES)
     return method == "POST" and any(p.fullmatch(path) for p in _DEMO_WRITES)
 
 
@@ -519,6 +522,69 @@ def search(mr_id: str, q: str, request: Request, k: int = 8) -> list[dict]:
     _get_mr(mr_id, me(request))
     with session() as db:
         return search_embeddings(db, mr_id, embedder().embed(q), k)
+
+
+# --------------------------------------------------------------------------- commit comments
+class CommitCommentIn(BaseModel):
+    body: str
+    author: str = ""
+    commit_ref: str = ""
+
+
+def _comment_dict(c: CommitCommentRow) -> dict:
+    return {
+        "id": c.id,
+        "mr_id": c.mr_id,
+        "author": c.author,
+        "commit_ref": c.commit_ref,
+        "body": c.body,
+        "created_at": c.created_at,
+    }
+
+
+@app.get("/api/mrs/{mr_id}/comments")
+def list_comments(mr_id: str, request: Request) -> list[dict]:
+    _get_mr(mr_id, me(request))
+    with session() as db:
+        rows = db.query(CommitCommentRow).filter(CommitCommentRow.mr_id == mr_id) \
+            .order_by(CommitCommentRow.created_at, CommitCommentRow.id).all()
+        return [_comment_dict(r) for r in rows]
+
+
+@app.post("/api/mrs/{mr_id}/comments")
+def add_comment(mr_id: str, comment: CommitCommentIn, request: Request) -> dict:
+    user = me(request)
+    _get_mr(mr_id, user)
+    body = comment.body.strip()
+    if not body:
+        raise HTTPException(400, "comment body cannot be empty")
+    with session() as db:
+        row = CommitCommentRow(
+            mr_id=mr_id,
+            author=comment.author.strip() or user.name or user.email,
+            user_id=user.id,
+            commit_ref=comment.commit_ref.strip()[:100],
+            body=body,
+        )
+        db.add(row)
+        db.commit()
+        db.refresh(row)
+        return _comment_dict(row)
+
+
+@app.delete("/api/mrs/{mr_id}/comments/{comment_id}")
+def delete_comment(mr_id: str, comment_id: int, request: Request) -> dict:
+    user = me(request)
+    mr = _get_mr(mr_id, user)
+    with session() as db:
+        row = db.get(CommitCommentRow, comment_id)
+        if row is None or row.mr_id != mr_id:
+            raise HTTPException(404, "unknown comment")
+        if row.user_id != user.id and not user.is_admin and mr.owner_id != user.id:
+            raise HTTPException(403, "cannot delete another user's comment")
+        db.delete(row)
+        db.commit()
+        return {"deleted": comment_id}
 
 
 # --------------------------------------------------------------------------- reviews (KPI 5)
@@ -1079,7 +1145,9 @@ def reset_workspace(body: ResetIn, request: Request) -> dict:
         if mr_ids:
             db.query(EmbeddingRow).filter(EmbeddingRow.mr_id.in_(mr_ids)).delete(synchronize_session=False)
             db.query(ReviewRow).filter(ReviewRow.mr_id.in_(mr_ids)).delete(synchronize_session=False)
+            db.query(CommitCommentRow).filter(CommitCommentRow.mr_id.in_(mr_ids)).delete(synchronize_session=False)
         reviews = db.query(ReviewRow).filter(ReviewRow.user_id == user.id).delete(synchronize_session=False)
+        db.query(CommitCommentRow).filter(CommitCommentRow.user_id == user.id).delete(synchronize_session=False)
         repo_keys = [workspace.project_llm_key(f"repo:{r.id}") for r in db.query(RepoRow).filter(RepoRow.owner_id == user.id)]
         repos = db.query(RepoRow).filter(RepoRow.owner_id == user.id).delete(synchronize_session=False)
         own_keys = [*repo_keys, workspace.user_llm_key(user.id)]

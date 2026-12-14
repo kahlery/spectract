@@ -9,7 +9,7 @@ import time
 from datetime import datetime, timezone
 
 from .config import settings
-from .db import LLMQualificationRow, MergeRequestRow, RepoRow, session, store_embeddings
+from .db import CommitCommentRow, LLMQualificationRow, MergeRequestRow, RepoRow, session, store_embeddings
 
 log = logging.getLogger("spectract.jobs")
 _queue: "queue.Queue[tuple[str, int | None]]" = queue.Queue()
@@ -56,6 +56,12 @@ def run_analysis(mr_id: str, user_id: int | None = None) -> None:
         db.commit()
         path = row.bundle_path
         project_key = project_key_for_mr(row)
+        comment_rows = db.query(CommitCommentRow).filter(CommitCommentRow.mr_id == mr_id) \
+            .order_by(CommitCommentRow.created_at, CommitCommentRow.id).all()
+        comments = [
+            {"author": c.author, "commit_ref": c.commit_ref, "body": c.body}
+            for c in comment_rows
+        ]
     try:
         # the project's own LLM configuration if a member set one, else the user's
         llm, source = get_llm_for_project(project_key, llm_user)
@@ -71,7 +77,8 @@ def run_analysis(mr_id: str, user_id: int | None = None) -> None:
             db.commit()
         return
     try:
-        report = analyze(path, llm=llm, execute_code=settings.execute_code)
+        analyze_kwargs = {"commit_comments": comments} if comments else {}
+        report = analyze(path, llm=llm, execute_code=settings.execute_code, **analyze_kwargs)
         bundle = load_bundle(path)
         units = all_units(bundle)
         emb = embedder()
