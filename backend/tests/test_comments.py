@@ -102,3 +102,20 @@ def test_commit_comments_reach_llm_checks_summary_and_fingerprint():
     )
     assert report.llm_summary == "Summary influenced by commit comments."
     assert any("PIPELINE_COMMENT_MARKER" in user for _, user in llm2.prompts)
+
+
+def test_gemini_and_gemma_pricing_and_client():
+    from spectract.llm.base import build_client, estimate_cost
+
+    assert estimate_cost("gemini-4-neon", 1_000_000, 1_000_000) == 18.0
+    assert estimate_cost("google/gemini-4-neon:batch", 1_000_000, 1_000_000) == 9.0
+    assert estimate_cost("gemini-3.8-flash", 1_000_000, 1_000_000) == 4.5
+    assert estimate_cost("gemini-3.5-flash-lite", 1_000_000, 1_000_000) == 2.8
+    assert estimate_cost("gemini-3.5-flash", 1_000_000, 1_000_000) == 10.5
+    assert estimate_cost("gemini-2.5-flash-lite", 1_000_000, 1_000_000) == 0.5
+    assert estimate_cost("google/gemma-4-26b-a4b-it", 1_000_000, 1_000_000) == 0.149
+
+    c = build_client("gemini", "AIza-test-key", "gemini-3.8-flash", "gemini-3.1-flash-lite")
+    assert c.name == "gemini"
+    assert c.check_model == "gemini-3.8-flash"
+    assert c.link_model == "gemini-3.1-flash-lite"

@@ -17,16 +17,37 @@ from ..config import settings
 _log_lock = threading.Lock()
 
 # Approximate USD per 1M tokens: (input, cached_input, output)
+# More specific prefixes must come before shorter ones (e.g. *-flash-lite before *-flash).
 MODEL_PRICING_PER_1M: dict[str, tuple[float, float, float]] = {
     "gpt-6-luna": (0.10, 0.01, 0.50),
     "gpt-5.6-luna": (0.20, 0.02, 1.00),
     "gpt-6-sol": (1.25, 0.125, 10.00),
     "gpt-6-astra": (2.50, 0.25, 15.00),
-    "gpt-5": (1.25, 0.125, 10.00),
     "gpt-5-mini": (0.25, 0.025, 2.00),
+    "gpt-5": (1.25, 0.125, 10.00),
     "claude-opus": (15.00, 1.50, 75.00),
     "claude-sonnet": (3.00, 0.30, 15.00),
     "claude-haiku": (0.80, 0.08, 4.00),
+    # Google Gemini 4 / 3.x / 2.5 (standard text routing; :batch handled as 0.5x in estimate_cost)
+    "gemini-4-neon": (3.00, 0.30, 15.00),
+    "gemini-4-hydrogen": (1.50, 0.15, 7.50),
+    "gemini-3.1-pro-preview": (2.00, 0.20, 12.00),
+    "gemini-3.8-flash": (0.75, 0.075, 3.75),
+    "gemini-3.7-flash": (0.75, 0.075, 3.75),
+    "gemini-3.6-flash": (0.75, 0.075, 3.75),
+    "gemini-3.5-flash-lite": (0.30, 0.03, 2.50),
+    "gemini-3.5-flash": (1.50, 0.15, 9.00),
+    "gemini-3.1-flash-lite": (0.25, 0.025, 1.50),
+    "gemini-3-flash-preview": (0.50, 0.05, 3.00),
+    "gemini-2.5-pro": (1.25, 0.13, 10.00),
+    "gemini-2.5-flash-lite": (0.10, 0.01, 0.40),
+    "gemini-2.5-flash": (0.30, 0.03, 2.50),
+    # Google Gemma (OpenRouter lowest/typical rates)
+    "gemma-4-31b-it": (0.096, 0.096, 0.296),
+    "gemma-4-26b-a4b-it": (0.032, 0.032, 0.117),
+    "gemma-3-27b-it": (0.08, 0.08, 0.16),
+    "gemma-3-12b-it": (0.05, 0.05, 0.15),
+    "gemma-3-4b-it": (0.04, 0.04, 0.05),
 }
 
 
@@ -78,7 +99,9 @@ class ToolStepResult:
 def estimate_cost(model: str, input_tokens: int, output_tokens: int, cached_tokens: int = 0, provider: str = "") -> float:
     if provider in ("ollama", "vllm"):
         return 0.0
-    low = (model or "").lower()
+    raw = (model or "").lower()
+    is_batch = raw.endswith(":batch")
+    low = raw.split("/", 1)[-1].removesuffix(":batch")
     rates: tuple[float, float, float] | None = None
     for prefix, r in MODEL_PRICING_PER_1M.items():
         if low.startswith(prefix):
@@ -87,6 +110,8 @@ def estimate_cost(model: str, input_tokens: int, output_tokens: int, cached_toke
     if rates is None:
         return 0.0
     in_rate, cache_rate, out_rate = rates
+    if is_batch:
+        in_rate, cache_rate, out_rate = in_rate * 0.5, cache_rate * 0.5, out_rate * 0.5
     # gpt-6-luna long-context tier (>272k input tokens): 2x input/cache, 1.5x output
     if low.startswith("gpt-6-luna") and input_tokens > 272_000:
         in_rate, cache_rate, out_rate = in_rate * 2, cache_rate * 2, out_rate * 1.5
@@ -475,6 +500,8 @@ def get_llm(provider: str | None = None) -> LLMClient | None:
     if provider == "auto":
         if settings.openai_api_key:
             provider = "openai"
+        elif settings.gemini_api_key:
+            provider = "gemini"
         elif settings.openrouter_api_key:
             provider = "openrouter"
         elif _anthropic_credentials_available():
@@ -483,6 +510,8 @@ def get_llm(provider: str | None = None) -> LLMClient | None:
             return None
     if provider == "openai":
         return build_client("openai", settings.openai_api_key, settings.openai_check_model, settings.openai_link_model)
+    if provider == "gemini":
+        return build_client("gemini", settings.gemini_api_key, settings.gemini_check_model, settings.gemini_link_model)
     if provider == "vllm":
         return build_client("vllm", settings.vllm_api_key or "EMPTY", settings.vllm_model, settings.vllm_model)
     if provider == "openrouter":
