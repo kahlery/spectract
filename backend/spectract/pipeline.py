@@ -183,13 +183,31 @@ def bundle_fingerprint(bundle: Bundle, llm_name: str) -> str:
 _NO_LLM = object()
 
 
+def _format_commit_comments(commit_comments: list[dict[str, Any]] | None) -> str:
+    if not commit_comments:
+        return ""
+    blocks: list[str] = []
+    for i, c in enumerate(commit_comments, start=1):
+        body = str(c.get("body") or "").strip()
+        if not body:
+            continue
+        author = str(c.get("author") or "developer").strip()
+        ref = str(c.get("commit_ref") or "").strip()
+        header = f"[Comment #{i} by {author}" + (f" on {ref}" if ref else "") + "]"
+        blocks.append(f"{header}\n{body}")
+    return "\n\n".join(blocks)
+
+
 def analyze(path: str | Path, llm_provider: str | None = None, use_cache: bool = True, llm=_NO_LLM,
-            execute_code: bool = True) -> CheckReport:
+            execute_code: bool = True, commit_comments: list[dict[str, Any]] | None = None) -> CheckReport:
     """Run all checks. `llm` passes a ready client (or None for no LLM); otherwise `llm_provider` / the environment decide.
 
     execute_code=False never runs the merge request's code (no tests, coverage, mutation or regression runs).
     """
     bundle = load_bundle(path)
+    comments_text = _format_commit_comments(commit_comments)
+    if comments_text:
+        bundle.texts["commit_comments"] = comments_text
     if llm is _NO_LLM:
         llm = get_llm(llm_provider)
     llm_name = f"{llm.name}:{llm.check_model}" if llm else "none"
@@ -214,6 +232,7 @@ def analyze(path: str | Path, llm_provider: str | None = None, use_cache: bool =
         changed_files=bundle.changed_files(), llm_provider=llm_name.split(":noexec")[0].split(":docker")[0],
         llm_checks_ran=bool(state.get("llm_ran")), code_executed=execute_code,
         timings=state.get("timings", {}),
+        llm_summary=ctx.results.get("llm_summary"),
         impact=ctx.results.get("impact"),
         llm_usage=usage,
     )

@@ -134,6 +134,7 @@ export interface Analysis {
     llm_checks_ran: boolean;
     code_executed?: boolean;
     timings: Record<string, number>;
+    llm_summary?: string | null;
     impact?: ImpactRadius | null;
     llm_usage?: LLMUsage | null;
   };
@@ -168,6 +169,15 @@ export interface MRDetail extends PRSource {
   error: string | null;
   analysis: Analysis | null;
   answer_key?: AnswerKey | null;
+}
+
+export interface CommitComment {
+  id: number;
+  mr_id: string;
+  author: string;
+  commit_ref: string;
+  body: string;
+  created_at: string | null;
 }
 
 export interface Qualification {

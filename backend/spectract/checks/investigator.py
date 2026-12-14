@@ -525,6 +525,12 @@ def run_investigator(ctx: CheckContext) -> dict[str, Any]:
             unknown_count += 1
             break
 
+        commit_comments = ctx.bundle.texts.get("commit_comments", "").strip()
+        comments_note = (
+            f"\n\nDeveloper commit comments on this merge request:\n{commit_comments}"
+            if commit_comments
+            else ""
+        )
         messages: list[dict[str, Any]] = [{
             "role": "user",
             "content": (
@@ -533,6 +539,7 @@ def run_investigator(ctx: CheckContext) -> dict[str, Any]:
                 f"- Requirements: {', '.join(target.requirement_ids)}\n"
                 f"- Reason: {target.reason}\n"
                 f"Inspect symbols and code first, then write a focused probe test to check for a spec-code mismatch."
+                + comments_note
             ),
         }]
         verified_by_id: dict[str, VerifiedProbe] = {}

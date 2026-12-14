@@ -1,4 +1,4 @@
-import type { AnswerKey, Artifacts, EvalResult, LiveEval, MRDetail, MRSummary, Profile, Project, ProjectLLM, Qualification, Repo, Settings } from "./types";
+import type { AnswerKey, Artifacts, CommitComment, EvalResult, LiveEval, MRDetail, MRSummary, Profile, Project, ProjectLLM, Qualification, Repo, Settings } from "./types";
 
 export class AuthError extends Error {}
 
@@ -93,6 +93,11 @@ export const api = {
     ),
   review: (id: string, body: unknown) =>
     req<{ id: number }>(`/api/mrs/${encodeURIComponent(id)}/reviews`, { method: "POST", body: JSON.stringify(body) }),
+  comments: (id: string) => req<CommitComment[]>(`/api/mrs/${encodeURIComponent(id)}/comments`),
+  addComment: (id: string, body: { body: string; author?: string; commit_ref?: string }) =>
+    req<CommitComment>(`/api/mrs/${encodeURIComponent(id)}/comments`, { method: "POST", body: JSON.stringify(body) }),
+  deleteComment: (id: string, commentId: number) =>
+    req<{ deleted: number }>(`/api/mrs/${encodeURIComponent(id)}/comments/${commentId}`, { method: "DELETE" }),
   evaluation: () => req<EvalResult>("/api/eval"),
   liveEvaluation: (project?: string) => req<LiveEval>(`/api/eval/live${project ? `?project=${encodeURIComponent(project)}` : ""}`),
   proposeAnswerKey: (id: string) => req<AnswerKey>(`/api/mrs/${encodeURIComponent(id)}/answer-key/propose`, { method: "POST" }),

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
-import type { Analysis, AnswerKey, Artifacts, MRDetail, Profile, Verdict } from "../types";
+import type { Analysis, AnswerKey, Artifacts, CommitComment, MRDetail, Profile, Verdict } from "../types";
 import Overview from "../components/Overview";
 import { useUser } from "../auth";
 import { Skeleton, VerdictStrip } from "../components/charts";
@@ -115,6 +115,11 @@ export default function Review({ id }: { id: string }) {
       </div>
 
       {artifacts && <MRDescription text={artifacts.texts.mr ?? ""} title={detail.title} />}
+      <CommitCommentsCard
+        id={id}
+        headSha={detail.head_sha}
+        onReanalyze={() => api.analyze(id).then(() => setTick((t) => t + 1))}
+      />
       <AnswerKeyCard id={id} answerKey={detail.answer_key ?? null} analysed={detail.status === "done"} onChange={() => setTick((t) => t + 1)} />
 
       {detail.status !== "done" && (
@@ -834,5 +839,117 @@ function AnswerSummary({ k }: { k: AnswerKey }) {
       </div>
       {k.description && <p className="soft small">{k.description}</p>}
     </div>
+  );
+}
+
+function CommitCommentsCard({ id, headSha, onReanalyze }: { id: string; headSha: string | null; onReanalyze: () => Promise<void> }) {
+  const user = useUser();
+  const [comments, setComments] = useState<CommitComment[]>([]);
+  const [commitRef, setCommitRef] = useState("");
+  const [body, setBody] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    setError("");
+    api
+      .comments(id)
+      .then(setComments)
+      .catch((e) => setError(String(e).replace(/^Error: \d+: /, "")));
+  }, [id]);
+
+  const submit = async (reanalyze: boolean) => {
+    if (!body.trim()) return;
+    setBusy(true);
+    setError("");
+    try {
+      const created = await api.addComment(id, {
+        body: body.trim(),
+        commit_ref: commitRef.trim() || (headSha ? headSha.slice(0, 7) : ""),
+      });
+      setComments((prev) => [...prev, created]);
+      setBody("");
+      if (reanalyze) await onReanalyze();
+    } catch (e) {
+      setError(String(e).replace(/^Error: \d+: /, ""));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async (commentId: number) => {
+    setBusy(true);
+    setError("");
+    try {
+      await api.deleteComment(id, commentId);
+      setComments((prev) => prev.filter((c) => c.id !== commentId));
+    } catch (e) {
+      setError(String(e).replace(/^Error: \d+: /, ""));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="card stack-sm">
+      <div className="row">
+        <h3>Commit comments</h3>
+        <span className="chip">{comments.length}</span>
+        <span className="spacer" />
+        <span className="muted small">Included in LLM review checks &amp; summary on next analysis</span>
+      </div>
+
+      {comments.length === 0 ? (
+        <p className="muted small" style={{ margin: 0 }}>
+          No commit comments yet. Add a comment below to provide developer context for this merge request.
+        </p>
+      ) : (
+        <div className="stack-sm">
+          {comments.map((c) => (
+            <div key={c.id} className="finding" style={{ margin: 0 }}>
+              <div className="row small" style={{ gap: 8 }}>
+                <strong>{c.author || "developer"}</strong>
+                {c.commit_ref && <span className="mono kind">{c.commit_ref}</span>}
+                {c.created_at && <span className="muted">{new Date(c.created_at).toLocaleString()}</span>}
+                <span className="spacer" />
+                <button className="linklike small" disabled={busy} onClick={() => remove(c.id)}>
+                  Delete
+                </button>
+              </div>
+              <div style={{ whiteSpace: "pre-wrap", marginTop: 4 }}>{c.body}</div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="stack-sm" style={{ marginTop: 4 }}>
+        <div className="row" style={{ gap: 8 }}>
+          <input
+            value={commitRef}
+            onChange={(e) => setCommitRef(e.target.value)}
+            placeholder={headSha ? `Commit ref (default: ${headSha.slice(0, 7)})` : "Commit SHA or file ref (optional)"}
+            style={{ width: 260 }}
+            aria-label="Commit reference"
+          />
+          {user && <span className="muted small">Posting as {user.name || user.email}</span>}
+        </div>
+        <textarea
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+          placeholder="Add a commit comment (included in LLM checks and AI summary)…"
+          style={{ minHeight: 78, width: "100%" }}
+          aria-label="Commit comment body"
+        />
+        <div className="row" style={{ gap: 8 }}>
+          <button className="primary" disabled={busy || !body.trim()} onClick={() => submit(true)}>
+            {busy ? "Saving…" : "Add & Re-run analysis"}
+          </button>
+          <button disabled={busy || !body.trim()} onClick={() => submit(false)}>
+            Add comment
+          </button>
+          {error && <span className="status-chip error">{error}</span>}
+        </div>
+      </div>
+    </section>
   );
 }

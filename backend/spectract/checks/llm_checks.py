@@ -47,6 +47,19 @@ Report only concrete problems you can point to. For every finding copy the exact
 no problem, return an empty list. Do not report style preferences."""
 
 
+SUMMARY_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "summary": {"type": "string"},
+    },
+    "required": ["summary"],
+    "additionalProperties": False,
+}
+
+SUMMARY_SYSTEM = """You are Spectract's AI review assistant. Write a concise summary (2-4 sentences) of this merge
+request for the human reviewer, covering the main changes, any notable findings, and developer commit comments."""
+
+
 def _section(title: str, body: str) -> str:
     return f"\n===== {title} =====\n{body.strip() or '(empty)'}\n"
 
@@ -59,6 +72,7 @@ def _materials(ctx: CheckContext) -> dict[str, str]:
     tests = "".join(_section(f"test file {p}", b.repo_files.get(p, "")) for p in changed if b.is_test_file(p))
     docs = "".join(_section(f"documentation diff {p}", b.unified_diff(p) if b.base_files else b.repo_files.get(p, ""))
                    for p in changed if b.is_doc_file(p))
+    comments = b.texts.get("commit_comments", "")
     return {
         "requirements": _section("business requirements (written by a human)", b.texts.get("requirements", "")),
         "spec": _section("specification", b.texts.get("spec", "")),
@@ -66,6 +80,7 @@ def _materials(ctx: CheckContext) -> dict[str, str]:
         "code": code,
         "tests": tests,
         "docs": docs,
+        "commit_comments": _section("commit comments", comments) if comments.strip() else "",
     }
 
 
@@ -113,9 +128,36 @@ def _quote_ok(quote: str, artifact: A, materials: dict[str, str], ctx: CheckCont
     if len(q) < 4:
         return False
     sources = [materials.get(k, "") for k in ARTIFACT_TEXT_KEYS.get(artifact, [])]
+    if materials.get("commit_comments"):
+        sources.append(materials["commit_comments"])
     if artifact in (A.CODE, A.TESTS, A.DOCUMENTATION):
         sources += list(ctx.bundle.repo_files.values())
     return any(q in _norm(s) for s in sources)
+
+
+def _run_llm_summary(ctx: CheckContext, materials: dict[str, str]) -> None:
+    llm = ctx.llm
+    if llm is None or llm.recorder is not None:
+        return
+    findings_lines = [
+        f"- [{f.severity}] ({f.artifact.value}/{f.check}) {f.message}"
+        for f in ctx.findings[:15]
+    ]
+    user = (
+        f"Merge request: {ctx.bundle.title}\n"
+        f"Changed files: {', '.join(ctx.bundle.changed_files()) or '(none)'}\n"
+        + _section("findings so far", "\n".join(findings_lines) or "(none)")
+        + materials.get("requirements", "")[:2000]
+        + materials.get("spec", "")[:2000]
+        + materials.get("commit_comments", "")
+    )
+    try:
+        res = llm.structured(SUMMARY_SYSTEM, user, SUMMARY_SCHEMA, purpose="llm_summary")
+        summary = str(res.get("summary") or "").strip()
+        if summary:
+            ctx.results["llm_summary"] = summary
+    except Exception:
+        return
 
 
 def run_llm_checks(ctx: CheckContext) -> bool:
@@ -129,16 +171,18 @@ def run_llm_checks(ctx: CheckContext) -> bool:
                 ctx.skip(a, name, "No LLM configured: semantic checks did not run.")
         return False
     materials = _materials(ctx)
+    comments_block = materials.get("commit_comments", "")
 
     def _one(item):
         name, (keys, instruction) = item
-        user = instruction + "\n" + "".join(materials[k] for k in keys)
+        user = instruction + "\n" + "".join(materials[k] for k in keys) + comments_block
         try:
             return name, llm.structured(SYSTEM, user, FINDINGS_SCHEMA, purpose=name), None
         except Exception as exc:
             return name, None, str(exc)
 
     ran_all = True
+    any_ok = False
     with ThreadPoolExecutor(max_workers=4) as pool:
         results = list(pool.map(_one, CHECKS.items()))
     for name, result, error in results:
@@ -146,6 +190,7 @@ def run_llm_checks(ctx: CheckContext) -> bool:
             ran_all = False
             ctx.skip(A.CODE if "spec" not in name else A.SPECIFICATION, name, f"LLM check failed: {error}")
             continue
+        any_ok = True
         kept = dropped = 0
         for f in result.get("findings", []):
             try:
@@ -163,6 +208,8 @@ def run_llm_checks(ctx: CheckContext) -> bool:
         ctx.record(name, A.MERGE_REQUEST, Q.BUSINESS_FIT, K.LLM, kept == 0,
                    f"{name}: {kept} finding(s) kept, {dropped} discarded (no verifiable quote).",
                    kept=kept, dropped=dropped, model=llm.check_model)
+    if any_ok:
+        _run_llm_summary(ctx, materials)
     return ran_all
 
 
