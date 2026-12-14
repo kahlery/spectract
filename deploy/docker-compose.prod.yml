@@ -34,6 +34,9 @@ services:
       # Accounts: the administrator's email; an invite code only if sign-up should be closed
       SPECTRACT_ADMIN_EMAIL: ${SPECTRACT_ADMIN_EMAIL:-}
       SPECTRACT_SIGNUP_CODE: ${SPECTRACT_SIGNUP_CODE:-}
+      # Demo login (demo / demo) analyses with the owner's LLM; capped per day. Set SPECTRACT_DEMO_LOGIN=false to close it.
+      SPECTRACT_DEMO_LOGIN: ${SPECTRACT_DEMO_LOGIN:-true}
+      SPECTRACT_DEMO_DAILY_ANALYSES: ${SPECTRACT_DEMO_DAILY_ANALYSES:-30}
       # Never run pull-request code on this shared server (static and LLM evidence only)
       SPECTRACT_EXECUTE_CODE: ${SPECTRACT_EXECUTE_CODE:-false}
       # Custom LLM endpoints entered by users must be public addresses (SSRF protection); not overridable here

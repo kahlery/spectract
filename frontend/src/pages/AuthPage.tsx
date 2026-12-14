@@ -10,6 +10,7 @@ export default function AuthPage({ onSignedIn }: { onSignedIn: (u: User) => void
   const [invite, setInvite] = useState("");
   const [inviteRequired, setInviteRequired] = useState(true);
   const [google, setGoogle] = useState(false);
+  const [demo, setDemo] = useState(false);
   const [error, setError] = useState(() => {
     // Errors from the Google round trip come back as #/signin?error=...
     const q = window.location.hash.split("?")[1];
@@ -23,6 +24,7 @@ export default function AuthPage({ onSignedIn }: { onSignedIn: (u: User) => void
       .then((c) => {
         setInviteRequired(c.invite_required);
         setGoogle(c.google);
+        setDemo(!!c.demo);
         if (!c.has_users) setMode("signup");
       })
       .catch(() => undefined);
@@ -35,18 +37,26 @@ export default function AuthPage({ onSignedIn }: { onSignedIn: (u: User) => void
   };
   const googleBlocked = mode === "signup" && inviteRequired && !invite.trim();
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const signIn = async (login: string, secret: string) => {
     setBusy(true);
     setError("");
     try {
-      const user = mode === "login" ? await api.login(email, password) : await api.signup({ email, password, name, invite_code: invite });
+      const user = mode === "login" ? await api.login(login, secret) : await api.signup({ email: login, password: secret, name, invite_code: invite });
       onSignedIn(user);
     } catch (err) {
       setError(String(err).replace(/^Error: \d+: /, ""));
     } finally {
       setBusy(false);
     }
+  };
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    signIn(email, password);
+  };
+  const tryDemo = () => {
+    setEmail("demo");
+    setPassword("demo");
+    signIn("demo", "demo");
   };
 
   return (
@@ -88,8 +98,18 @@ export default function AuthPage({ onSignedIn }: { onSignedIn: (u: User) => void
             </label>
           )}
           <label className="field">
-            <span className="small muted">Email</span>
-            <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+            <span className="small muted">{mode === "login" && demo ? "Email or username" : "Email"}</span>
+            {/* sign-in takes "demo" too, which is not an email address */}
+            <input
+              type={mode === "login" ? "text" : "email"}
+              inputMode="email"
+              autoCapitalize="none"
+              spellCheck={false}
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoComplete={mode === "login" ? "username" : "email"}
+            />
           </label>
           <label className="field">
             <span className="small muted">Password{mode === "signup" ? " (at least 10 characters)" : ""}</span>
@@ -127,6 +147,17 @@ export default function AuthPage({ onSignedIn }: { onSignedIn: (u: User) => void
             {busy ? "One moment…" : mode === "login" ? "Sign in" : "Create account"}
           </button>
         </form>
+        {mode === "login" && demo && (
+          <div className="stack-sm">
+            <div className="or small muted">or just look around</div>
+            <button type="button" onClick={tryDemo} disabled={busy} style={{ justifyContent: "center", width: "100%" }}>
+              Try the demo
+            </button>
+            <div className="small muted" style={{ textAlign: "center" }}>
+              Username <b>demo</b>, password <b>demo</b>: the demo merge requests, already analysed. Nothing to set up.
+            </div>
+          </div>
+        )}
         <div className="small soft" style={{ textAlign: "center" }}>
           {mode === "login" ? (
             <>

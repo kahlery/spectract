@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
+import { useUser } from "../auth";
 import { useProject } from "../project";
 import RepoSuggest from "./RepoSuggest";
 
@@ -28,6 +29,7 @@ function IconFolder({ size = 16 }: { size?: number }) {
  */
 export default function ProjectPicker({ side = false, title = false }: { side?: boolean; title?: boolean }) {
   const { project, projects, select, refresh } = useProject();
+  const demo = !!useUser()?.is_demo; // the demo account cannot connect repositories
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [forks, setForks] = useState(false);
@@ -119,7 +121,7 @@ export default function ProjectPicker({ side = false, title = false }: { side?: 
               </button>
             ))}
           </div>
-          <div className="popover-connect">
+          {!demo && <div className="popover-connect">
             <div className="small muted">Connect a GitHub repository</div>
             <div className="row" style={{ gap: 6 }}>
               <RepoSuggest value={name} onChange={setName} onPick={(n) => !busy && connect(n)} disabled={busy} />
@@ -135,7 +137,7 @@ export default function ProjectPicker({ side = false, title = false }: { side?: 
             <a className="small" href="#/settings" onClick={() => setOpen(false)}>
               Tokens and repository settings →
             </a>
-          </div>
+          </div>}
         </div>
       )}
     </div>

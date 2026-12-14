@@ -53,19 +53,27 @@ if [[ ! -x "$VENV/bin/python" ]]; then
     "$PY" -m venv "$VENV"
   fi
 fi
-if ! "$VENV/bin/python" -c "import spectract, fastapi" 2>/dev/null; then
+# pyproject.toml degistiyse (ornegin git pull sonrasi yeni paketler) bagimliliklari yeniden kur
+PY_STAMP="$VENV/.spectract-deps"
+PY_HASH="$(shasum "$ROOT/backend/pyproject.toml" | cut -d' ' -f1)"
+if ! "$VENV/bin/python" -c "import spectract, fastapi" 2>/dev/null || [[ "$(cat "$PY_STAMP" 2>/dev/null)" != "$PY_HASH" ]]; then
   say "Backend bagimliliklari kuruluyor..."
   if command -v uv >/dev/null; then
     uv pip install -q --python "$VENV/bin/python" -e "$ROOT/backend"
   else
     "$VENV/bin/pip" install -q -e "$ROOT/backend"
   fi
+  echo "$PY_HASH" >"$PY_STAMP"
 fi
 
 # 2. Arayuz bagimliliklari
-if [[ ! -d "$ROOT/frontend/node_modules" ]]; then
+# package-lock.json degistiyse yeniden kur
+NODE_STAMP="$ROOT/frontend/node_modules/.spectract-deps"
+NODE_HASH="$(shasum "$ROOT/frontend/package-lock.json" 2>/dev/null | cut -d' ' -f1)"
+if [[ ! -d "$ROOT/frontend/node_modules" || "$(cat "$NODE_STAMP" 2>/dev/null)" != "$NODE_HASH" ]]; then
   say "Arayuz bagimliliklari kuruluyor..."
   (cd "$ROOT/frontend" && npm install --silent)
+  echo "$NODE_HASH" >"$NODE_STAMP"
 fi
 
 # 3. Kusur yerlestirilmis test seti
@@ -93,7 +101,7 @@ trap cleanup INT TERM EXIT
 say "API baslatiliyor (port $API_PORT)..."
 # Yerel gelistirme: kendi modeliniz bu makinede / yerel agda olabilir (ozel adreslere izin; metadata adresleri yine kapali)
 export SPECTRACT_ALLOW_PRIVATE_LLM_URLS="${SPECTRACT_ALLOW_PRIVATE_LLM_URLS:-true}"
-(cd "$ROOT/backend" && exec "$VENV/bin/spectract" serve --port "$API_PORT") >"$LOG_DIR/api.log" 2>&1 &
+(cd "$ROOT/backend" && exec "$VENV/bin/spectract" serve --host "${API_HOST:-127.0.0.1}" --port "$API_PORT") >"$LOG_DIR/api.log" 2>&1 &
 PIDS+=($!)
 
 say "Arayuz baslatiliyor (port $UI_PORT)..."

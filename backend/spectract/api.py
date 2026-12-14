@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import re
 import shutil
 import threading
 from contextlib import asynccontextmanager
@@ -50,7 +51,23 @@ async def require_session(request: Request, call_next):
         request.state.user = auth.user_for_token(request.cookies.get(auth.COOKIE))
         if request.state.user is None and path not in _OPEN_PATHS and request.method != "OPTIONS":
             return JSONResponse({"detail": "sign in required"}, status_code=401)
+        if auth.is_demo(request.state.user) and path not in _OPEN_PATHS and not _demo_may(request.method, path):
+            return JSONResponse({"detail": "The demo account cannot do this. Create your own account to use it."},
+                                status_code=403)
     return await call_next(request)
+
+
+# The demo account may read, (re)run analyses (within its daily allowance) and submit reviews - nothing else.
+# An allowlist: routes added later stay closed to it until they are added here.
+_DEMO_WRITES = [re.compile(p) for p in (r"/api/mrs/[^/]+/analyze", r"/api/mrs/reanalyze",
+                                         r"/api/mrs/[^/]+/reviews")]
+_DEMO_HIDDEN_READS = [re.compile(p) for p in (r"/api/github/suggest", r"/api/reviews/export")]
+
+
+def _demo_may(method: str, path: str) -> bool:
+    if method in ("GET", "HEAD", "OPTIONS"):
+        return not any(p.fullmatch(path) for p in _DEMO_HIDDEN_READS)
+    return method == "POST" and any(p.fullmatch(path) for p in _DEMO_WRITES)
 
 
 def me(request: Request) -> UserRow:
@@ -84,9 +101,9 @@ class LoginIn(BaseModel):
 @app.get("/api/auth/config")
 def auth_config() -> dict:
     with session() as db:
-        has_users = db.query(UserRow).count() > 0
+        has_users = db.query(UserRow).filter(UserRow.email != auth.DEMO_LOGIN).count() > 0
     return {"invite_required": bool(auth.signup_code()), "has_users": has_users, "google": google_auth.enabled(),
-            "executes_code": settings.execute_code}
+            "executes_code": settings.execute_code, "demo": settings.demo_login}
 
 
 def _base_url(request: Request) -> str:
@@ -147,10 +164,13 @@ def signup(body: SignupIn, request: Request, response: Response) -> dict:
 def login(body: LoginIn, request: Request, response: Response) -> dict:
     try:
         auth.check_rate(f"login:{_client(request)}")
-        auth.check_rate(f"login:{body.email.strip().lower()}")
+        if body.email.strip().lower() != auth.DEMO_LOGIN:  # many people share the demo account: limit per client only
+            auth.check_rate(f"login:{body.email.strip().lower()}")
         user = auth.login(body.email, body.password)
     except auth.AuthError as exc:
         raise HTTPException(exc.status, str(exc)) from exc
+    if auth.is_demo(user):
+        _ensure_demo_data(user)
     _set_session(request, response, user)
     return auth.public_user(user)
 
@@ -164,7 +184,11 @@ def logout(request: Request, response: Response) -> dict:
 
 @app.get("/api/auth/me")
 def whoami(request: Request) -> dict:
-    return auth.public_user(me(request))
+    user = me(request)
+    out = auth.public_user(user)
+    if auth.is_demo(user):
+        out["demo_usage"] = workspace.demo_usage()
+    return out
 
 
 # --------------------------------------------------------------------------- meta
@@ -198,6 +222,8 @@ class ImportRequest(BaseModel):
 
 def _visible(row: MergeRequestRow | None, user: UserRow) -> bool:
     """Shared demo merge requests (no owner) are visible to everyone; everything else only to its owner."""
+    if row is not None and auth.is_demo(user):
+        return row.owner_id is None and (row.source or "local") != "github"
     return row is not None and (row.owner_id is None or row.owner_id == user.id)
 
 
@@ -238,9 +264,7 @@ def import_bundle(req: ImportRequest, request: Request) -> dict:
 def import_dataset(analyze_all: bool = True) -> dict:
     if not settings.dataset_dir.is_dir():
         raise HTTPException(404, f"dataset not found at {settings.dataset_dir}; run dataset/build_dataset.py")
-    ids = []
-    for path in sorted(p for p in settings.dataset_dir.iterdir() if (p / "mr.yaml").exists()):
-        ids.append(_import(path).id)
+    ids = _import_dataset_bundles()
     if analyze_all:
         for i in ids:
             with session() as db:
@@ -250,10 +274,54 @@ def import_dataset(analyze_all: bool = True) -> dict:
     return {"imported": len(ids), "ids": ids}
 
 
+def _import_dataset_bundles() -> list[str]:
+    return [_import(path).id for path in sorted(p for p in settings.dataset_dir.iterdir() if (p / "mr.yaml").exists())]
+
+
+_demo_data_lock = threading.Lock()
+
+
+def _ensure_demo_data(user: UserRow) -> None:
+    """The demo account finds the demo workspace ready: the planted-defect dataset imported (once, if missing) and
+    every demo merge request that never got an analysis queued with the owner's LLM. Not counted against the
+    daily allowance: it happens once per merge request, and analyses that already succeeded are not repeated."""
+    with _demo_data_lock:
+        with session() as db:
+            has_demo = db.query(MergeRequestRow).filter(MergeRequestRow.owner_id.is_(None)).count() > 0
+        if not has_demo and settings.dataset_dir.is_dir():
+            try:
+                _import_dataset_bundles()
+            except Exception:  # noqa: BLE001 - the demo still signs in; the list is just empty
+                import logging
+
+                logging.getLogger("spectract.api").warning("could not import the demo dataset", exc_info=True)
+        with session() as db:
+            waiting = [m.id for m in _scoped(db.query(MergeRequestRow), user, LOCAL_PROJECT)
+                       .filter(MergeRequestRow.status.in_(("imported", "queued", "needs_llm")))]
+    for mr_id in waiting:
+        jobs.enqueue(mr_id, user.id)
+
+
+def _demo_allowance(user: UserRow, wanted: int) -> int:
+    """How many of `wanted` analyses the user may start now: all for real accounts, the daily allowance for demo."""
+    if not auth.is_demo(user) or wanted <= 0:
+        return wanted
+    granted = workspace.take_demo_analyses(wanted)
+    if granted == 0:
+        usage = workspace.demo_usage()
+        raise HTTPException(429, f"The demo account has used its {usage['limit']} analyses for today. "
+                                 "Try again tomorrow, or create your own account and add your LLM key.")
+    return granted
+
+
 @app.post("/api/mrs/{mr_id}/analyze")
 def analyze_mr(mr_id: str, request: Request) -> dict:
-    _get_mr(mr_id, me(request))
-    jobs.enqueue(mr_id, me(request).id)
+    user = me(request)
+    row = _get_mr(mr_id, user)
+    if row.status in ("queued", "analyzing"):
+        return {"status": row.status}  # already on its way; costs nothing
+    _demo_allowance(user, 1)
+    jobs.enqueue(mr_id, user.id)
     return {"status": "queued"}
 
 
@@ -286,7 +354,7 @@ def _scoped(query, user: UserRow, project: str | None):
     """Merge requests this user may see, optionally narrowed to one project."""
     shared_local = MergeRequestRow.owner_id.is_(None) & ((MergeRequestRow.source.is_(None)) | (MergeRequestRow.source != "github"))
     own = MergeRequestRow.owner_id == user.id
-    if project == LOCAL_PROJECT:
+    if project == LOCAL_PROJECT or auth.is_demo(user):  # the demo account sees only the demo workspace
         return query.filter(shared_local)
     if project and project != "all":
         return query.filter(own, MergeRequestRow.repo == project)
@@ -685,7 +753,17 @@ def _project_or_404(project: str, user: UserRow) -> str:
 def _project_llm_state(project: str, user: UserRow) -> dict:
     key = _project_or_404(project, user)
     config = workspace.project_llm_public(key)
-    _cfg, effective = workspace.effective_llm_config(key, user.id)
+    if auth.is_demo(user):
+        from .llm.base import get_llm_for_project
+
+        if config:  # not even the masked key hint
+            config = {k: v for k, v in config.items() if k not in ("key_hint", "header_hints", "header_names")}
+        try:
+            _llm, effective = get_llm_for_project(key, user.id)
+        except Exception:  # noqa: BLE001 - only a description is shown
+            effective = {"scope": "none", "project": key}
+    else:
+        _cfg, effective = workspace.effective_llm_config(key, user.id)
     return {"project": project, "can_manage": workspace.can_manage_project(project, user), "config": config,
             "effective": effective}
 
@@ -975,6 +1053,7 @@ def reanalyze_all(body: QueueScope, request: Request) -> dict:
     with session() as db:
         ids = [r.id for r in _scoped(db.query(MergeRequestRow), user, body.project)
                .filter(MergeRequestRow.status.notin_(("queued", "analyzing")))]
+    ids = ids[:_demo_allowance(user, len(ids))]
     for mr_id in ids:
         jobs.enqueue(mr_id, user.id)
     return {**_queue_state(user, body.project), "requeued": len(ids)}

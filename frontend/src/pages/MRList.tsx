@@ -223,12 +223,16 @@ export default function MRList() {
           ) : (
             <>
               <h2>No merge requests yet</h2>
-              <p className="soft">Import the demo test set, or connect a GitHub repository from the project menu at the top right.</p>
-              <div className="row" style={{ justifyContent: "center" }}>
+              <p className="soft">
+                {user?.is_demo
+                  ? "The demo test set is not available on this server."
+                  : "Import the demo test set, or connect a GitHub repository from the project menu at the top right."}
+              </p>
+              {!user?.is_demo && <div className="row" style={{ justifyContent: "center" }}>
                 <button className="primary" onClick={importDataset} disabled={busy}>
                   {busy ? "Importing…" : "Import demo test set"}
                 </button>
-              </div>
+              </div>}
             </>
           )}
         </div>
@@ -331,7 +335,7 @@ export default function MRList() {
             </table>
           </div>
 
-          {!isGitHub && (
+          {!isGitHub && !user?.is_demo && (
           <div className="row">
             {user?.is_admin && (
               <>
@@ -355,6 +359,7 @@ export default function MRList() {
 
 /** Queue controls next to the search: status only while something is waiting or running, plus Pause / Resume and Re-analyse all. */
 function QueueControls({ project, onChange }: { project?: string; onChange: () => void }) {
+  const demo = !!useUser()?.is_demo; // the shared demo account cannot pause the shared queue
   const [q, setQ] = useState<QueueState | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
@@ -391,10 +396,15 @@ function QueueControls({ project, onChange }: { project?: string; onChange: () =
           <span className="dot live-dot" /> {q.analyzing} analysing · {q.queued} queued
         </span>
       ) : null}
-      {q.needs_llm > 0 && <a className="small" href="#/settings">{q.needs_llm} need an LLM key</a>}
+      {q.needs_llm > 0 &&
+        (demo ? (
+          <span className="small soft">{q.needs_llm} waiting for the owner's LLM</span>
+        ) : (
+          <a className="small" href="#/settings">{q.needs_llm} need an LLM key</a>
+        ))}
       {q.error > 0 && <span className="small error">{q.error} failed</span>}
       {msg && <span className="small muted">{msg}</span>}
-      {q.paused ? (
+      {demo ? null : q.paused ? (
         <button className="primary" disabled={busy} onClick={() => act(() => api.resumeQueue(project), () => "")}>
           Resume
         </button>

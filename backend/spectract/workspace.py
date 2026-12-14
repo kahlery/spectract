@@ -3,17 +3,23 @@
 LLM configuration precedence for analysing a merge request: the configuration of its project (set by a project
 member) if there is one, else the configuration of the user the analysis runs for. API keys and extra headers are
 stored encrypted and never returned to the browser in full.
+
+The demo account (auth.DEMO_LOGIN) has no configuration of its own: it borrows the owner's - the demo workspace's
+project LLM, else the administrator's own LLM, else (in llm.base) the provider configured in the server's .env.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import threading
 import time
+from datetime import datetime, timezone
 from typing import Any
 from urllib.parse import urlsplit
 
-from .db import LLMQualificationRow, MergeRequestRow, RepoRow, SettingRow, session
+from .config import settings
+from .db import LLMQualificationRow, MergeRequestRow, RepoRow, SettingRow, UserRow, session
 from .secrets_store import decrypt, encrypt, mask
 
 LLM_PROVIDERS = {
@@ -271,10 +277,61 @@ def effective_llm_config(project_key: str | None, user_id: int | None) -> tuple[
         cfg = project_llm_config(project_key)
         if cfg and cfg["ready"]:
             return cfg, _source("project", cfg, project_key)
+    if is_demo_user(user_id):
+        owner = owner_user_id()
+        cfg = llm_config(owner) if owner is not None else None
+        if cfg and cfg["ready"]:
+            return cfg, _source("owner", cfg, project_key)
+        return None, {"scope": "none", "project": project_key}
     cfg = llm_config(user_id) if user_id is not None else None
     if cfg and cfg["ready"]:
         return cfg, _source("user", cfg, project_key)
     return None, {"scope": "none", "project": project_key}
+
+
+# ------------------------------------------------------------------ demo account
+def is_demo_user(user_id: int | None) -> bool:
+    from .auth import DEMO_LOGIN
+
+    if user_id is None:
+        return False
+    with session() as db:
+        user = db.get(UserRow, user_id)
+        return user is not None and user.email == DEMO_LOGIN
+
+
+def owner_user_id() -> int | None:
+    """The owner whose LLM the demo account borrows: SPECTRACT_ADMIN_EMAIL's account, else the first administrator."""
+    from .auth import DEMO_LOGIN
+
+    with session() as db:
+        query = db.query(UserRow).filter(UserRow.email != DEMO_LOGIN)
+        user = (query.filter(UserRow.email == settings.admin_email).first() if settings.admin_email else None) \
+            or query.filter(UserRow.is_admin.is_(True)).order_by(UserRow.id).first()
+        return user.id if user else None
+
+
+DEMO_USAGE_KEY = "demo:usage"
+_demo_lock = threading.Lock()
+
+
+def demo_usage() -> dict[str, Any]:
+    today = datetime.now(timezone.utc).date().isoformat()
+    row = _get(DEMO_USAGE_KEY)
+    value = dict(row.value or {}) if row else {}
+    used = int(value.get("count", 0)) if value.get("date") == today else 0
+    limit = max(settings.demo_daily_analyses, 0)
+    return {"date": today, "used": used, "limit": limit, "remaining": max(limit - used, 0)}
+
+
+def take_demo_analyses(wanted: int) -> int:
+    """Reserve up to `wanted` analyses from the demo account's daily allowance; returns how many were granted."""
+    with _demo_lock:
+        usage = demo_usage()
+        granted = min(max(wanted, 0), usage["remaining"])
+        if granted:
+            _put(DEMO_USAGE_KEY, {"date": usage["date"], "count": usage["used"] + granted})
+        return granted
 
 
 def _source(scope: str, cfg: dict[str, Any], project_key: str | None) -> dict[str, Any]:

@@ -14,6 +14,18 @@ shows the evidence, and lists what it could not check.
 
 ## One command
 
+Only Git and Docker Desktop needed (no Python or Node.js), on macOS, Windows and Linux:
+
+- Git: https://git-scm.com/downloads (on Windows this also installs **Git Bash**, where you run the command)
+- Docker Desktop: https://www.docker.com/products/docker-desktop/
+
+```bash
+bash run.sh          # clones the repo if run.sh is on its own, builds, starts, opens http://localhost:8000
+bash run.sh stop     # stop (data kept) · bash run.sh logs · bash run.sh reset (delete data)
+```
+
+Without Docker, with Python 3.11+ and Node.js installed (macOS/Linux):
+
 ```bash
 ./start.sh            # installs everything, builds the test set, starts API (:8000) + UI (:5173); Ctrl+C stops all
 ./start.sh docker     # same with Docker Compose: PostgreSQL/pgvector + API (:8000) + UI (:8080)
@@ -91,6 +103,16 @@ from before accounts existed and is the only one who can import bundles from the
 
 Spectract is an LLM product: every analysis in the web app uses a model the user (or the project) configured, from
 a hosted provider or a self-hosted server, and nothing is analysed until one is saved.
+
+**Demo login.** Username `demo`, password `demo` (or **Try the demo** on the sign-in page) opens a shared
+quick-test account. It sees only the demo workspace (the planted-defect test set, imported automatically on the first
+demo sign-in if it is missing) and its analyses use the owner's LLM: the demo workspace's project LLM, else the
+administrator's own LLM from Settings, else the provider configured in the server's `.env`. It never sees a key
+(not even the masked hint) and cannot change LLM or GitHub settings, connect repositories, pause the queue or reset
+the workspace (all 403); it can browse, switch strictness levels, re-run analyses and record reviews. Because
+everyone using it spends the owner's key, it may start at most `SPECTRACT_DEMO_DAILY_ANALYSES` analyses per day (UTC,
+shared by all demo users). On by default; set `SPECTRACT_DEMO_LOGIN=false` to switch it off (existing demo sessions
+stop working too). On a public server, either switch it off or keep the daily cap small.
 
 **Sign in with Google** is available when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set (an OAuth client of
 type "Web application" whose authorised redirect URI is `https://<your host>/api/auth/google/callback`). A verified
@@ -237,6 +259,8 @@ addresses (169.254.169.254, fd00:ec2::254 and others), multicast and unspecified
 |---|---|---|
 | `SPECTRACT_SIGNUP_CODE` | — | invite code to create an account (unset: open sign-up) |
 | `SPECTRACT_ADMIN_EMAIL` | first account | email of the administrator account |
+| `SPECTRACT_DEMO_LOGIN` | `true` | allow the shared demo account (`demo` / `demo`), which analyses with the owner's LLM |
+| `SPECTRACT_DEMO_DAILY_ANALYSES` | `30` | analyses the demo account may start per day (UTC), shared by all demo users; `0` = none |
 | `SPECTRACT_EXECUTE_CODE` | `false` | run pull-request code (tests, mutation, regression) in the web app |
 | `SPECTRACT_SECRET_KEY` | generated | encrypts the keys entered in Settings |
 | `SPECTRACT_LLM_PROVIDER` | `auto` | `auto` (OpenRouter if its key is set, else Claude if credentials exist), `openrouter`, `anthropic`, `ollama`, `custom`, `none` |

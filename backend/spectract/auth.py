@@ -6,6 +6,8 @@
   falls back to SPECTRACT_ACCESS_TOKEN as invite code, because then every account could run code on it.
 - The administrator is the account with SPECTRACT_ADMIN_EMAIL (else the first account). Only the SPECTRACT_ADMIN_EMAIL
   account adopts data created before accounts existed.
+- Demo login (SPECTRACT_DEMO_LOGIN, on by default): username "demo", password "demo" opens a shared, restricted
+  account that sees only the demo workspace. "demo" is not an email address, so nobody can sign up with it.
 """
 
 from __future__ import annotations
@@ -26,6 +28,8 @@ COOKIE = "spectract_session"
 SESSION_DAYS = 30
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 MIN_PASSWORD = 10
+DEMO_LOGIN = "demo"  # stored as the account's "email"; never a valid email, so sign-up cannot claim it
+DEMO_PASSWORD = "demo"
 
 
 class AuthError(Exception):
@@ -108,7 +112,10 @@ def user_for_token(token: str | None) -> UserRow | None:
             db.delete(row)
             db.commit()
             return None
-        return db.get(UserRow, row.user_id)
+        user = db.get(UserRow, row.user_id)
+        if user is not None and is_demo(user) and not settings.demo_login:
+            return None  # demo login switched off: existing demo sessions stop working too
+        return user
 
 
 def end_session(token: str | None) -> None:
@@ -135,7 +142,7 @@ def _create_user(email: str, name: str, password_hash: str, google_sub: str | No
         if settings.admin_email:
             admin = email == settings.admin_email
         else:
-            admin = db.query(UserRow).count() == 0
+            admin = db.query(UserRow).filter(UserRow.email != DEMO_LOGIN).count() == 0
         user = UserRow(email=email, name=name[:200], password_hash=password_hash, google_sub=google_sub, is_admin=admin)
         db.add(user)
         db.commit()
@@ -150,6 +157,8 @@ def signup(email: str, password: str, name: str, invite: str) -> UserRow:
     email = email.strip().lower()
     name = name.strip() or email.split("@")[0]
     check_invite(invite)
+    if email == DEMO_LOGIN:
+        raise AuthError("This name is reserved for the demo account.", 409)
     if not EMAIL.match(email):
         raise AuthError("Enter a valid email address.")
     if len(password) < MIN_PASSWORD:
@@ -177,7 +186,29 @@ def google_user(sub: str, email: str, email_verified: bool, name: str, invite: s
     return _create_user(email, name.strip() or email.split("@")[0], "!", google_sub=sub)
 
 
+def is_demo(user: UserRow | None) -> bool:
+    return user is not None and user.email == DEMO_LOGIN
+
+
+def demo_user() -> UserRow:
+    """The shared demo account, created on first use. It has no password of its own: login() checks demo/demo."""
+    with session() as db:
+        user = db.query(UserRow).filter(UserRow.email == DEMO_LOGIN).first()
+        if user is None:
+            user = UserRow(email=DEMO_LOGIN, name="Demo", password_hash="!", is_admin=False)
+            db.add(user)
+            db.commit()
+        elif user.is_admin:
+            user.is_admin = False
+            db.commit()
+        return user
+
+
 def login(email: str, password: str) -> UserRow:
+    if email.strip().lower() == DEMO_LOGIN:
+        if settings.demo_login and hmac.compare_digest(password.encode(), DEMO_PASSWORD.encode()):
+            return demo_user()
+        raise AuthError("Email or password is wrong.", 401)
     with session() as db:
         user = db.query(UserRow).filter(UserRow.email == email.strip().lower()).first()
     if user is None:
@@ -202,4 +233,4 @@ def _adopt_legacy_data(db, user_id: int) -> None:
 
 
 def public_user(user: UserRow) -> dict:
-    return {"id": user.id, "email": user.email, "name": user.name, "is_admin": user.is_admin}
+    return {"id": user.id, "email": user.email, "name": user.name, "is_admin": user.is_admin, "is_demo": is_demo(user)}

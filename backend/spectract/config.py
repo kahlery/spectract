@@ -86,6 +86,11 @@ class Settings:
     # The account with this email is the administrator and adopts data from before accounts existed.
     admin_email: str = field(default_factory=lambda: _env("SPECTRACT_ADMIN_EMAIL", "").strip().lower())
     github_poll_seconds: int = field(default_factory=lambda: int(_env("SPECTRACT_GITHUB_POLL_SECONDS", "300")))
+    # Quick-test account: username "demo", password "demo". It sees only the shared demo workspace and analyses
+    # with the owner's LLM (demo project LLM, else the administrator's, else the server's .env provider).
+    demo_login: bool = field(default_factory=lambda: _env("SPECTRACT_DEMO_LOGIN", "true").lower() in ("1", "true", "yes", "on"))
+    # Analyses the demo account may start per day (UTC), shared by everyone using it; protects the owner's key.
+    demo_daily_analyses: int = field(default_factory=lambda: int(_env("SPECTRACT_DEMO_DAILY_ANALYSES", "30")))
     llm_log: Path = field(default_factory=lambda: Path(_env("SPECTRACT_LLM_LOG", str(ROOT / ".spectract-cache" / "llm-calls.jsonl"))))
 
 

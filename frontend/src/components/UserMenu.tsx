@@ -46,10 +46,17 @@ export default function UserMenu({ user, side = false }: { user: User; side?: bo
             <div className="bold">{user.name}</div>
             <div className="small muted">{user.email}</div>
             {user.is_admin && <div className="small muted">Administrator</div>}
+            {user.is_demo && <div className="small muted">Demo account · shared, read-mostly</div>}
           </div>
-          <a className="popover-item" href="#/settings" onClick={() => setOpen(false)}>
-            Keys and repositories
-          </a>
+          {user.is_demo ? (
+            <a className="popover-item" href="#/settings" onClick={() => setOpen(false)}>
+              About the demo
+            </a>
+          ) : (
+            <a className="popover-item" href="#/settings" onClick={() => setOpen(false)}>
+              Keys and repositories
+            </a>
+          )}
           <button className="popover-item" onClick={signOut}>
             Sign out
           </button>

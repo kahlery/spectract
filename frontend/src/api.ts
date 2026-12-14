@@ -16,6 +16,9 @@ export interface User {
   email: string;
   name: string;
   is_admin: boolean;
+  /** The shared quick-test account (demo / demo): demo workspace only, the owner's LLM, no settings. */
+  is_demo?: boolean;
+  demo_usage?: { date: string; used: number; limit: number; remaining: number };
 }
 
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
@@ -42,7 +45,7 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   health: () => req<{ status: string; version: string; database: string }>("/api/health"),
-  authConfig: () => req<{ invite_required: boolean; has_users: boolean; google: boolean }>("/api/auth/config"),
+  authConfig: () => req<{ invite_required: boolean; has_users: boolean; google: boolean; demo?: boolean }>("/api/auth/config"),
   me: () => req<User>("/api/auth/me"),
   login: (email: string, password: string) => req<User>("/api/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
   signup: (body: { email: string; password: string; name: string; invite_code: string }) =>

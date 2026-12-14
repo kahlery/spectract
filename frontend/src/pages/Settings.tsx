@@ -5,8 +5,58 @@ import { StatTile } from "../components/charts";
 import { useProject } from "../project";
 import RepoSuggest from "../components/RepoSuggest";
 import { THEMES, savedTheme, setTheme, type Theme } from "../theme";
+import { useUser } from "../auth";
 
 export default function Settings() {
+  const user = useUser();
+  if (user?.is_demo) return <DemoSettings />;
+  return <AccountSettings />;
+}
+
+/** The shared demo account cannot change keys, models or repositories: it borrows the owner's LLM. */
+function DemoSettings() {
+  const [usage, setUsage] = useState<NonNullable<ReturnType<typeof useUser>>["demo_usage"]>();
+  useEffect(() => {
+    api
+      .me()
+      .then((u) => setUsage(u.demo_usage))
+      .catch(() => undefined);
+  }, []);
+  const signOut = async () => {
+    await api.logout().catch(() => undefined);
+    window.location.hash = "#/";
+    window.location.reload();
+  };
+  return (
+    <main className="page stack">
+      <div>
+        <h1>Demo account</h1>
+        <p className="muted title-sub">A shared account for trying Spectract. Everyone who signs in with demo / demo uses it.</p>
+      </div>
+      <AppearanceCard />
+      <section className="card stack">
+        <h2>What the demo can do</h2>
+        <p className="small soft">
+          Browse the demo merge requests, switch strictness levels, run analyses again and record reviews. Analyses use the
+          owner's LLM, so you need no key. LLM settings, GitHub repositories and workspace reset are available with your own
+          account.
+        </p>
+        {usage && (
+          <p className="small soft">
+            Analyses today: <b>{usage.used}</b> of {usage.limit} (shared by everyone using the demo, renewed daily).
+          </p>
+        )}
+        <div className="row">
+          <button className="primary" onClick={signOut}>
+            Sign out and create my own account
+          </button>
+        </div>
+      </section>
+    </main>
+  );
+}
+
+function AccountSettings() {
   const [settings, setSettings] = useState<SettingsT | null>(null);
   const [error, setError] = useState("");
   const reload = () =>

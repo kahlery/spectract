@@ -450,10 +450,18 @@ def get_llm_for_user(user_id: int | None) -> LLMClient | None:
 def get_llm_for_project(project_key: str | None, user_id: int | None) -> tuple[LLMClient | None, dict[str, Any]]:
     """The LLM for analysing a merge request of a project: the project's own configuration if a member set one,
     else the user's. Returns the client and a description of the configuration in effect."""
-    from ..workspace import effective_llm_config
+    from ..workspace import effective_llm_config, is_demo_user
 
     cfg, source = effective_llm_config(project_key, user_id)
-    return client_from_config(cfg), source
+    client = client_from_config(cfg)
+    if client is None and is_demo_user(user_id):
+        # the demo account's last resort: the provider configured in the server's environment (.env)
+        client = get_llm()
+        if client is not None:
+            source = {"scope": "server", "project": project_key, "provider": client.name,
+                      "check_model": client.check_model, "config_key": None,
+                      "label": f"Server LLM · {client.check_model}"}
+    return client, source
 
 
 def get_llm(provider: str | None = None) -> LLMClient | None:
