@@ -20,6 +20,12 @@ Only Git and Docker Desktop needed (no Python or Node.js), on macOS, Windows and
 - Docker Desktop: https://www.docker.com/products/docker-desktop/
 
 ```bash
+curl -fsSL https://raw.githubusercontent.com/kahlery/spectract/main/run.sh | bash   # from any folder (Windows: Git Bash)
+```
+
+Or from inside the repo:
+
+```bash
 bash run.sh          # clones the repo if run.sh is on its own, builds, starts, opens http://localhost:8000
 bash run.sh stop     # stop (data kept) · bash run.sh logs · bash run.sh reset (delete data)
 ```

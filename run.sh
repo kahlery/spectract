@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Spectract'i tek komutla kurar ve calistirir. Sadece Docker Desktop ve Git gerekir (Python / Node.js gerekmez).
 #
-#   macOS / Linux:  bash run.sh
-#   Windows:        Git Bash'te  bash run.sh   (Git for Windows ile birlikte gelir)
+# Link ile (macOS / Linux terminali, Windows'ta Git Bash):
+#   curl -fsSL https://raw.githubusercontent.com/kahlery/spectract/main/run.sh | bash
+#   ... | bash -s stop      (ayni klasorde: stop / logs / reset)
 #
+# Repo icinden:
 #   bash run.sh          kur + baslat, tarayicida acar (http://localhost:8000)
 #   bash run.sh stop     durdurur (veriler kalir)
 #   bash run.sh logs     uygulama loglarini izler
@@ -27,7 +29,9 @@ case "$(uname -s)" in
 esac
 
 # --------------------------------------------------------------------------- 1. repo
-HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# "curl ... | bash" ile calistirildiginda dosya yolu yoktur: o zaman bulunulan klasor kullanilir
+SRC="${BASH_SOURCE[0]:-}"
+if [[ -n "$SRC" && -f "$SRC" ]]; then HERE="$(cd "$(dirname "$SRC")" && pwd)"; else HERE="$(pwd)"; fi
 if [[ -f "$HERE/docker-compose.yml" && -f "$HERE/Dockerfile" ]]; then
   ROOT="$HERE"
 else
