@@ -10,6 +10,7 @@
 #   bash run.sh stop     durdurur (veriler kalir)
 #   bash run.sh logs     uygulama loglarini izler
 #   bash run.sh reset    durdurur ve tum verileri siler
+#   bash run.sh key      OpenRouter API anahtarini girer / degistirir
 #
 # Bu dosya tek basina indirildiyse repoyu yanina klonlar. Port: PORT=8001 bash run.sh
 set -euo pipefail
@@ -63,8 +64,8 @@ case "${1:-up}" in
   stop)  dc down; say "Durduruldu."; exit 0 ;;
   logs)  dc logs -f app; exit 0 ;;
   reset) dc down -v; say "Durduruldu ve veriler silindi."; exit 0 ;;
-  up|start) ;;
-  *) die "Bilinmeyen komut: $1 (kullanim: bash run.sh [stop|logs|reset])" ;;
+  up|start|key) ;;
+  *) die "Bilinmeyen komut: $1 (kullanim: bash run.sh [stop|logs|reset|key])" ;;
 esac
 
 if ! docker info >/dev/null 2>&1; then
@@ -82,8 +83,60 @@ if ! docker info >/dev/null 2>&1; then
 fi
 
 # --------------------------------------------------------------------------- 3. ayarlar
-if [[ ! -f .env ]]; then
-  say ".env yok: LLM olmadan calisacak (deterministik kontroller). LLM icin .env.example'i .env olarak kopyalayip anahtar girin."
+# "curl ... | bash" ile stdin script'in kendisidir; sorulari klavyeden (/dev/tty) okuyoruz.
+ask() {  # ask "soru" varsayilan -> REPLY
+  local q="$1" def="${2:-}"
+  REPLY="$def"
+  if [[ -n "${NONINTERACTIVE:-}" ]] || ! { : </dev/tty; } 2>/dev/null; then return 0; fi
+  printf '\033[1;33m?\033[0m %s ' "$q" >/dev/tty
+  read -r REPLY </dev/tty || REPLY="$def"
+  REPLY="${REPLY:-$def}"
+}
+
+current_key() { sed -n 's/^OPENROUTER_API_KEY=\(sk-or-[^[:space:]]*\).*/\1/p' .env 2>/dev/null | grep -v '\.\.\.' | head -1; }
+
+set_key() {
+  echo
+  echo "  Yapay zeka kontrolleri icin ucretsiz bir OpenRouter anahtari gerekir (kredi karti istemez):"
+  echo "    1. https://openrouter.ai adresinde Sign in (Google hesabi yeterli)"
+  echo "    2. https://openrouter.ai/settings/keys  ->  'Create API Key'"
+  echo "    3. 'sk-or-' ile baslayan anahtari kopyalayip asagiya yapistirin"
+  echo "  Bos birakip Enter'a basarsaniz yapay zeka olmadan calisir (odev icin anahtar gerekir)."
+  echo
+  local key=""
+  while :; do
+    ask "OpenRouter API anahtari:" ""
+    key="$(printf '%s' "$REPLY" | tr -d '[:space:]')"
+    [[ -z "$key" ]] && break
+    if [[ "$key" != sk-or-* ]]; then
+      echo "  Bu bir OpenRouter anahtari gibi gorunmuyor ('sk-or-' ile baslamali). Tekrar deneyin."
+      continue
+    fi
+    if curl -sf -H "Authorization: Bearer $key" https://openrouter.ai/api/v1/key >/dev/null 2>&1; then
+      say "Anahtar gecerli."
+      break
+    fi
+    echo "  OpenRouter bu anahtari kabul etmedi (yanlis kopyalanmis olabilir)."
+    ask "Yine de kullanilsin mi? [e/H]" "h"
+    [[ "$REPLY" == [eEyY]* ]] && break
+  done
+  [[ -z "$key" ]] && { say "Anahtar girilmedi: yapay zeka kontrolleri kapali. Sonra eklemek icin: bash run.sh key"; return 0; }
+  # .env'deki eski LLM satirlarini cikar, yenilerini ekle (diger ayarlar kalir)
+  touch .env
+  grep -vE '^(SPECTRACT_LLM_PROVIDER|OPENROUTER_API_KEY)=' .env > .env.tmp || true
+  { cat .env.tmp; echo "SPECTRACT_LLM_PROVIDER=openrouter"; echo "OPENROUTER_API_KEY=$key"; } > .env
+  rm -f .env.tmp
+  chmod 600 .env 2>/dev/null || true
+  say "Anahtar .env dosyasina kaydedildi."
+}
+
+if [[ "${1:-}" == "key" ]]; then
+  set_key
+  say "Uygulama yeni anahtarla yeniden baslatiliyor..."
+elif [[ -z "$(current_key)" ]]; then
+  set_key
+else
+  say "OpenRouter anahtari bulundu (.env). Degistirmek icin: bash run.sh key"
 fi
 
 # --------------------------------------------------------------------------- 4. derle + baslat
@@ -99,6 +152,15 @@ curl -sf "$URL/api/health" >/dev/null 2>&1 || die "Uygulama acilmadi. Loglar ici
 
 echo
 say "Spectract hazir: $URL"
+echo
+echo "    Giris:       ilk acilista 'Sign up' ile hesap acin (sadece bu bilgisayarda tutulur;"
+echo "                 ilk acilan hesap admin olur) ya da kullanici 'demo', sifre 'demo' ile girin."
+if [[ -n "$(current_key)" ]]; then
+  echo "    Yapay zeka:  acik (OpenRouter, ucretsiz model)"
+else
+  echo "    Yapay zeka:  KAPALI - acmak icin: bash run.sh key"
+fi
+echo
 echo "    Durdurmak:   bash run.sh stop"
 echo "    Loglar:      bash run.sh logs"
 echo "    Sifirlamak:  bash run.sh reset"
