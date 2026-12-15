@@ -136,7 +136,14 @@ if [[ "${1:-}" == "key" ]]; then
 elif [[ -z "$(current_key)" ]]; then
   set_key
 else
-  say "OpenRouter anahtari bulundu (.env). Degistirmek icin: bash run.sh key"
+  k="$(current_key)"
+  echo
+  ask "Kayitli OpenRouter anahtari bulundu (${k:0:9}...${k: -4}). Bu anahtar kullanilsin mi? [E/h]" "e"
+  if [[ "$REPLY" == [hHnN]* ]]; then
+    set_key
+  else
+    say "Kayitli anahtar kullaniliyor."
+  fi
 fi
 
 # --------------------------------------------------------------------------- 4. derle + baslat
