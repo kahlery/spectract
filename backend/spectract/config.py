@@ -43,9 +43,9 @@ class Settings:
     ollama_model: str = field(default_factory=lambda: _env("OLLAMA_MODEL", "qwen2.5-coder:14b"))
     openrouter_api_key: str = field(default_factory=lambda: _env("OPENROUTER_API_KEY", ""))
     openrouter_check_model: str = field(default_factory=lambda: _env("OPENROUTER_CHECK_MODEL",
-                                                                     "baidu/ernie-5.5-flash-preview:free"))
+                                                                     "meta/muse-ember-1.1:free"))
     openrouter_link_model: str = field(default_factory=lambda: _env("OPENROUTER_LINK_MODEL",
-                                                                    "baidu/ernie-5.5-flash-preview:free"))
+                                                                    "meta/muse-ember-1.1:free"))
     openai_api_key: str = field(default_factory=lambda: _env("OPENAI_API_KEY", ""))
     openai_check_model: str = field(default_factory=lambda: _env("OPENAI_CHECK_MODEL", "gpt-6-luna"))
     openai_link_model: str = field(default_factory=lambda: _env("OPENAI_LINK_MODEL", "gpt-6-luna"))

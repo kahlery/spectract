@@ -271,8 +271,8 @@ addresses (169.254.169.254, fd00:ec2::254 and others), multicast and unspecified
 | `SPECTRACT_SECRET_KEY` | generated | encrypts the keys entered in Settings |
 | `SPECTRACT_LLM_PROVIDER` | `auto` | `auto` (OpenRouter if its key is set, else Claude if credentials exist), `openrouter`, `anthropic`, `ollama`, `custom`, `none` |
 | `OPENROUTER_API_KEY` | — | key for OpenRouter |
-| `OPENROUTER_CHECK_MODEL` | `baidu/ernie-5.5-flash-preview:free` | free model for the four LLM checks |
-| `OPENROUTER_LINK_MODEL` | `baidu/ernie-5.5-flash-preview:free` | free model that confirms requirement links |
+| `OPENROUTER_CHECK_MODEL` | `meta/muse-ember-1.1:free` | free model for the four LLM checks |
+| `OPENROUTER_LINK_MODEL` | `meta/muse-ember-1.1:free` | free model that confirms requirement links |
 | `SPECTRACT_CHECK_MODEL` | `claude-opus-5-5` | reasoning model for spec / business-fit / anti-pattern / doc checks |
 | `SPECTRACT_LINK_MODEL` | `claude-haiku-5-5` | small model that confirms requirement links (high volume) |
 | `SPECTRACT_ALLOW_PRIVATE_LLM_URLS` | `false` | let custom endpoints entered in Settings use private / loopback addresses (on-prem) |

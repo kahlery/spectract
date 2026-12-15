@@ -24,8 +24,8 @@ from .secrets_store import decrypt, encrypt, mask
 
 LLM_PROVIDERS = {
     # order = order in the Settings picker; models are editable defaults
-    "openrouter": {"label": "OpenRouter", "check_model": "baidu/ernie-5.5-flash-preview:free",
-                   "link_model": "baidu/ernie-5.5-flash-preview:free", "key_prefix": "sk-or-v1-…",
+    "openrouter": {"label": "OpenRouter", "check_model": "meta/muse-ember-1.1:free",
+                   "link_model": "meta/muse-ember-1.1:free", "key_prefix": "sk-or-v1-…",
                    "help": "Create one at openrouter.ai/keys. Models ending in :free cost nothing but are rate limited "
                            "(about 50 requests per day without credits)."},
     "anthropic": {"label": "Claude Platform", "check_model": "claude-opus-5-5", "link_model": "claude-haiku-5-5",
